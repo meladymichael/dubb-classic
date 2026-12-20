@@ -67,4 +67,8 @@ scr.forEach(t => raw.push(R.scrambleRow({year: YEAR, course: C.R1.name, holes: f
 const supp = sunday.map(p => R.supplementaryRow({year: YEAR, golfer: p.name, rookie: p.name === rookie, champion: p.name === champion, standing: p.finish, finalNet: p.total}));
 const matches = M.map(m => R.matchRow({year: YEAR, stage: "Match " + m.no, p1: m.a, p2: m.b, winner: m.winner}));
 const courses = Object.entries(C).map(([k, c]) => ({Round: k, Course: c.name, Par: c.holes.reduce((s, h) => s + h.par, 0), Rating: c.rating, Slope: c.slope, Yards: c.yards}));
-console.log(JSON.stringify({seed: process.argv[2] || null, golfers, courses, raw, supp, matches, champion, fbMatches, points: pts, checks: {rawRows: raw.length, allComplete: raw.every(Boolean)}}));
+const scoresLong = [];
+scr.forEach((t, i) => t.gross.forEach((g, k) => scoresLong.push({Year: YEAR, Round: "R1", Entry: t.members.join(" & "), Hole: k + 1, Gross: g})));
+names.forEach(n => ["R1","R2","R3","R4"].forEach(r => scores[r][n].forEach((g, k) => { if (r === "R1" && k < 9) return; scoresLong.push({Year: YEAR, Round: r, Entry: n, Hole: k + 1, Gross: g}); })));
+const courseHoles = Object.entries(C).flatMap(([k, c]) => c.holes.map((h, i) => ({Round: k, Course: c.name, Hole: i + 1, Par: h.par, SI: h.si})));
+console.log(JSON.stringify({seed: process.argv[2] || null, golfers, courses, raw, supp, matches, champion, scoresLong, courseHoles, fbMatches, points: pts, checks: {rawRows: raw.length, allComplete: raw.every(Boolean)}}));
