@@ -10,11 +10,16 @@
   const isR2 = () => ROUND.id === "R2";
   const isR3 = () => ROUND.id === "R3";
   const isR4 = () => ROUND.id === "R4";
-  const hcap = Object.fromEntries(D.golfers.map(g => [g.name, g.handicap]));
-  const teams = E.makeScrambleTeams(D.golfers).map(m => ({members: m, name: m.join(" & ")}));
-  const groups = {A: D.r1Groups.A.map(i => teams[i]), B: D.r1Groups.B.map(i => teams[i])};
+  // Golfers, handicaps and groups come from the Setup page when it has a full field of 8; otherwise the fake demo set.
+  const SU = S.setup && S.setup(), okSetup = SU && Array.isArray(SU.golfers) && SU.golfers.length === 8 && SU.r1Groups && SU.r2Groups
+    && SU.r2Groups.A && SU.r2Groups.B && [...SU.r2Groups.A, ...SU.r2Groups.B].every(n => SU.golfers.some(g => g.name === n));
+  const GOLFERS = okSetup ? SU.golfers : D.golfers, R1G = okSetup ? SU.r1Groups : D.r1Groups, R2G = okSetup ? SU.r2Groups : D.r2Groups;
+  window.addEventListener("dubb-setup", () => location.reload());
+  const hcap = Object.fromEntries(GOLFERS.map(g => [g.name, g.handicap]));
+  const teams = E.makeScrambleTeams(GOLFERS).map(m => ({members: m, name: m.join(" & ")}));
+  const groups = {A: R1G.A.map(i => teams[i]), B: R1G.B.map(i => teams[i])};
   const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
-  const r2Players = g => D.r2Groups[g].map(n => ({name: n, handicap: hcap[n]}));
+  const r2Players = g => R2G[g].map(n => ({name: n, handicap: hcap[n]}));
   const groupPlayers = g => isR4() ? r4Players(g) : isR2() ? r2Players(g) : r1Players(g);   // players of a group in the round on screen
   const state = {round: "R1", group: "A", team: 0, match: 1, hole: 0, draft: {}};
   // Remember this phone's group, hole and untapped-save drafts, so switching apps (or a page reload) loses nothing.
@@ -373,8 +378,8 @@
   }
   function r2Data(){
     const hs = holesOf("R2"), tbl = D.placementTableR2;
-    const all = D.golfers.map(g => {
-      const grp = D.r2Groups.A.includes(g.name) ? "A" : "B";
+    const all = GOLFERS.map(g => {
+      const grp = R2G.A.includes(g.name) ? "A" : "B";
       const sc = S.get("R2", "player:"+g.name);
       const per = hs.map((h, i) => sc[i] == null ? null : E.netPoints(sc[i], h.par, g.handicap, h.si));
       const thru = sc.filter(v => v != null).length;
@@ -387,7 +392,7 @@
   }
   function fridayRows(){
     const {t, byGroup} = boardData();
-    return D.golfers.map(g => {
+    return GOLFERS.map(g => {
       const tm = teams.findIndex(x => x.members.includes(g.name));
       const f = t[tm].points || 0;
       const grp = groups.A.includes(teams[tm]) ? "A" : "B";
@@ -558,7 +563,7 @@
       const x = r(); const d = x < .05 ? -2 : x < .35 ? -1 : x < .80 ? 0 : x < .96 ? 1 : 2;
       S.set("R1", "team:"+tm.name, i, Math.max(1, h.par + d));
     }));
-    D.golfers.forEach(g => R1HOLES.slice(9).forEach((h, k) => {
+    GOLFERS.forEach(g => R1HOLES.slice(9).forEach((h, k) => {
       const i = k + 9, base = Math.floor(g.handicap/18) + (r() < (g.handicap % 18)/18 ? 1 : 0);
       const x = r(); const d = x < .15 ? -1 : x < .6 ? 0 : x < .9 ? 1 : 2;
       S.set("R1", "player:"+g.name, i, Math.max(1, h.par + base + d));
@@ -566,7 +571,7 @@
   }
   function simSaturdayAM(r){
     const hs = holesOf("R2");
-    D.golfers.forEach(g => hs.forEach((h, i) => {
+    GOLFERS.forEach(g => hs.forEach((h, i) => {
       const base = Math.floor(g.handicap/18) + (E.strokesOnHole(g.handicap, h.si) > Math.floor(g.handicap/18) ? 1 : 0) + (r() < .35 ? 1 : 0);
       const x = r(); const d = x < .12 ? -1 : x < .55 ? 0 : x < .88 ? 1 : 2;
       S.set("R2", "player:"+g.name, i, Math.max(1, h.par + d + (r() < .5 ? base : Math.max(0, base - 1))));

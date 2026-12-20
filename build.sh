@@ -3,7 +3,7 @@
 set -e
 rm -rf dist
 mkdir -p dist
-cp index.html score.html dist/
+cp index.html score.html setup.html dist/
 cp -R css js data assets dist/
 for f in index.html score.html css/live.css js/live/engine.js css/styles.css js/app.js js/data.js data/hof-full.js assets/seal.png; do
   [ -s "dist/$f" ] || { echo "build failed: dist/$f missing or empty" >&2; exit 1; }

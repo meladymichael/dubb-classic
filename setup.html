@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tournament setup · The DUBB Classic</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/seal.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/live.css">
+</head>
+<body class="live-body">
+<header class="hero hero-slim">
+  <div class="wrap">
+    <a class="back-site" href="score.html">← Live scoring</a>
+    <h1>Tournament setup</h1>
+    <p class="est">Golfers, handicaps and groups for the whole week</p>
+  </div>
+</header>
+<div class="demo-banner" role="note"><strong>Demo.</strong> Saves in this browser only. Everything on the scoring page updates from this page automatically.</div>
+<main class="wrap lv" id="setupMain">
+  <section class="su-admin" id="suAdmin" aria-label="Admin">
+    <p id="suAdminMsg"></p>
+    <button type="button" class="tool" id="suAdminBtn">Admin</button>
+    <form id="suPinForm" hidden autocomplete="off">
+      <label>PIN<input type="password" id="suPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></label>
+      <button type="submit" class="tool">Unlock</button>
+      <span id="suPinErr" role="alert"></span>
+    </form>
+  </section>
+  <section class="entry" aria-labelledby="gTitle">
+    <h2 id="gTitle">Golfers and handicaps</h2>
+    <p class="fig-sub">Enter the 8 golfers and the handicap each plays to all week. Changes save as you type. A plus handicap goes in as a negative number (+2 is -2).</p>
+    <div class="su-rows" id="suRows"></div>
+    <p class="su-status" id="suStatus" role="status"></p>
+    <div class="su-actions" id="suActions"><button type="button" class="tool" id="suAdd">Add a golfer</button> <button type="button" class="tool" id="suDemo">Use the fake demo golfers</button></div>
+  </section>
+  <section class="entry" id="suPreview" aria-labelledby="pTitle" hidden>
+    <h2 id="pTitle">Friday and Saturday groups</h2>
+    <div id="suPreviewBody"></div>
+  </section>
+</main>
+<script src="js/live/engine.js"></script>
+<script src="js/live/store.js"></script>
+<script src="data/live-demo.js"></script>
+<script src="js/live/setup-page.js"></script>
+</body>
+</html>

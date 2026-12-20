@@ -9,7 +9,11 @@
     all(round){ const d = load(); return d[round] || {}; },
     meta(k){ try { return (JSON.parse(localStorage.getItem(KEY+"-meta")) || {})[k]; } catch(e){ return undefined; } },
     setMeta(k, v){ let m = {}; try { m = JSON.parse(localStorage.getItem(KEY+"-meta")) || {}; } catch(e){} m[k] = v; localStorage.setItem(KEY+"-meta", JSON.stringify(m)); window.dispatchEvent(new Event("dubb-scores")); },
+    // Tournament setup (golfers, handicaps, groups). Kept apart from scores so clearing demo scores never wipes it.
+    setup(){ try { return JSON.parse(localStorage.getItem(KEY+"-setup")); } catch(e){ return null; } },
+    setSetup(o){ localStorage.setItem(KEY+"-setup", JSON.stringify(o)); window.dispatchEvent(new Event("dubb-setup")); },
+    clearSetup(){ localStorage.removeItem(KEY+"-setup"); window.dispatchEvent(new Event("dubb-setup")); },
     reset(){ localStorage.removeItem(KEY); localStorage.removeItem(KEY+"-meta"); window.dispatchEvent(new Event("dubb-scores")); }
   };
-  window.addEventListener("storage", e => { if(e.key===KEY) window.dispatchEvent(new Event("dubb-scores")); });
+  window.addEventListener("storage", e => { if(e.key===KEY) window.dispatchEvent(new Event("dubb-scores")); if(e.key===KEY+"-setup") window.dispatchEvent(new Event("dubb-setup")); });
 })();
