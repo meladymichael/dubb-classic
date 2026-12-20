@@ -35,21 +35,49 @@
     const saved = S.get(ROUND.id, row.key)[state.hole];
     return saved != null ? saved : row.par;
   }
+  // live look at the four-ball hole being entered (uses unsaved taps too)
+  function liveHole(){
+    const h = holes[state.hole], gl = groupPlayers(state.group);
+    const rows = currentRows();
+    const gross = rows.map(valueFor);
+    const scores = Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]]));
+    const fb = E.fourBall([h], gl, scores);
+    return gl.map((g, i) => ({gross: gross[i], net: fb.net[i][0], pts: fb.perHole[0][i]}));
+  }
+  function runningTotals(){ // saved holes 10..(this hole-1) plus the hole on screen
+    const gl = groupPlayers(state.group), upto = state.hole;
+    const hs = holes.slice(9, upto + 1);
+    const cur = rows => rows;
+    const scores = Object.fromEntries(gl.map((g, i) => {
+      const saved = S.get(ROUND.id, "player:"+g.name).slice(9, upto);
+      const row = currentRows()[i];
+      return [g.name, saved.concat([valueFor(row)])];
+    }));
+    return {gl, fb: E.fourBall(hs, gl, scores)};
+  }
   function renderEntry(){
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
     $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
     $("prevHole").disabled = state.hole === 0;
     $("nextHole").disabled = state.hole === 17;
+    const live = state.hole >= 9 ? liveHole() : null;
     $("rows").innerHTML = currentRows().map((r, i) => `
       <div class="srow" data-i="${i}">
-        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span></div>
+        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span>${live?`<span class="netline">Net <strong>${live[i].net}</strong> · <span class="pts p${live[i].pts}">${live[i].pts} pt${live[i].pts===1?"":"s"} this hole</span></span>`:""}</div>
         <div class="counter">
           <button type="button" class="step" data-d="-1" aria-label="One fewer stroke for ${esc(r.label)}">−</button>
           <div class="val" aria-live="polite">${valueFor(r)}</div>
           <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
         </div>
       </div>`).join("");
+    if(state.hole >= 9){
+      const {gl, fb} = runningTotals();
+      $("liveLook").hidden = false;
+      $("liveLook").innerHTML = `<h3>Group ${state.group} four-ball so far <span>thru hole ${state.hole+1}</span></h3>` +
+        gl.map((g, i) => ({n:g.name, t:fb.totals[i]})).sort((a,b)=>b.t-a.t).map(x => `<div class="ll-row"><span>${esc(x.n)}</span><strong>${x.t}</strong></div>`).join("") +
+        `<p>Points are shown as you tap and become final when you save.</p>`;
+    } else { $("liveLook").hidden = true; }
     const done = currentRows().every(r => S.get(ROUND.id, r.key)[state.hole] != null);
     $("saveHole").textContent = done ? `Update hole ${state.hole+1}` : `Save hole ${state.hole+1}`;
   }
