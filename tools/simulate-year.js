@@ -59,7 +59,7 @@ const sunSeed = {1: M[4].winner, 3: M[4].loser, 2: M[5].winner, 5: M[5].loser, 4
 const sunday = Object.entries(sunSeed).map(([s, n]) => ({seed: +s, name: n, ...E.sundayTotal(C.R4.holes, scores.R4[n], hc[n], E.SUNDAY_START[s])}));
 sunday.sort((a, b) => a.total - b.total || a.seed - b.seed);                 // tie: higher seed (playoff not simulated)
 sunday.forEach((p, i) => p.finish = i + 1);
-const champion = sunday[0].name, rookie = "Metzger";
+const champion = sunday[0].name, rookie = null;
 // ---- record-book rows
 const raw = [];
 scr.forEach(t => raw.push(R.scrambleRow({year: YEAR, course: C.R1.name, holes: front, members: t.members, gross: t.gross})));
