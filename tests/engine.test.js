@@ -181,3 +181,12 @@ test("Sunday: net to par for holes played plus starting strokes", () => {
   assert.equal(t.thru, 3); assert.equal(t.toPar, -1); assert.equal(t.total, -5);
   assert.equal(E.SUNDAY_START[1], -6); assert.equal(E.SUNDAY_START[8], 0);
 });
+
+test("decimal handicaps: each plays to the rounded number, a match is played off the difference of the rounded numbers", () => {
+  assert.equal(E.strokeDiff(11.9, 9.4), 3);
+  assert.equal(E.strokeDiff(12.4, 9.6), 2);
+  assert.equal(E.strokesOnHole(11.9, 12), 1); assert.equal(E.strokesOnHole(11.9, 13), 0);
+  const H = Array.from({length:9}, (_, i) => ({par:4, si:i+1}));
+  const m = E.matchPlay(H, {name:"A", handicap:11.9}, {name:"B", handicap:9.4}, Array(9).fill(5), Array(9).fill(5));
+  assert.deepEqual(m.strokes, {a:3, b:0});
+});

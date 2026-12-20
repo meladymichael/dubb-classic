@@ -40,7 +40,7 @@
   function renderRows(){
     $("suRows").innerHTML = st.golfers.map((g, i) => `<div class="su-row" data-i="${i}">
       <label>Name<input type="text" data-f="name" value="${esc(g.name)}" autocomplete="off" maxlength="30" ${admin ? "" : "readonly"}></label>
-      <label>Handicap<input type="number" data-f="handicap" value="${Number.isFinite(g.handicap) ? g.handicap : ""}" inputmode="decimal" step="1" min="-10" max="54" ${admin ? "" : "readonly"}></label>
+      <label>Handicap<input type="number" data-f="handicap" value="${Number.isFinite(g.handicap) ? g.handicap : ""}" inputmode="decimal" step="0.1" min="-10" max="54" ${admin ? "" : "readonly"}></label>
       ${admin ? `<button type="button" class="tool" data-rm="${i}" aria-label="Remove ${esc(g.name || "golfer")}">Remove</button>` : ""}</div>`).join("");
   }
   function renderPreview(){

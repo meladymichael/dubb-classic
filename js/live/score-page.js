@@ -127,6 +127,7 @@
   const poNet = (p, k) => { const v = S.get("R4", "playoff:"+p.name)[k]; return v == null ? null : v - E.strokesOnHole(p.handicap, poHole().si); };
   function playoff(){
     const lead = r4Leaders(); if(!lead.length) return null;
+    if(S.meta("r4seedwin")){ const w = lead.slice().sort((a, b) => a.seed - b.seed)[0]; return {lead, rounds: [], k: 0, survivors: lead, winner: w, bySeed: true}; }
     let surv = lead; const rounds = [];
     for(let k = 0; k < 18; k++){
       const nets = surv.map(p => poNet(p, k));
@@ -158,7 +159,7 @@
     if(isR3()){
       const mt = matchupList()[state.match-1]; if(mt.tbd) return [];
       if(mt.partial) return [{team:0, kind:"player", key:"player:"+mt.known, label:mt.known, sub:"Opponent not set yet · strokes get worked out later", par:h.par, dots:0, strokes:0}];
-      const diff = hcap[mt.a] - hcap[mt.b];
+      const diff = E.strokeDiff(hcap[mt.a], hcap[mt.b]);
       return [mt.a, mt.b].map((n, i) => {
         const st = i === 0 ? (diff > 0 ? E.matchStrokesOnHole(diff, h.si) : 0) : (diff < 0 ? E.matchStrokesOnHole(-diff, h.si) : 0);
         return {team:i, kind:"player", key:"player:"+n, label:n, sub: st > 0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : "No stroke here", par:h.par, dots:st, strokes:st};
@@ -499,11 +500,13 @@
   // Tied for first after 18 -> playoff hole, entered on the Playoff hole entry screen.
   function playoffNote(d, done){
     const po = playoff(); if(!po) return "";
+    if(po.bySeed) return `<p class="match-status"><strong>${esc(po.winner.name)} wins as the higher seed (#${po.winner.seed})</strong>, no playoff played. <button type="button" class="tool" data-seedwin="0">Undo</button></p>`;
     if(po.winner){ const last = po.rounds[po.rounds.length-1], i = last.players.indexOf(po.winner), low = last.nets[i];
       return `<p class="match-status"><strong>${esc(po.winner.name)} wins the playoff${po.rounds.length > 1 ? " on hole " + po.rounds.length : " hole"}</strong> with a net ${low}: ` + last.players.map((p, j) => `${esc(p.name)} ${last.nets[j]}`).join(", ") + `.</p>`; }
-    return `<p class="match-status"><strong>Tied for first · playoff hole ${po.k + 1}.</strong> ${po.survivors.map(p => esc(p.name)).join(", ")} play ${D.r4PlayoffHole+1} again (net). Enter it under "Playoff hole" in the dropdown.</p>`;
+    return `<p class="match-status"><strong>Tied for first · playoff hole ${po.k + 1}.</strong> ${po.survivors.map(p => esc(p.name)).join(", ")} play ${D.r4PlayoffHole+1} again (net). Enter it under "Playoff hole" in the dropdown. <button type="button" class="tool" data-seedwin="1">Can't play it off: higher seed wins</button></p>`;
   }
   let lbTops = null;                 // row positions from the last draw, so a golfer who moves up or down glides there
+  $("boardBody").addEventListener("click", e => { const b = e.target.closest("button[data-seedwin]"); if(b) S.setMeta("r4seedwin", b.dataset.seedwin === "1"); });
   function renderBoardR4(){
     const d = r4Data();
     $("boardTitle").textContent = "Leaderboard";

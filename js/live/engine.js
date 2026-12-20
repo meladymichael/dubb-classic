@@ -131,12 +131,14 @@
 
   // MATCH PLAY (Moving Day), scored on NET. The golfer with the higher handicap gets the FULL handicap difference in strokes.
   // Which holes those strokes go on is still being confirmed against 18Birdies, so it lives in ONE swappable function:
+  // Handicaps are decimals (11.9). Each golfer plays to the whole-number strokes (rounded), and a match is played off the difference of those.
+  const strokeDiff = (ha, hb) => Math.round(ha) - Math.round(hb);
   function matchStrokesOnHole(diff, si) { return strokesOnHole(diff, si); }   // placeholder: standard stroke-index order over 18
 
   // holes: the nine being played [{par, si}]; a, b: {name, handicap}; sa, sb: gross scores per hole (null = not played)
   function matchPlay(holes, a, b, sa, sb, strokeFn) {
     strokeFn = strokeFn || matchStrokesOnHole;
-    const diff = a.handicap - b.handicap;
+    const diff = strokeDiff(a.handicap, b.handicap);
     const res = holes.map((h, i) => {
       if (sa[i] == null || sb[i] == null) return null;
       const na = sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0);
@@ -157,7 +159,7 @@
   // Those scores are the same ones the golfers use in their back-9 matches. holes18 [{par,si}], sa/sb: 18 gross scores.
   function suddenDeath(holes18, a, b, sa, sb, strokeFn) {
     strokeFn = strokeFn || matchStrokesOnHole;
-    const diff = a.handicap - b.handicap, res = [];
+    const diff = strokeDiff(a.handicap, b.handicap), res = [];
     for (let i = 9; i < holes18.length; i++) {
       if (sa[i] == null || sb[i] == null) return { winner: null, decidedAt: null, next: i, res };
       const na = sa[i] - (diff > 0 ? strokeFn(diff, holes18[i].si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, holes18[i].si) : 0);
@@ -171,7 +173,7 @@
   // (smaller seed number) wins. Net uses the same match strokes as the match itself.
   function backNineTiebreak(holes, a, b, sa, sb, seedA, seedB, strokeFn) {
     strokeFn = strokeFn || matchStrokesOnHole;
-    const diff = a.handicap - b.handicap;
+    const diff = strokeDiff(a.handicap, b.handicap);
     let na = 0, nb = 0;
     holes.forEach((h, i) => { na += sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0); nb += sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0); });
     if (na !== nb) return { winner: na < nb ? "A" : "B", by: "net", netA: na, netB: nb };
@@ -188,5 +190,5 @@
     return { thru, netStrokes: net, toPar, total: toPar + start };
   }
 
-  return { SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  return { strokeDiff, SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });

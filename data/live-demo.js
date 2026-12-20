@@ -2,8 +2,8 @@
 window.DUBB_DEMO = {
   label: "Demo data",
   golfers: [
-    {name:"Melady", handicap:6}, {name:"Brown", handicap:9}, {name:"Ange", handicap:12}, {name:"Wicker", handicap:15},
-    {name:"Homza", handicap:18}, {name:"Gurgee", handicap:21}, {name:"Greg", handicap:24}, {name:"Metzger", handicap:28}
+    {name:"Melady", handicap:6.4}, {name:"Brown", handicap:9.2}, {name:"Ange", handicap:12.7}, {name:"Wicker", handicap:15.3},
+    {name:"Homza", handicap:18.6}, {name:"Gurgee", handicap:21.8}, {name:"Greg", handicap:24.1}, {name:"Metzger", handicap:28.4}
   ],
   // par and stroke index (1 = hardest) for holes 1..18; fake layouts
   courses: {

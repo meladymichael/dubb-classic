@@ -1149,6 +1149,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   // the sheet may use a nickname ("Gurk"); map it to the golfer's name used everywhere else on the site
   const nickToName = {};
   Object.keys(nicknames).forEach(n=>{ nickToName[String(nicknames[n]).toLowerCase()] = n; });
+  nickToName["gurk"] = "Gurgee";   // older sheet tabs still say Gurk; show him as Gurgee everywhere
   function canon(raw){
     if(raw==null || raw==="") return raw;
     const s = String(raw).trim();
