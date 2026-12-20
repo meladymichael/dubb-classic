@@ -82,12 +82,13 @@
     return teams;
   }
 
-  // ROUND 2 net points for one hole: ace (gross 1) = 10; otherwise by NET score vs par:
-  // net eagle or better 5, birdie 3, par 2, bogey 1, double bogey or worse 0.
+  // ROUND 2 points for one hole, all from the NET score (gross minus handicap strokes on that hole):
+  // net 1 or better (a net hole-in-one) = 10; net eagle (2 under par) or better = 5; birdie 3; par 2; bogey 1; double bogey or worse 0.
   function netPoints(gross, par, handicap, si) {
     if (gross == null) return null;
-    if (gross === 1) return 10;
-    const d = netOnHole(gross, handicap, si) - par;
+    const net = netOnHole(gross, handicap, si);
+    if (net <= 1) return 10;
+    const d = net - par;
     return d <= -2 ? 5 : d === -1 ? 3 : d === 0 ? 2 : d === 1 ? 1 : 0;
   }
 

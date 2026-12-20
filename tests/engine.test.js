@@ -81,3 +81,9 @@ test("round 2 net points use handicap strokes: a bogey with a stroke is a net pa
   assert.equal(E.netPoints(5, 4, 10, 15), 1); // no stroke on si 15 -> net bogey
   assert.equal(E.netPoints(4, 4, 28, 1), 5);  // 28 hcp gets 2 strokes on si 1 -> net 2 = net eagle
 });
+
+test("round 2 is all net: a net 1 (even from a gross 3 with two strokes) is worth 10", () => {
+  assert.equal(E.netPoints(3, 4, 36, 5), 10); // 36 hcp = 2 strokes on every hole -> net 1
+  assert.equal(E.netPoints(1, 3, 0, 5), 10);  // gross ace
+  assert.equal(E.netPoints(4, 5, 0, 5), 3);   // net 4 on a par 5 is a birdie, not an ace
+});

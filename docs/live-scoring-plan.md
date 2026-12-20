@@ -39,3 +39,4 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - 18Birdies docs do not state course-handicap rounding or stroke allocation. We use each golfer's Tournament Handicap as shown in the app for that round and spread strokes hardest-hole-first; verify against 18Birdies scorecard screenshots.
 - Simplest entry: ONE number per hole (gross per golfer; one team number for scramble), starting at par. Everything else is derived.
 - Demo: `score.html` (fake data, saves in the browser only). Engine: `js/live/engine.js`, tests: `node --test tests/`.
+- R2 scoring is ALL NET (owner): net 1 = 10 pts (hole in one), net eagle or better 5, birdie 3, par 2, bogey 1, double bogey or worse 0. Placement 40/35/30/25/20/15/10/5, ties split.
