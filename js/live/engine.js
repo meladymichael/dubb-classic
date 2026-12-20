@@ -92,5 +92,42 @@
     return d <= -3 ? 7 : d === -2 ? 5 : d === -1 ? 3 : d === 0 ? 2 : d === 1 ? 1 : 0;
   }
 
-  return { netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  // MOVING DAY SEEDING. rows: [{name, pts, r2Net, r1b9Net, chip?}]. Order: most points; ties go to lowest Round 2 net strokes,
+  // then lowest Round 1 back-9 net strokes, then the chip-off (chip = finishing order, 1 = won). Golfers still level after
+  // that, with no chip-off result yet, are flagged in `chipGroup` and keep a provisional order.
+  function rankStandings(rows) {
+    const by = {};            // name -> what separated this golfer from the others level on points
+    const chipGroups = [];    // arrays of names that need a chip-off
+    const byPts = {};
+    rows.forEach(r => { (byPts[r.pts] = byPts[r.pts] || []).push(r); });
+    const split = (group, keys, depth) => {
+      if (group.length === 1) return group;
+      if (depth === keys.length) {
+        const withChip = group.filter(r => r.chip != null);
+        if (withChip.length === group.length) {
+          group.forEach(r => { by[r.name] = "chip-off"; });
+          return group.slice().sort((a, b) => a.chip - b.chip);
+        }
+        group.forEach(r => { by[r.name] = "chip-off needed"; });
+        chipGroups.push(group.map(r => r.name));
+        return group;
+      }
+      const k = keys[depth], buckets = {};
+      group.forEach(r => { (buckets[r[k]] = buckets[r[k]] || []).push(r); });
+      const label = depth === 0 ? "R2 net strokes" : "R1 back 9 net strokes";
+      return Object.keys(buckets).map(Number).sort((a, b) => a - b).flatMap(v => {
+        const g = buckets[v];
+        if (g.length === 1) { by[g[0].name] = label; return g; }
+        return split(g, keys, depth + 1);
+      });
+    };
+    const ordered = Object.keys(byPts).map(Number).sort((a, b) => b - a).flatMap(pt => {
+      const g = byPts[pt];
+      if (g.length === 1) { by[g[0].name] = "points"; return g; }
+      return split(g, ["r2Net", "r1b9Net"], 0);
+    });
+    return { ranked: ordered.map((r, i) => ({ ...r, seed: i + 1, by: by[r.name] })), chipGroups };
+  }
+
+  return { rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });

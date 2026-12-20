@@ -41,3 +41,4 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - Demo: `score.html` (fake data, saves in the browser only). Engine: `js/live/engine.js`, tests: `node --test tests/`.
 - R2 scoring is ALL NET (owner): net 1 = 10 pts (hole in one), net eagle or better 5, birdie 3, par 2, bogey 1, double bogey or worse 0. Placement 40/35/30/25/20/15/10/5, ties split.
 - R2 addendum (owner): net 2 on a par 5 (3 under par) = 7 points.
+- R3 seeding (owner): standings = Friday points + Saturday morning placement points. Tiebreakers in order: lowest R2 net strokes, lowest R1 back-9 net strokes, chip-off. Front 9 matches by seed: 1v2, 3v4, 5v6, 7v8. R2 groups are random.

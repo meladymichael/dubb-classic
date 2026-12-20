@@ -94,3 +94,29 @@ test("round 2: a net 2 on a par 5 (albatross) is 7; a net eagle is 5; a net 1 is
   assert.equal(E.netPoints(1, 5, 0, 5), 10);
   assert.equal(E.netPoints(2, 4, 0, 5), 5);
 });
+
+const R = (name, pts, r2Net, r1b9Net, chip) => ({name, pts, r2Net, r1b9Net, chip});
+test("seeding: points decide first", () => {
+  const { ranked, chipGroups } = E.rankStandings([R("a",40,80,40), R("b",52,90,50), R("c",30,70,30)]);
+  assert.deepEqual(ranked.map(r => r.name), ["b","a","c"]); assert.deepEqual(ranked.map(r => r.seed), [1,2,3]);
+  assert.equal(ranked[0].by, "points"); assert.equal(chipGroups.length, 0);
+});
+test("seeding: tie on points goes to lowest Round 2 net strokes", () => {
+  const { ranked } = E.rankStandings([R("a",40,78,40), R("b",40,74,50), R("c",30,70,30)]);
+  assert.deepEqual(ranked.map(r => r.name), ["b","a","c"]); assert.equal(ranked[0].by, "R2 net strokes");
+});
+test("seeding: then lowest Round 1 back-9 net strokes", () => {
+  const { ranked } = E.rankStandings([R("a",40,75,38), R("b",40,75,35), R("c",40,80,10)]);
+  assert.deepEqual(ranked.map(r => r.name), ["b","a","c"]);
+  assert.equal(ranked[0].by, "R1 back 9 net strokes"); assert.equal(ranked[2].by, "R2 net strokes");
+});
+test("seeding: still level means a chip-off is needed, then the chip-off order decides", () => {
+  let out = E.rankStandings([R("a",40,75,35), R("b",40,75,35), R("c",50,60,30)]);
+  assert.deepEqual(out.chipGroups, [["a","b"]]); assert.equal(out.ranked[1].by, "chip-off needed");
+  out = E.rankStandings([R("a",40,75,35,2), R("b",40,75,35,1), R("c",50,60,30)]);
+  assert.deepEqual(out.ranked.map(r => r.name), ["c","b","a"]); assert.equal(out.chipGroups.length, 0); assert.equal(out.ranked[1].by, "chip-off");
+});
+test("seeding: a three-way tie can be split part way (R2 net separates one, two go to chip-off)", () => {
+  const { ranked, chipGroups } = E.rankStandings([R("a",40,75,35), R("b",40,70,35), R("c",40,75,35)]);
+  assert.equal(ranked[0].name, "b"); assert.deepEqual(chipGroups, [["a","c"]]);
+});

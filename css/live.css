@@ -101,3 +101,7 @@
 .miss-link{appearance:none;font:inherit;font-weight:800;background:none;border:0;border-bottom:2px solid var(--gold-ink);color:var(--gold-ink);cursor:pointer;padding:6px 2px;min-height:32px}
 
 .hole-strip{margin-top:6px}
+
+.seed-table tr.needs-chip td{background:var(--gold-soft)}
+.chip-card{border-color:var(--gold)}
+.chip-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}

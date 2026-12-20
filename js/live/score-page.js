@@ -8,6 +8,7 @@
   const R1HOLES = holesOf("R1");
   let ROUND = roundDef("R1"), holes = R1HOLES;      // the round on screen
   const isR2 = () => ROUND.id === "R2";
+  const isR3 = () => ROUND.id === "R3";
   const hcap = Object.fromEntries(D.golfers.map(g => [g.name, g.handicap]));
   const teams = E.makeScrambleTeams(D.golfers).map(m => ({members: m, name: m.join(" & ")}));
   const groups = {A: D.r1Groups.A.map(i => teams[i]), B: D.r1Groups.B.map(i => teams[i])};
@@ -19,7 +20,7 @@
   const DEV_KEY = "dubb-live-device-v1";
   try {
     const mem = JSON.parse(localStorage.getItem(DEV_KEY)) || {};
-    if (mem.round === "R1" || mem.round === "R2") { state.round = mem.round; ROUND = roundDef(mem.round); holes = holesOf(mem.round); }
+    if (mem.round === "R1" || mem.round === "R2" || mem.round === "R3") { state.round = mem.round; ROUND = roundDef(mem.round); holes = holesOf(mem.round); }
     if (mem.group === "A" || mem.group === "B") state.group = mem.group;
     if (Number.isInteger(mem.hole) && mem.hole >= 0 && mem.hole < 18) state.hole = mem.hole;
     if (mem.draft && typeof mem.draft === "object") state.draft = mem.draft;
@@ -28,7 +29,7 @@
   if (urlGroup && /^[ab]$/i.test(urlGroup)) { state.group = urlGroup.toUpperCase(); }
   const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({round: state.round, group: state.group, hole: state.hole, draft: state.draft})); } catch (e) {} };
 
-  const LIVE_ROUNDS = ["R1", "R2"];
+  const LIVE_ROUNDS = ["R1", "R2", "R3"];
   function renderTabs(){
     $("lvSub").textContent = `${ROUND.day} · ${ROUND.course}`;
     $("roundTabs").innerHTML = D.rounds.map(r => { const on = LIVE_ROUNDS.includes(r.id);
@@ -99,6 +100,7 @@
   }
   function renderEntry(){
     rememberDevice();
+    if(isR3()) return;
     $("groupSel").value = state.group;
     renderStrip();
     const h = holes[state.hole];
@@ -175,8 +177,8 @@
     });
     return {t, byGroup};
   }
-  function renderBoardR2(){
-    const hs = holes, tbl = D.placementTableR2;
+  function r2Data(){
+    const hs = holesOf("R2"), tbl = D.placementTableR2;
     const all = D.golfers.map(g => {
       const grp = D.r2Groups.A.includes(g.name) ? "A" : "B";
       const sc = S.get("R2", "player:"+g.name);
@@ -187,6 +189,57 @@
     });
     const pl = E.placementPoints(all.map(x => x.thru ? x.pts : null), tbl, true);
     all.forEach((x, i) => { x.place = pl[i].place; x.pp = pl[i].points; });
+    return all;
+  }
+  function fridayRows(){
+    const {t, byGroup} = boardData();
+    return D.golfers.map(g => {
+      const tm = teams.findIndex(x => x.members.includes(g.name));
+      const f = t[tm].points || 0;
+      const grp = groups.A.includes(teams[tm]) ? "A" : "B";
+      const gi = byGroup[grp].players.findIndex(p => p.name === g.name);
+      const b = byGroup[grp].pl[gi].points || 0;
+      const sc = S.get("R1", "player:"+g.name);
+      const b9net = R1HOLES.reduce((s2, h, i) => (i < 9 || sc[i] == null) ? s2 : s2 + E.netOnHole(sc[i], g.handicap, h.si), 0);
+      const b9n = sc.slice(9).filter(v => v != null).length;
+      return {name:g.name, hcap:g.handicap, f, b, tot:f+b, b9net, b9n};
+    });
+  }
+  function seedingData(){
+    const fr = fridayRows(), r2 = Object.fromEntries(r2Data().map(x => [x.name, x]));
+    const rows = fr.map(r => { const x = r2[r.name];
+      return {name:r.name, fri:r.tot, r2pp:x.pp || 0, pts:r.tot + (x.pp || 0), r2Net: x.thru ? x.netStrokes : 9999, r1b9Net: r.b9n ? r.b9net : 9999, chip: S.meta("chip:"+r.name)}; });
+    return E.rankStandings(rows);
+  }
+  const FRONT_PAIRS = [[1,2],[3,4],[5,6],[7,8]];
+  function renderBoardR3(){
+    const {ranked, chipGroups} = seedingData();
+    const nameAt = n => ranked[n-1].name + (ranked[n-1].by === "chip-off needed" ? " ?" : "");
+    let html = `<div class="bd-card"><h3>Moving Day seeding</h3><p class="fig-sub">Friday points plus Saturday morning placement points. Ties: lowest Round 2 net strokes, then lowest Round 1 back 9 net strokes, then a chip-off.</p>
+      <div class="tbl-scroll"><table class="seed-table"><thead><tr><th class="num">Seed</th><th>Golfer</th><th class="num">Fri</th><th class="num">Sat AM</th><th class="num">Total</th><th class="num">R2 net</th><th class="num">R1 B9 net</th><th>Decided by</th></tr></thead><tbody>` +
+      ranked.map(r => `<tr class="${r.by === "chip-off needed" ? "needs-chip" : r.seed<=4 ? "top" : ""}"><td class="num"><strong>${r.seed}</strong></td><td>${esc(r.name)}</td><td class="num">${fmt(r.fri)}</td><td class="num">${fmt(r.r2pp)}</td><td class="num"><strong>${fmt(r.pts)}</strong></td><td class="num">${r.r2Net === 9999 ? "–" : r.r2Net}</td><td class="num">${r.r1b9Net === 9999 ? "–" : r.r1b9Net}</td><td>${esc(r.by)}</td></tr>`).join("") +
+      `</tbody></table></div></div>`;
+    chipGroups.forEach((grp, gi) => {
+      const done = grp.map(n => S.meta("chip:"+n)).filter(v => v != null).length;
+      html += `<div class="bd-card chip-card"><h3>Chip-off needed</h3><p class="fig-sub">${esc(grp.join(", "))} are level on every tiebreaker. Tap them in the order they finish the chip-off, best first.</p>
+        <div class="chip-btns">` + grp.map(n => `<button type="button" class="tool" data-chip="${esc(n)}" data-grp="${esc(grp.join("|"))}">${esc(n)}</button>`).join("") + `</div></div>`;
+    });
+    html += `<div class="bd-card"><h3>Front 9 matches</h3><p class="fig-sub">By seed. Back 9: winners of Match 1 and 2 meet, then the losers drop into the next matches, and the results reseed everyone 1 to 8 for Sunday.</p><div class="tbl-scroll"><table><thead><tr><th>Match</th><th>Seed</th><th>Golfer</th><th class="num">vs</th><th>Seed</th><th>Golfer</th></tr></thead><tbody>` +
+      FRONT_PAIRS.map(([a, b], i) => `<tr><td>${i+1}</td><td class="num">${a}</td><td>${esc(nameAt(a))}</td><td class="num">vs</td><td class="num">${b}</td><td>${esc(nameAt(b))}</td></tr>`).join("") + `</tbody></table></div></div>`;
+    $("boardTitle").textContent = "Moving Day";
+    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · seeding${chipGroups.length ? " · chip-off needed" : ""}`;
+    $("boardBody").innerHTML = html;
+  }
+  $("boardBody").addEventListener("click", e => {
+    const b = e.target.closest("button[data-chip]"); if(!b) return;
+    const grp = b.dataset.grp.split("|"), n = b.dataset.chip;
+    if(S.meta("chip:"+n) != null) return;
+    const taken = grp.map(x => S.meta("chip:"+x)).filter(v => v != null).length;
+    S.setMeta("chip:"+n, taken + 1);
+  });
+  function renderBoardR2(){
+    const hs = holes, tbl = D.placementTableR2;
+    const all = r2Data();
     let html = `<div class="bd-card"><h3>Round 2 · Net points</h3><p class="fig-sub">Bogey 1, par 2, birdie 3, eagle 5, ace 10, on net score. Placement points ${tbl.join(" / ")}, ties split. Provisional until everyone has finished.</p>`;
     html += `<div class="tbl-scroll"><table><thead><tr><th>Golfer</th><th class="num">Group</th><th class="num">Thru</th><th class="num">Net strokes</th><th class="num">Points</th><th class="num">Place</th><th class="num">Placement pts</th></tr></thead><tbody>` +
       all.slice().sort((a, b) => (a.thru ? 0 : 1) - (b.thru ? 0 : 1) || b.pts - a.pts || a.netStrokes - b.netStrokes).map(x =>
@@ -195,13 +248,16 @@
       html += `<div class="bd-card"><h3>Points by hole · Group ${g}</h3><p class="fig-sub">Net points earned on each hole.</p><div class="hole-grid tbl-scroll wide"><table><thead><tr><th>Golfer</th>${hs.map((h,i)=>`<th class="pt">${i+1}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>` +
         all.filter(x => x.grp === g).map(x => `<tr><td>${esc(x.name)}</td>${x.per.map(v => `<td class="pt">${v == null ? "·" : v}</td>`).join("")}<td class="num"><strong>${x.pts}</strong></td></tr>`).join("") + `</tbody></table></div></div>`;
     });
+    $("boardTitle").textContent = "Live board";
     $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · Net points`;
     $("boardBody").innerHTML = html;
   }
   function renderBoard(){
+    if(isR3()) return renderBoardR3();
     if(isR2()) return renderBoardR2();
     const {t, byGroup} = boardData();
     const front9 = state.hole < 9;
+    $("boardTitle").textContent = "Live board";
     $("boardSub").textContent = front9 ? `${ROUND.day} · ${ROUND.course} · Front 9 scramble · placement points ${D.placementTable.join(" / ")}, ties split`
       : `${ROUND.day} · ${ROUND.course} · Back 9 four-ball · Group ${state.group} · placement points ${D.placementTable.join(" / ")}, ties split`;
     let html = !front9 ? "" : `<div class="bd-card"><h3>Front 9 · Two-man scramble</h3><p class="fig-sub">Score to par. Teams 3 and 4 take a stroke off the hardest hole. Provisional until every team has finished.</p>`;
@@ -218,8 +274,11 @@
     });
     $("boardBody").innerHTML = html;
   }
-  function renderAll(){ renderTabs(); $("entryTitle").textContent = "Enter scores"; renderEntry(); renderBoard(); $("simBtn").textContent = isR2() ? "Simulate Saturday morning" : "Simulate Friday"; }
-  window.addEventListener("dubb-scores", renderEntry);
+  function renderAll(){
+    renderTabs(); $("entry").hidden = isR3(); renderEntry(); renderBoard();
+    $("simBtn").textContent = isR3() ? "Simulate Friday and Saturday morning" : isR2() ? "Simulate Saturday morning" : "Simulate Friday";
+  }
+  window.addEventListener("dubb-scores", () => { renderEntry(); if(isR3()) renderBoard(); });
 
   // ---------- demo tools ----------
   function rng(seed){ return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
@@ -245,8 +304,8 @@
   $("simBtn").addEventListener("click", () => {
     const r = rng(20271);
     S.reset(); simFriday(r);
-    if(isR2()) simSaturdayAM(r);
-    $("savedNote").textContent = isR2() ? "Simulated Friday and Saturday morning with fake scores." : "Simulated a full Friday with fake scores.";
+    if(isR2() || isR3()) simSaturdayAM(r);
+    $("savedNote").textContent = (isR2() || isR3()) ? "Simulated Friday and Saturday morning with fake scores." : "Simulated a full Friday with fake scores.";
   });
   $("resetBtn").addEventListener("click", () => { S.reset(); $("savedNote").textContent = "Demo scores cleared."; });
 
