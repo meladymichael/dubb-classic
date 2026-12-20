@@ -434,3 +434,10 @@ footer .foot-seal{height:36px;width:auto}
 .sec-head .enter-scores:active{transform:scale(.97)}
 .sec-head .enter-scores:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.sec-head .enter-scores{transition:none}}
+
+/* Header link to the scoring page (every tab) */
+header.hero .score-link{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 18px;border-radius:999px;border:1.5px solid var(--gold);color:var(--gold);font-weight:700;font-size:var(--t-sm);text-decoration:none;transition:background-color .15s ease-out,color .15s ease-out,transform .15s ease-out}
+header.hero .score-link:hover{background:var(--gold);color:var(--navy)}
+header.hero .score-link:active{transform:scale(.97)}
+header.hero .score-link:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){header.hero .score-link{transition:none}}
