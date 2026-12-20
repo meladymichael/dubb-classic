@@ -87,3 +87,10 @@ test("round 2 is all net: a net 1 (even from a gross 3 with two strokes) is wort
   assert.equal(E.netPoints(1, 3, 0, 5), 10);  // gross ace
   assert.equal(E.netPoints(4, 5, 0, 5), 3);   // net 4 on a par 5 is a birdie, not an ace
 });
+
+test("round 2: a net 2 on a par 5 (albatross) is 7; a net eagle is 5; a net 1 is still 10", () => {
+  assert.equal(E.netPoints(2, 5, 0, 5), 7);
+  assert.equal(E.netPoints(3, 5, 0, 5), 5);
+  assert.equal(E.netPoints(1, 5, 0, 5), 10);
+  assert.equal(E.netPoints(2, 4, 0, 5), 5);
+});
