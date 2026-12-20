@@ -248,8 +248,23 @@
       : "";
     $("missingNote").hidden = bad.length === 0;
   }
+  // Championship Sunday masthead: who is leading right now (or who won)
+  function renderSundayBand(){
+    const el = $("sunBand"); el.hidden = !isR4(); document.body.classList.toggle("sunday", isR4());
+    if(!isR4()) return;
+    const d = r4Data(), po = d ? playoff() : null;
+    let lead = "";
+    if(!d) lead = `<p class="sun-wait">The finalists are set when the last Moving Day match ends.</p>`;
+    else {
+      const top = d.all[0], done = d.all.every(p => p.thru === 18), champ = po ? po.winner : (done ? top : null);
+      const tag = champ ? "Champion" : top.thru ? (d.all.filter(p => p.pos === 1).length > 1 ? "Tied for the lead" : "In the lead") : "Starts in front";
+      const who = champ || top;
+      lead = `<div class="sun-lead${champ ? " is-champ" : ""}"><span class="sun-tag">${tag}</span><span class="sun-name">${esc(who.name)}</span><span class="sun-tot">${signed(who.total)}</span><span class="sun-thru">${who.thru === 18 ? "Final" : who.thru ? "thru " + who.thru : "starting strokes " + signed(who.start)}</span></div>`;
+    }
+    el.innerHTML = `<div class="sun-top"><img class="sun-seal" src="assets/seal.png" alt="" width="56" height="56"><div><h2>Championship Sunday</h2><p>${esc(ROUND.course)} · 18 holes · net stroke play</p></div></div>${lead}`;
+  }
   function renderEntry(){
-    rememberDevice();
+    rememberDevice(); renderSundayBand();
     const wait = isR4() && !r4Ready();
     $("entry").hidden = wait; if(wait) return renderBoard();
     const ro = isR4() ? r4Roster() : null;
@@ -483,18 +498,31 @@
       return `<p class="match-status"><strong>${esc(po.winner.name)} wins the playoff${po.rounds.length > 1 ? " on hole " + po.rounds.length : " hole"}</strong> with a net ${low}: ` + last.players.map((p, j) => `${esc(p.name)} ${last.nets[j]}`).join(", ") + `.</p>`; }
     return `<p class="match-status"><strong>Tied for first · playoff hole ${po.k + 1}.</strong> ${po.survivors.map(p => esc(p.name)).join(", ")} play ${D.r4PlayoffHole+1} again (net). Enter it under "Playoff hole" in the dropdown.</p>`;
   }
+  let lbTops = null;                 // row positions from the last draw, so a golfer who moves up or down glides there
   function renderBoardR4(){
     const d = r4Data();
-    $("boardTitle").textContent = "Championship round";
-    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · net stroke play, lowest total wins`;
-    if(!d){ $("boardBody").innerHTML = `<div class="bd-card"><h3>Waiting on Moving Day</h3><p class="fig-sub">Sunday's seeds, starting strokes and groups are set once all 8 Moving Day matches are decided. ${matchupList().filter(m => m.winner).length} of 8 decided.</p></div>`; return; }
-    const done = d.all.every(p => p.thru === 18);
-    $("boardBody").innerHTML = `<div class="bd-card"><h3>${done ? "Final" : "Leaderboard"}</h3><p class="fig-sub">Total = net strokes to par on the holes played, plus the starting strokes from Moving Day seeding. ${done ? "" : "Provisional until everyone has finished."}</p>
-      <div class="tbl-scroll"><table><thead><tr><th class="num">Pos</th><th>Golfer</th><th class="num">Seed</th><th class="num">Start</th><th class="num">Thru</th><th class="num">Net</th><th class="num">Total</th></tr></thead><tbody>` +
-      d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)}</td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
-      `</tbody></table></div>${playoffNote(d, done)}</div>`;
+    $("boardTitle").textContent = "Leaderboard";
+    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · lowest net total wins`;
+    if(!d){ lbTops = null; $("boardBody").innerHTML = `<div class="bd-card"><h3>Waiting on Moving Day</h3><p class="fig-sub">Sunday's seeds, starting strokes and groups are set once all 8 Moving Day matches are decided. ${matchupList().filter(m => m.winner).length} of 8 decided.</p></div>`; return; }
+    const done = d.all.every(p => p.thru === 18), po = playoff(), champ = po ? po.winner : (done ? d.all[0] : null);
+    const prev = lbTops;
+    $("boardBody").innerHTML = `<div class="lb">
+      <p class="lb-sub">Total = net strokes to par on the holes played, plus the starting strokes from Moving Day.${done ? "" : " Provisional until everyone has finished."}</p>
+      ${playoffNote(d, done)}
+      <ol class="lb-list">` + d.all.map(p => {
+        const lead = champ ? p.name === champ.name : (p.pos === 1 && p.thru > 0);
+        return `<li class="lb-row${lead ? " is-lead" : ""}" data-name="${esc(p.name)}"><span class="lb-pos">${p.thru || done ? (p.tie ? "T" : "") + p.pos : "–"}</span>
+          <span class="lb-who"><strong>${esc(p.name)}${champ && p.name === champ.name ? ' <em class="lb-crown">Champion</em>' : ""}</strong><small>${p.thru === 18 ? "Final" : p.thru ? "Thru " + p.thru : "Not started"} · net ${p.thru ? signed(p.toPar) : "–"} · starts ${signed(p.start)} · #${p.seed}</small></span>
+          <span class="lb-tot">${signed(p.total)}</span></li>`; }).join("") + `</ol></div>`;
+    const rows = [...$("boardBody").querySelectorAll(".lb-row")];
+    lbTops = Object.fromEntries(rows.map(r => [r.dataset.name, r.getBoundingClientRect().top]));
+    if(prev && !matchMedia("(prefers-reduced-motion: reduce)").matches) rows.forEach(r => {
+      const was = prev[r.dataset.name], dy = was == null ? 0 : was - lbTops[r.dataset.name];
+      if(Math.abs(dy) > 2 && r.animate) r.animate([{transform:`translateY(${dy}px)`}, {transform:"none"}], {duration:480, easing:"cubic-bezier(.23,1,.32,1)"});
+    });
   }
   function renderBoard(){
+    if(!isR4()) lbTops = null;
     if(isR4()) return renderBoardR4();
     if(isR3()) return renderBoardR3();
     if(isR2()) return renderBoardR2();
