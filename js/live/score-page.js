@@ -15,19 +15,20 @@
   const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
   const r2Players = g => D.r2Groups[g].map(n => ({name: n, handicap: hcap[n]}));
   const groupPlayers = g => isR2() ? r2Players(g) : r1Players(g);   // players of a group in the round on screen
-  const state = {round: "R1", group: "A", team: 0, hole: 0, draft: {}};
+  const state = {round: "R1", group: "A", team: 0, match: 1, hole: 0, draft: {}};
   // Remember this phone's group, hole and untapped-save drafts, so switching apps (or a page reload) loses nothing.
   const DEV_KEY = "dubb-live-device-v1";
   try {
     const mem = JSON.parse(localStorage.getItem(DEV_KEY)) || {};
     if (mem.round === "R1" || mem.round === "R2" || mem.round === "R3") { state.round = mem.round; ROUND = roundDef(mem.round); holes = holesOf(mem.round); }
     if (mem.group === "A" || mem.group === "B") state.group = mem.group;
+    if (Number.isInteger(mem.match) && mem.match >= 1 && mem.match <= 8) state.match = mem.match;
     if (Number.isInteger(mem.hole) && mem.hole >= 0 && mem.hole < 18) state.hole = mem.hole;
     if (mem.draft && typeof mem.draft === "object") state.draft = mem.draft;
   } catch (e) {}
   const urlGroup = new URLSearchParams(location.search).get("group");     // score.html?group=B
   if (urlGroup && /^[ab]$/i.test(urlGroup)) { state.group = urlGroup.toUpperCase(); }
-  const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({round: state.round, group: state.group, hole: state.hole, draft: state.draft})); } catch (e) {} };
+  const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({round: state.round, group: state.group, match: state.match, hole: state.hole, draft: state.draft})); } catch (e) {} };
 
   const LIVE_ROUNDS = ["R1", "R2", "R3"];
   function renderTabs(){
@@ -39,13 +40,55 @@
     state.round = b.dataset.r; ROUND = roundDef(state.round); holes = holesOf(state.round); state.hole = 0; state.team = 0;
     $("savedNote").textContent = ""; renderAll(); });
 
+  // ---------- Moving Day match model ----------
+  const nineOf = m => m <= 4 ? 0 : 9;                                   // first hole index of a match's nine
+  const bounds = () => isR3() ? [nineOf(state.match), nineOf(state.match) + 8] : [0, 17];
+  const r3Scores = (name, lo) => S.get("R3", "player:"+name).slice(lo, lo + 9);
+  function playMatch(no, a, b){
+    const lo = nineOf(no), hs9 = holesOf("R3").slice(lo, lo + 9);
+    const m = E.matchPlay(hs9, {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, r3Scores(a, lo), r3Scores(b, lo));
+    let winner = m.winner === "A" ? a : m.winner === "B" ? b : null;
+    if(m.halved){ const pick = S.meta("mw:"+no); if(pick === a || pick === b) winner = pick; }
+    return {...m, no, a, b, winner, loser: winner ? (winner === a ? b : a) : null, lo};
+  }
+  function matchupList(){
+    const {ranked} = seedingData(), nm = n => ranked[n-1].name, list = [];
+    [[1,2],[3,4],[5,6],[7,8]].forEach(([x, y], i) => list.push({...playMatch(i+1, nm(x), nm(y)), seeds:[x, y]}));
+    const W = i => list[i].winner, L = i => list[i].loser;
+    [[W(0), W(1)], [L(0), W(2)], [L(1), W(3)], [L(2), L(3)]].forEach(([a, b], k) => {
+      list.push(a && b ? {...playMatch(5+k, a, b), seeds:null} : {no:5+k, a:null, b:null, tbd:true, lo:9});
+    });
+    return list;
+  }
+  function sundaySeeds(list){
+    const seat = {1:[4,"winner"],3:[4,"loser"],2:[5,"winner"],5:[5,"loser"],4:[6,"winner"],6:[6,"loser"],7:[7,"winner"],8:[7,"loser"]};
+    const out = {}; for(const sd in seat){ const [i, k] = seat[sd]; out[sd] = list[i][k] || null; } return out;
+  }
+  const SEED_STROKES = {1:"−6",2:"−4",3:"−4",4:"−3",5:"−2",6:"−2",7:"−1",8:"E"};
+  function matchLine(m){
+    if(m.tbd) return "Waiting for the front 9 matches";
+    if(m.thru === 0) return "All square · not started";
+    if(m.winner && (m.closed || m.finished)) return `${m.winner} wins ${m.margin || "on a tiebreak"}`;
+    if(m.halved) return "Halved after 9 · needs a winner";
+    if(m.up === 0) return `All square thru ${m.thru}`;
+    return `${m.up > 0 ? m.a : m.b} ${Math.abs(m.up)} up thru ${m.thru}`;
+  }
+
   // ---------- entry ----------
   // Every row is editable. Tapping +, - or the number "touches" a row; Save writes only touched rows,
   // so a scorer who never touches the other team's rows can't overwrite what that team's scorer entered.
-  const draftKey = () => state.round + ":" + state.group + ":" + state.hole;
+  const draftKey = () => state.round + ":" + (isR3() ? "M"+state.match : state.group) + ":" + state.hole;
   const drafts = () => state.draft[draftKey()] || {};
   function currentRows(){
     const h = holes[state.hole];
+    if(isR3()){
+      const mt = matchupList()[state.match-1]; if(mt.tbd) return [];
+      const diff = hcap[mt.a] - hcap[mt.b];
+      return [mt.a, mt.b].map((n, i) => {
+        const st = i === 0 ? (diff > 0 ? E.matchStrokesOnHole(diff, h.si) : 0) : (diff < 0 ? E.matchStrokesOnHole(-diff, h.si) : 0);
+        return {team:i, kind:"player", key:"player:"+n, label:n, sub: st > 0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : "No stroke here", par:h.par, dots:st, strokes:st};
+      });
+    }
     if(isR2()){
       return r2Players(state.group).map((g, gi) => {
         const st = E.strokesOnHole(g.handicap, h.si);
@@ -69,14 +112,26 @@
   const STATE_TXT = {touched:"Ready to save", saved:"Saved", default:"Not entered · tap the number to accept par"};
   // live look at the four-ball hole being entered; anyone not entered yet counts as par
   function liveHole(){
-    const h = holes[state.hole], gl = groupPlayers(state.group), rows = currentRows();
+    const h = holes[state.hole], rows = currentRows();
     const gross = rows.map(valueFor);
+    if(isR3()){
+      const net = rows.map((r, i) => gross[i] - r.strokes);
+      return rows.map((r, i) => ({net: net[i], tag: net[i] < net[1-i] ? "win" : net[i] > net[1-i] ? "lose" : "halve"}));
+    }
+    const gl = groupPlayers(state.group);
     if(isR2()) return gl.map((g, i) => ({net: E.netOnHole(gross[i], g.handicap, h.si), pts: E.netPoints(gross[i], h.par, g.handicap, h.si)}));
     const fb = E.fourBall([h], gl, Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]])));
     return gl.map((g, i) => ({net: fb.net[i][0], pts: fb.perHole[0][i]}));
   }
   // ---- hole strip: which holes are complete / missing a team ----
   function holeStatus(g, i){
+    if(isR3()){
+      const mt = matchupList()[state.match-1]; if(mt.tbd) return {state:"empty", missing:[]};
+      const lastPlayed = mt.res.reduce((m, r, k) => r != null ? k : m, -1);
+      if((mt.closed || mt.finished) && i - mt.lo > lastPlayed && mt.winner) return {state:"na", missing:[]};
+      const miss = [mt.a, mt.b].filter(n => S.get("R3", "player:"+n)[i] == null);
+      return {state: miss.length === 0 ? "done" : miss.length === 2 ? "empty" : "partial", missing: miss};
+    }
     const keys = !isR2() && i < 9 ? groups[g].map(t => "team:"+t.name) : groupPlayers(g).map(p => "player:"+p.name);
     const have = keys.filter(k => S.get(ROUND.id, k)[i] != null).length;
     const missing = isR2() ? groupPlayers(g).filter(p => S.get(ROUND.id, "player:"+p.name)[i] == null).map(p => p.name) : i < 9 ? groups[g].filter(t => S.get(ROUND.id, "team:"+t.name)[i] == null).map(t => t.name)
@@ -84,14 +139,15 @@
     return {state: have === keys.length ? "done" : have === 0 ? "empty" : "partial", missing};
   }
   function renderStrip(){
-    const g = state.group, st = holes.map((h, i) => holeStatus(g, i));
-    const furthest = st.reduce((m, x, i) => x.state !== "empty" ? i : m, -1);
-    const flag = i => i <= furthest && st[i].state !== "done";
-    $("holeStrip").innerHTML = st.map((x, i) => {
-      const cls = x.state === "done" ? "done" : flag(i) ? (x.state === "partial" ? "partial" : "skipped") : "todo";
-      const label = `Hole ${i+1}: ` + (x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
+    const g = state.group, [lo, hi] = bounds(), st = holes.map((h, i) => (i < lo || i > hi) ? null : holeStatus(g, i));
+    const furthest = st.reduce((m, x, i) => x && x.state !== "empty" && x.state !== "na" ? i : m, -1);
+    const flag = i => st[i] && i <= furthest && st[i].state !== "done" && st[i].state !== "na";
+    $("holeStrip").innerHTML = st.map((x, i) => !x ? "" : (() => {
+      const cls = x.state === "na" ? "na" : x.state === "done" ? "done" : flag(i) ? (x.state === "partial" ? "partial" : "skipped") : "todo";
+      const label = `Hole ${i+1}: ` + (x.state === "na" ? "not needed, match is over" : x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
       return `<button type="button" class="hs ${cls}${i===state.hole?" cur":""}" data-h="${i}" aria-label="${esc(label)}" ${i===state.hole?'aria-current="true"':""}>${i+1}</button>`;
-    }).join("");
+    })()).join("");
+    $("holeStrip").classList.toggle("nine", isR3());
     const bad = st.map((x, i) => flag(i) ? {i, x} : null).filter(Boolean);
     $("missingNote").innerHTML = bad.length
       ? `<strong>Needs a score:</strong> ` + bad.map(b => `<button type="button" class="miss-link" data-h="${b.i}">Hole ${b.i+1}${b.x.state==="partial" ? " (" + esc(b.x.missing.join(" & ")) + ")" : ""}</button>`).join(" ")
@@ -100,15 +156,17 @@
   }
   function renderEntry(){
     rememberDevice();
-    if(isR3()) return;
     $("groupSel").value = state.group;
+    $("groupSel").closest("label").hidden = isR3();
+    $("matchSel").hidden = !isR3(); $("matchStatus").hidden = !isR3();
+    if(isR3()){ const [lo, hi] = bounds(); if(state.hole < lo || state.hole > hi) state.hole = lo; renderMatchBar(); }
     renderStrip();
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
-    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
-    $("prevHole").disabled = state.hole === 0;
-    $("nextHole").disabled = state.hole === 17;
-    const rows = currentRows(), live = (isR2() || state.hole >= 9) ? liveHole() : null;
+    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR3() ? "Match play, net" : isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
+    $("prevHole").disabled = state.hole === bounds()[0];
+    $("nextHole").disabled = state.hole === bounds()[1];
+    const rows = currentRows(), live = (isR3() ? rows.length : (isR2() || state.hole >= 9)) ? liveHole() : null;
     $("rows").innerHTML = rows.map((r, i) => {
       const st = rowState(r), v = valueFor(r);
       return `
@@ -120,18 +178,38 @@
             <button type="button" class="val" data-d="0" aria-label="${esc(r.label)}: ${v}. Tap to accept this score">${v}</button>
             <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
           </div>
-          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span></div>`:""}
+          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span>${live[i].tag ? `<span class="hole-tag t-${live[i].tag}">${{win:"Wins hole",lose:"Loses",halve:"Halved"}[live[i].tag]}</span>` : `<span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span>`}</div>`:""}
         </div>
       </div>`; }).join("");
     const touched = rows.filter(r => touchedVal(r) != null);
-    const tn = isR2() ? touched.map(r => r.label) : [...new Set(touched.map(r => groups[state.group][r.team].name))];
+    const tn = isR2() || isR3() ? touched.map(r => r.label) : [...new Set(touched.map(r => groups[state.group][r.team].name))];
     const btn = $("saveHole");
     btn.disabled = touched.length === 0;
     btn.textContent = touched.length === 0 ? `Hole ${state.hole+1}: tap a score to enter it`
+      : isR3() ? `Save hole ${state.hole+1} for ${tn.join(" & ")}`
       : isR2() ? `Save hole ${state.hole+1} for ${tn.length === rows.length ? "all four" : tn.join(" & ")}`
       : `Save hole ${state.hole+1} for ${tn.length === 2 ? "both teams" : tn[0]}`;
     renderBoard();
   }
+  function renderMatchBar(){
+    const list = matchupList();
+    $("matchSel").innerHTML = list.map(m => `<button type="button" class="mbtn${m.no===state.match?" on":""}" data-m="${m.no}" ${m.tbd?"disabled":""} aria-pressed="${m.no===state.match}"><strong>Match ${m.no}</strong><span>${m.tbd ? "waiting on front 9" : esc(m.a)+" v "+esc(m.b)}</span></button>`).join("");
+    const mt = list[state.match-1], live = liveMatch(mt);
+    let txt = matchLine(live);
+    $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>` + (live.halved ? ` <span class="mw">Pick the winner (playoff or chip-off): <button type="button" class="tool" data-mw="${live.no}" data-w="${esc(live.a)}">${esc(live.a)}</button> <button type="button" class="tool" data-mw="${live.no}" data-w="${esc(live.b)}">${esc(live.b)}</button></span>` : "");
+  }
+  // match status using what's on screen too (saved scores + taps not yet saved for the hole being entered)
+  function liveMatch(mt){
+    if(mt.tbd) return mt;
+    const lo = mt.lo, hs9 = holesOf("R3").slice(lo, lo+9), rows = currentRows();
+    const arr = (n, ri) => { const a = r3Scores(n, lo).slice(); const k = state.hole - lo; const v = rows[ri] ? realVal(rows[ri]) : null; if(v != null && k >= 0 && k < 9) a[k] = v; return a; };
+    const m = E.matchPlay(hs9, {name:mt.a, handicap:hcap[mt.a]}, {name:mt.b, handicap:hcap[mt.b]}, arr(mt.a, 0), arr(mt.b, 1));
+    let winner = m.winner === "A" ? mt.a : m.winner === "B" ? mt.b : null;
+    if(m.halved){ const pick = S.meta("mw:"+mt.no); if(pick === mt.a || pick === mt.b) winner = pick; }
+    return {...m, no: mt.no, a: mt.a, b: mt.b, winner, lo};
+  }
+  $("matchSel").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if(!b || b.disabled) return; state.match = +b.dataset.m; state.hole = nineOf(state.match); $("savedNote").textContent = ""; renderEntry(); });
+  $("matchStatus").addEventListener("click", e => { const b = e.target.closest("button[data-mw]"); if(b) S.setMeta("mw:"+b.dataset.mw, b.dataset.w); });
   $("rows").addEventListener("click", e => {
     const b = e.target.closest("button[data-d]"); if(!b) return;
     const row = currentRows()[+b.closest(".srow").dataset.i];
@@ -144,11 +222,11 @@
     touched.forEach(r => S.set(ROUND.id, r.key, state.hole, touchedVal(r)));
     $("savedNote").textContent = `Hole ${state.hole+1} saved.`;
     delete state.draft[draftKey()];
-    if(state.hole < 17) state.hole++;
+    if(state.hole < bounds()[1]) state.hole++;
     renderEntry();
   });
-  $("prevHole").addEventListener("click", () => { state.hole = Math.max(0, state.hole-1); $("savedNote").textContent=""; renderEntry(); });
-  $("nextHole").addEventListener("click", () => { state.hole = Math.min(17, state.hole+1); $("savedNote").textContent=""; renderEntry(); });
+  $("prevHole").addEventListener("click", () => { state.hole = Math.max(bounds()[0], state.hole-1); $("savedNote").textContent=""; renderEntry(); });
+  $("nextHole").addEventListener("click", () => { state.hole = Math.min(bounds()[1], state.hole+1); $("savedNote").textContent=""; renderEntry(); });
   const jump = e => { const b = e.target.closest("[data-h]"); if(!b) return; state.hole = +b.dataset.h; $("savedNote").textContent=""; renderEntry(); };
   $("holeStrip").addEventListener("click", jump); $("missingNote").addEventListener("click", jump);
   $("groupSel").addEventListener("change", e => { state.group = e.target.value; $("savedNote").textContent=""; renderEntry(); });
@@ -212,24 +290,67 @@
     return E.rankStandings(rows);
   }
   const FRONT_PAIRS = [[1,2],[3,4],[5,6],[7,8]];
+  // Why is this golfer ranked where they are? Plain-language reason, shown on hover (title) and on tap.
+  const whyOpen = new Set();
+  let seedOpen = null;            // null = default (open until matches start); true/false once the user toggles it
+  function whyText(r, ranked){
+    if(r.by === "points") return "";
+    const level = ranked.filter(o => o.name !== r.name && o.pts === r.pts);
+    const names = level.map(o => o.name).join(", ");
+    const v = x => x === 9999 ? "–" : x;
+    if(r.by === "R2 net strokes"){
+      return `Level on ${fmt(r.pts)} points with ${names}. Separated by Round 2 net strokes (lowest wins): ${esc(r.name)} ${v(r.r2Net)}` + level.map(o => `, ${esc(o.name)} ${v(o.r2Net)}`).join("") + ".";
+    }
+    if(r.by === "R1 back 9 net strokes"){
+      const same = level.filter(o => o.r2Net === r.r2Net);
+      return `Level on ${fmt(r.pts)} points and ${v(r.r2Net)} Round 2 net strokes with ${same.map(o => o.name).join(", ")}. Separated by Round 1 back 9 net strokes (lowest wins): ${esc(r.name)} ${v(r.r1b9Net)}` + same.map(o => `, ${esc(o.name)} ${v(o.r1b9Net)}`).join("") + ".";
+    }
+    if(r.by === "chip-off") return `Level on points, Round 2 net strokes and Round 1 back 9 net strokes, so the chip-off decided it.`;
+    return `Level with ${names} on points, Round 2 net strokes and Round 1 back 9 net strokes. A chip-off decides it.`;
+  }
   function renderBoardR3(){
-    const {ranked, chipGroups} = seedingData();
+    const {ranked, chipGroups} = seedingData(), list = matchupList();
     const nameAt = n => ranked[n-1].name + (ranked[n-1].by === "chip-off needed" ? " ?" : "");
-    let html = `<div class="bd-card"><h3>Moving Day seeding</h3><p class="fig-sub">Friday points plus Saturday morning placement points. Ties: lowest Round 2 net strokes, then lowest Round 1 back 9 net strokes, then a chip-off.</p>
-      <div class="tbl-scroll"><table class="seed-table"><thead><tr><th class="num">Seed</th><th>Golfer</th><th class="num">Fri</th><th class="num">Sat AM</th><th class="num">Total</th><th class="num">R2 net</th><th class="num">R1 B9 net</th><th>Decided by</th></tr></thead><tbody>` +
-      ranked.map(r => `<tr class="${r.by === "chip-off needed" ? "needs-chip" : r.seed<=4 ? "top" : ""}"><td class="num"><strong>${r.seed}</strong></td><td>${esc(r.name)}</td><td class="num">${fmt(r.fri)}</td><td class="num">${fmt(r.r2pp)}</td><td class="num"><strong>${fmt(r.pts)}</strong></td><td class="num">${r.r2Net === 9999 ? "–" : r.r2Net}</td><td class="num">${r.r1b9Net === 9999 ? "–" : r.r1b9Net}</td><td>${esc(r.by)}</td></tr>`).join("") +
-      `</tbody></table></div></div>`;
-    chipGroups.forEach((grp, gi) => {
-      const done = grp.map(n => S.meta("chip:"+n)).filter(v => v != null).length;
+    const front = nineOf(state.match) === 0;
+    let html = "";
+    // matches of the nine being scored
+    const ms = list.filter(m => front ? m.no <= 4 : m.no > 4);
+    html += `<div class="bd-card"><h3>${front ? "Front 9" : "Back 9"} matches</h3><p class="fig-sub">${front ? "Matched by seed." : "Winners of Match 1 and 2 meet. The other winners and losers drop into the next matches."} Net, full handicap difference. Stroke placement still to be confirmed against 18Birdies.</p>` +
+      ms.map(m => {
+        if(m.tbd) return `<div class="mcard tbd"><div class="mhead"><strong>Match ${m.no}</strong><span>Waiting on the front 9</span></div></div>`;
+        const cells = who => m.res.map((r, i) => { const mine = who === "a" ? "A" : "B"; return `<td class="pt">${r == null ? "·" : r === "H" ? "–" : r === mine ? "✓" : ""}</td>`; }).join("");
+        return `<div class="mcard${m.no===state.match?" cur":""}"><div class="mhead"><strong>Match ${m.no}</strong><span class="mline">${esc(matchLine(m))}</span></div>
+          <div class="hole-grid tbl-scroll"><table><thead><tr><th>Golfer</th>${m.res.map((r, i) => `<th class="pt">${m.lo + i + 1}</th>`).join("")}</tr></thead><tbody>
+          <tr><td>${esc(m.a)}${m.seeds ? ` <span class="seedtag">#${m.seeds[0]}</span>` : ""}${m.strokes.a ? ` <span class="seedtag">+${m.strokes.a}</span>` : ""}</td>${cells("a")}</tr>
+          <tr><td>${esc(m.b)}${m.seeds ? ` <span class="seedtag">#${m.seeds[1]}</span>` : ""}${m.strokes.b ? ` <span class="seedtag">+${m.strokes.b}</span>` : ""}</td>${cells("b")}</tr></tbody></table></div></div>`;
+      }).join("") + `</div>`;
+    // Sunday seeds once every match has a winner
+    if(list.every(m => m.winner)){
+      const sd = sundaySeeds(list);
+      html += `<div class="bd-card"><h3>Sunday seeds</h3><p class="fig-sub">Starting strokes for the Championship round.</p><div class="tbl-scroll"><table><thead><tr><th class="num">Seed</th><th>Golfer</th><th class="num">Starting strokes</th></tr></thead><tbody>` +
+        [1,2,3,4,5,6,7,8].map(n => `<tr class="${n===1?"top":""}"><td class="num">${n}</td><td>${esc(sd[n])}</td><td class="num">${SEED_STROKES[n]}</td></tr>`).join("") + `</tbody></table></div></div>`;
+    }
+    chipGroups.forEach(grp => {
       html += `<div class="bd-card chip-card"><h3>Chip-off needed</h3><p class="fig-sub">${esc(grp.join(", "))} are level on every tiebreaker. Tap them in the order they finish the chip-off, best first.</p>
         <div class="chip-btns">` + grp.map(n => `<button type="button" class="tool" data-chip="${esc(n)}" data-grp="${esc(grp.join("|"))}">${esc(n)}</button>`).join("") + `</div></div>`;
     });
-    html += `<div class="bd-card"><h3>Front 9 matches</h3><p class="fig-sub">By seed. Back 9: winners of Match 1 and 2 meet, then the losers drop into the next matches, and the results reseed everyone 1 to 8 for Sunday.</p><div class="tbl-scroll"><table><thead><tr><th>Match</th><th>Seed</th><th>Golfer</th><th class="num">vs</th><th>Seed</th><th>Golfer</th></tr></thead><tbody>` +
-      FRONT_PAIRS.map(([a, b], i) => `<tr><td>${i+1}</td><td class="num">${a}</td><td>${esc(nameAt(a))}</td><td class="num">vs</td><td class="num">${b}</td><td>${esc(nameAt(b))}</td></tr>`).join("") + `</tbody></table></div></div>`;
+    // seeding, with the reason for any tie on hover / tap
+    html += `<details class="bd-card seed-card"${(seedOpen != null ? seedOpen : !list.some(m => m.thru)) ? " open" : ""}><summary><h3>Moving Day seeding</h3></summary><p class="fig-sub">Friday points plus Saturday morning placement points. Level on points? Hover over a row, or tap it, to see why one golfer is ahead.</p>
+      <div class="tbl-scroll"><table class="seed-table"><thead><tr><th class="num">Seed</th><th>Golfer</th><th class="num">Fri</th><th class="num">Sat AM</th><th class="num">Total</th></tr></thead><tbody>` +
+      ranked.map(r => { const why = whyText(r, ranked), tie = r.by !== "points";
+        return `<tr class="${r.by === "chip-off needed" ? "needs-chip" : r.seed<=4 ? "top" : ""}${tie ? " tie-row" : ""}" data-seed-row="${esc(r.name)}"${tie ? ` tabindex="0" title="${esc(why.replace(/&amp;/g,"&"))}"` : ""}><td class="num"><strong>${r.seed}</strong></td><td>${esc(r.name)}${tie ? ` <span class="why-mark" aria-hidden="true">ⓘ</span>` : ""}</td><td class="num">${fmt(r.fri)}</td><td class="num">${fmt(r.r2pp)}</td><td class="num"><strong>${fmt(r.pts)}</strong></td></tr>` +
+          (tie && whyOpen.has(r.name) ? `<tr class="why-row"><td></td><td colspan="4">${why}</td></tr>` : ""); }).join("") +
+      `</tbody></table></div></details>`;
     $("boardTitle").textContent = "Moving Day";
-    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · seeding${chipGroups.length ? " · chip-off needed" : ""}`;
+    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · ${front ? "front 9" : "back 9"} matches`;
     $("boardBody").innerHTML = html;
   }
+  $("boardBody").addEventListener("toggle", e => { if(e.target.classList && e.target.classList.contains("seed-card")) seedOpen = e.target.open; }, true);
+  $("boardBody").addEventListener("click", e => {
+    const row = e.target.closest("tr[data-seed-row]");
+    if(row && row.classList.contains("tie-row")){ const n = row.dataset.seedRow; whyOpen.has(n) ? whyOpen.delete(n) : whyOpen.add(n); renderBoardR3(); }
+  });
+  $("boardBody").addEventListener("keydown", e => { const row = e.target.closest && e.target.closest("tr.tie-row"); if(row && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); row.click(); } });
   $("boardBody").addEventListener("click", e => {
     const b = e.target.closest("button[data-chip]"); if(!b) return;
     const grp = b.dataset.grp.split("|"), n = b.dataset.chip;
@@ -275,10 +396,10 @@
     $("boardBody").innerHTML = html;
   }
   function renderAll(){
-    renderTabs(); $("entry").hidden = isR3(); renderEntry(); renderBoard();
-    $("simBtn").textContent = isR3() ? "Simulate Friday and Saturday morning" : isR2() ? "Simulate Saturday morning" : "Simulate Friday";
+    renderTabs(); $("entry").hidden = false; renderEntry(); renderBoard();
+    $("simBtn").textContent = isR3() ? "Simulate through Moving Day" : isR2() ? "Simulate Saturday morning" : "Simulate Friday";
   }
-  window.addEventListener("dubb-scores", () => { renderEntry(); if(isR3()) renderBoard(); });
+  window.addEventListener("dubb-scores", renderEntry);
 
   // ---------- demo tools ----------
   function rng(seed){ return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
@@ -301,11 +422,28 @@
       S.set("R2", "player:"+g.name, i, Math.max(1, h.par + d + (r() < .5 ? base : Math.max(0, base - 1))));
     }));
   }
+  function simMoving(r){
+    const hs = holesOf("R3");
+    for(let no = 1; no <= 8; no++){
+      const m = matchupList()[no-1]; if(m.tbd) break;
+      const lo = nineOf(no);
+      for(let i = 0; i < 9; i++){
+        [m.a, m.b].forEach(n => {
+          const h = hs[lo+i], x = r(), d = x < .1 ? -1 : x < .5 ? 0 : x < .85 ? 1 : 2;
+          S.set("R3", "player:"+n, lo+i, Math.max(1, h.par + d + (r() < .5 ? 1 : 0)));
+        });
+        if(playMatch(no, m.a, m.b).winner) { /* match closed out: remaining holes aren't played */ break; }
+      }
+      const done = playMatch(no, m.a, m.b);
+      if(done.halved && !done.winner) S.setMeta("mw:"+no, r() < .5 ? m.a : m.b);
+    }
+  }
   $("simBtn").addEventListener("click", () => {
     const r = rng(20271);
     S.reset(); simFriday(r);
     if(isR2() || isR3()) simSaturdayAM(r);
-    $("savedNote").textContent = (isR2() || isR3()) ? "Simulated Friday and Saturday morning with fake scores." : "Simulated a full Friday with fake scores.";
+    if(isR3()) simMoving(r);
+    $("savedNote").textContent = (isR2() || isR3()) ? "Simulated the tournament so far with fake scores." : "Simulated a full Friday with fake scores.";
   });
   $("resetBtn").addEventListener("click", () => { S.reset(); $("savedNote").textContent = "Demo scores cleared."; });
 

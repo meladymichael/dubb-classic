@@ -105,3 +105,30 @@
 .seed-table tr.needs-chip td{background:var(--gold-soft)}
 .chip-card{border-color:var(--gold)}
 .chip-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+.match-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mbtn{appearance:none;font:inherit;text-align:left;min-height:48px;padding:6px 10px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer;display:grid;gap:0}
+.mbtn strong{font-size:var(--t-sm)}
+.mbtn span{font-size:var(--t-xs);font-weight:600;overflow-wrap:anywhere}
+.mbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.mbtn:disabled{opacity:.5;cursor:not-allowed}
+.match-status{margin:12px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--gold-soft);font-size:var(--t-base)}
+.match-status .mw{display:block;margin-top:6px;font-size:var(--t-sm)}
+.hole-tag{font-weight:800;font-size:var(--t-sm);padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);min-width:5.5em;text-align:center}
+.hole-tag.t-win{background:var(--green);border-color:var(--green);color:#fff}
+.hole-tag.t-halve{color:var(--ink2)}
+.hs.na{background:var(--surface2);color:var(--muted);border-style:dotted;opacity:.7}
+.mcard{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px}
+.mcard.cur{border-color:var(--navy);box-shadow:inset 3px 0 0 var(--gold)}
+.mcard.tbd{color:var(--muted)}
+.mhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.mline{font-weight:700;color:var(--gold-ink)}
+.seedtag{font-size:var(--t-xs);font-weight:700;color:var(--muted)}
+.seed-card summary{cursor:pointer;list-style:none}
+.seed-card summary h3{display:inline}
+.tie-row{cursor:help}
+.tie-row:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.why-mark{color:var(--gold-ink);font-size:var(--t-sm)}
+.why-row td{background:var(--surface2);font-size:var(--t-sm);color:var(--ink2);padding:8px}
+
+[hidden]{display:none !important}

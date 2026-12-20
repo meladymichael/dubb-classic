@@ -120,3 +120,30 @@ test("seeding: a three-way tie can be split part way (R2 net separates one, two 
   const { ranked, chipGroups } = E.rankStandings([R("a",40,75,35), R("b",40,70,35), R("c",40,75,35)]);
   assert.equal(ranked[0].name, "b"); assert.deepEqual(chipGroups, [["a","c"]]);
 });
+
+const NINE = [11,9,15,3,1,17,5,13,7].map(si => ({par:4, si}));
+const sc = (...v) => v.concat(Array(9 - v.length).fill(null));
+test("match play: net, full handicap difference, hole winners", () => {
+  const a = {name:"A", handicap:0}, b = {name:"B", handicap:2};   // B gets 2 strokes: on stroke index 1 and 2
+  // hole 4 is si 3 (no stroke), hole 5 is si 1 (stroke). gross: A 4,B 4 on hole 4 -> A wins; hole 5 A 4, B 5 -> B net 4 -> halved
+  const m = E.matchPlay(NINE, a, b, sc(4,4,4,4,4), sc(5,5,5,5,5));
+  assert.deepEqual(m.res.slice(0,5), ["A","A","A","A","H"]);     // si 11,9,15,3 give B no stroke; si 1 gives B a stroke -> net tie
+  assert.deepEqual(m.strokes, {a:0, b:2}); assert.equal(m.up, 4); assert.equal(m.thru, 5);
+});
+test("match play: closed out early, e.g. 5&4, and the winner is set", () => {
+  const a = {name:"A", handicap:5}, b = {name:"B", handicap:5};
+  const m = E.matchPlay(NINE, a, b, sc(3,3,3,3,3), sc(5,5,5,5,5));
+  assert.equal(m.up, 5); assert.equal(m.closed, true); assert.equal(m.winner, "A"); assert.equal(m.margin, "5&4");
+});
+test("match play: halved holes don't carry, all square after nine is halved with no winner", () => {
+  const a = {name:"A", handicap:5}, b = {name:"B", handicap:5};
+  const m = E.matchPlay(NINE, a, b, sc(4,4,4,4,4,4,4,4,4), sc(4,4,4,4,4,4,4,4,4));
+  assert.equal(m.up, 0); assert.equal(m.halved, true); assert.equal(m.winner, null);
+});
+test("match play: 1 up after nine wins; not decided while holes remain", () => {
+  const a = {name:"A", handicap:0}, b = {name:"B", handicap:0};
+  let m = E.matchPlay(NINE, a, b, sc(3,4,4,4), sc(4,4,4,4));
+  assert.equal(m.up, 1); assert.equal(m.winner, null); assert.equal(m.closed, false);
+  m = E.matchPlay(NINE, a, b, sc(3,4,4,4,4,4,4,4,4), sc(4,4,4,4,4,4,4,4,4));
+  assert.equal(m.winner, "A"); assert.equal(m.margin, "1 up");
+});

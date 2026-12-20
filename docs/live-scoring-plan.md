@@ -42,3 +42,7 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - R2 scoring is ALL NET (owner): net 1 = 10 pts (hole in one), net eagle or better 5, birdie 3, par 2, bogey 1, double bogey or worse 0. Placement 40/35/30/25/20/15/10/5, ties split.
 - R2 addendum (owner): net 2 on a par 5 (3 under par) = 7 points.
 - R3 seeding (owner): standings = Friday points + Saturday morning placement points. Tiebreakers in order: lowest R2 net strokes, lowest R1 back-9 net strokes, chip-off. Front 9 matches by seed: 1v2, 3v4, 5v6, 7v8. R2 groups are random.
+- R3 match play (owner): NET, full handicap difference (higher handicap gets the difference in strokes). Back 9 bracket: W1 v W2, L1 v W3, L2 v W4, L3 v L4. Sunday seeds: M5 W/L = seeds 1/3, M6 = 2/5, M7 = 4/6, M8 = 7/8.
+- OPEN: which holes the match strokes go on (standard stroke-index order over 18 is the placeholder; one function, `matchStrokesOnHole` in js/live/engine.js). To be tested against 18Birdies. We store gross scores per hole, so changing the rule recomputes every match.
+- OPEN (assumed): a match halved after 9 holes needs a winner picked by hand (playoff or chip-off). A match ends when one golfer is up by more holes than remain (5&4).
+- Seeding table hides the tiebreaker numbers; hovering or tapping a tied row shows why one golfer is ahead.

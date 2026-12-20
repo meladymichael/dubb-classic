@@ -129,5 +129,29 @@
     return { ranked: ordered.map((r, i) => ({ ...r, seed: i + 1, by: by[r.name] })), chipGroups };
   }
 
-  return { rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  // MATCH PLAY (Moving Day), scored on NET. The golfer with the higher handicap gets the FULL handicap difference in strokes.
+  // Which holes those strokes go on is still being confirmed against 18Birdies, so it lives in ONE swappable function:
+  function matchStrokesOnHole(diff, si) { return strokesOnHole(diff, si); }   // placeholder: standard stroke-index order over 18
+
+  // holes: the nine being played [{par, si}]; a, b: {name, handicap}; sa, sb: gross scores per hole (null = not played)
+  function matchPlay(holes, a, b, sa, sb, strokeFn) {
+    strokeFn = strokeFn || matchStrokesOnHole;
+    const diff = a.handicap - b.handicap;
+    const res = holes.map((h, i) => {
+      if (sa[i] == null || sb[i] == null) return null;
+      const na = sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0);
+      return na < nb ? "A" : na > nb ? "B" : "H";
+    });
+    const aW = res.filter(r => r === "A").length, bW = res.filter(r => r === "B").length;
+    const thru = res.filter(r => r != null).length, up = aW - bW, n = holes.length;
+    const remaining = n - thru;
+    const closed = up !== 0 && Math.abs(up) > remaining;                       // can't be caught: match is over
+    const finished = thru === n;
+    const winner = (closed || finished) && up !== 0 ? (up > 0 ? "A" : "B") : null;
+    const halved = finished && up === 0;
+    const margin = closed && remaining > 0 ? `${Math.abs(up)}&${remaining}` : finished && up !== 0 ? `${Math.abs(up)} up` : null;
+    return { res, up, thru, winner, halved, closed, finished, margin, strokes: { a: diff > 0 ? diff : 0, b: diff < 0 ? -diff : 0 } };
+  }
+
+  return { matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });
