@@ -88,3 +88,6 @@ Next (owner asked): pull course city/state/rating/slope and other history from t
 
 ## Done: course and tournament details written from the site's own data
 Courses (city, state), Course Tees (tee, rating, slope, yards; par kept) for 11 courses from courseDetail in js/app.js; Tournaments.Location for 2022-2026 from recapData. City is the trip's host area, not the course's own town. Ratings are from public course-info sites (approximate). Plantation Reserve and Saddlebrook National (9-hole scrambles) have no rating data; their state (FL) and Saddlebrook's city (Tampa) were inferred from the trip. Tournament dates still blank.
+
+## Fix: real course cities (web search, owner: "the courses cities seem off")
+Courses.City/State replaced with each course's own town: Eagle Trace Coral Springs FL; Heritage Isles Tampa FL; Hideaway Hills Kresgeville PA; Jacaranda Plantation FL; Lake Jovita Dade City FL; McCabe Nashville TN; Pembroke Lakes Pembroke Pines FL; Plantation Reserve Plantation FL (listed as "Plantation Preserve" online); Saddlebrook National Wesley Chapel FL; Seven Springs New Port Richey FL (some listings say Trinity); Southmoore Bath PA; Ted Rhodes Nashville TN; Whitetail Bath PA. Tournaments.Location still holds the trip's host area.
