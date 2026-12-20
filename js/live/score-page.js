@@ -74,8 +74,11 @@
     const {ranked} = seedingData(), nm = n => ranked[n-1].name, list = [], seedOf = Object.fromEntries(ranked.map(r => [r.name, r.seed]));
     [[1,2],[3,4],[5,6],[7,8]].forEach(([x, y], i) => list.push({...playMatch(i+1, nm(x), nm(y), seedOf), seeds:[x, y]}));
     const W = i => list[i].winner, L = i => list[i].loser;
+    const slots = [["Winner of Match 1","Winner of Match 2"],["Loser of Match 1","Winner of Match 3"],["Loser of Match 2","Winner of Match 4"],["Loser of Match 3","Loser of Match 4"]];
     [[W(0), W(1)], [L(0), W(2)], [L(1), W(3)], [L(2), L(3)]].forEach(([a, b], k) => {
-      list.push(a && b ? {...playMatch(5+k, a, b, seedOf), seeds:[seedOf[a], seedOf[b]]} : {no:5+k, a:null, b:null, tbd:true, lo:9});
+      if(a && b) list.push({...playMatch(5+k, a, b, seedOf), seeds:[seedOf[a], seedOf[b]]});
+      else if(a || b) list.push({no:5+k, a:a||null, b:b||null, partial:true, slots:slots[k], known:a||b, lo:9, thru:0, res:Array(9).fill(null), strokes:{a:0,b:0}});   // one golfer is already in: they can score now
+      else list.push({no:5+k, a:null, b:null, tbd:true, lo:9});
     });
     return list;
   }
@@ -86,6 +89,7 @@
   const SEED_STROKES = {1:"−6",2:"−4",3:"−4",4:"−3",5:"−2",6:"−2",7:"−1",8:"E"};
   function matchLine(m){
     if(m.tbd) return "Waiting for the front 9 matches";
+    if(m.partial) return `${m.known} can score now · opponent is the ${(m.a ? m.slots[1] : m.slots[0]).toLowerCase()}, not decided yet`;
     if(m.thru === 0) return "All square · not started";
     if(m.sd){
       if(m.sd.winner) return `${m.winner} wins on hole ${m.sd.decidedAt + 1}`;
@@ -107,6 +111,7 @@
     const h = holes[state.hole];
     if(isR3()){
       const mt = matchupList()[state.match-1]; if(mt.tbd) return [];
+      if(mt.partial) return [{team:0, kind:"player", key:"player:"+mt.known, label:mt.known, sub:"Opponent not set yet · strokes get worked out later", par:h.par, dots:0, strokes:0}];
       const diff = hcap[mt.a] - hcap[mt.b];
       return [mt.a, mt.b].map((n, i) => {
         const st = i === 0 ? (diff > 0 ? E.matchStrokesOnHole(diff, h.si) : 0) : (diff < 0 ? E.matchStrokesOnHole(-diff, h.si) : 0);
@@ -139,6 +144,7 @@
     const h = holes[state.hole], rows = currentRows();
     const gross = rows.map(valueFor);
     if(isR3()){
+      if(rows.length < 2) return rows.map(() => ({net:"–", tag:"wait"}));
       const net = rows.map((r, i) => gross[i] - r.strokes);
       return rows.map((r, i) => ({net: net[i], tag: net[i] < net[1-i] ? "win" : net[i] > net[1-i] ? "lose" : "halve"}));
     }
@@ -151,6 +157,7 @@
   function holeStatus(g, i){
     if(isR3()){
       const mt = matchupList()[state.match-1]; if(mt.tbd) return {state:"empty", missing:[]};
+      if(mt.partial){ const has = S.get("R3", "player:"+mt.known)[i] != null; return {state: has ? "done" : "empty", missing: has ? [] : [mt.known]}; }
       const lastPlayed = mt.res.reduce((m, r, k) => r != null ? k : m, -1);
       if((mt.closed || mt.finished) && i - mt.lo < 9 && i - mt.lo > lastPlayed && mt.winner) return {state:"na", missing:[]};
       const miss = [mt.a, mt.b].filter(n => S.get("R3", "player:"+n)[i] == null);
@@ -202,7 +209,7 @@
             <button type="button" class="val" data-d="0" aria-label="${esc(r.label)}: ${v}. Tap to accept this score">${v}</button>
             <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
           </div>
-          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span>${live[i].tag ? `<span class="hole-tag t-${live[i].tag}">${{win:"Wins hole",lose:"Loses",halve:"Halved"}[live[i].tag]}</span>` : `<span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span>`}</div>`:""}
+          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span>${live[i].tag ? `<span class="hole-tag t-${live[i].tag}">${{win:"Wins hole",lose:"Loses",halve:"Halved",wait:"Opponent TBD"}[live[i].tag]}</span>` : `<span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span>`}</div>`:""}
         </div>
       </div>`; }).join("");
     const touched = rows.filter(r => touchedVal(r) != null);
@@ -218,14 +225,14 @@
   function renderMatchBar(){
     const list = matchupList();
     $("matchSel").innerHTML = `<label class="grp">Match<select id="matchPick" aria-label="Match you are scoring">` + list.map(m =>
-      `<option value="${m.no}" ${m.no===state.match?"selected":""} ${m.tbd?"disabled":""}>Match ${m.no} · ${m.tbd ? "waiting on the front 9" : esc(m.a)+" v "+esc(m.b)}</option>`).join("") + `</select></label>`;
+      `<option value="${m.no}" ${m.no===state.match?"selected":""} ${m.tbd?"disabled":""}>Match ${m.no} · ${m.tbd ? "waiting on the front 9" : m.partial ? esc(m.known)+" v "+(m.a ? esc(m.slots[1]) : esc(m.slots[0])) : esc(m.a)+" v "+esc(m.b)}</option>`).join("") + `</select></label>`;
     const mt = list[state.match-1], live = liveMatch(mt);
     let txt = matchLine(live);
     $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>`;
   }
   // match status using what's on screen too (saved scores + taps not yet saved for the hole being entered)
   function liveMatch(mt){
-    if(mt.tbd) return mt;
+    if(mt.tbd || mt.partial) return mt;
     const rows = currentRows();
     const seedOf = mt.no > 4 ? seedMap() : null;
     return evalMatch(mt.no, mt.a, mt.b, (n, ri) => { const a = savedScores(n).slice(); const v = rows[ri] ? realVal(rows[ri]) : null; if(v != null) a[state.hole] = v; return a; }, seedOf);
@@ -338,6 +345,7 @@
     const ms = list.filter(m => front ? m.no <= 4 : m.no > 4);
     html += `<div class="bd-card"><h3>${front ? "Front 9" : "Back 9"} matches</h3><p class="fig-sub">${front ? "Matched by seed." : "Winners of Match 1 and 2 meet. The other winners and losers drop into the next matches."} Net, full handicap difference. Stroke placement still to be confirmed against 18Birdies.</p>` +
       ms.map(m => {
+        if(m.partial) return `<div class="mcard${m.no===state.match?" cur":""}"><div class="mhead"><strong>Match ${m.no}</strong><span class="mline">${esc(matchLine(m))}</span></div><p class="fig-sub">${esc(m.known)} v ${esc(m.a ? m.slots[1] : m.slots[0])}. Scores entered now count once the opponent is set.</p></div>`;
         if(m.tbd) return `<div class="mcard tbd"><div class="mhead"><strong>Match ${m.no}</strong><span>Waiting on the front 9</span></div></div>`;
         const allRes = m.res.concat(m.sd ? m.sd.res : []);
         const cells = who => allRes.map((r, i) => { const mine = who === "a" ? "A" : "B"; return `<td class="pt">${r == null ? "·" : r === "H" ? "–" : r === mine ? "✓" : ""}</td>`; }).join("");
@@ -447,7 +455,7 @@
   function simMoving(r){
     const hs = holesOf("R3");
     for(let no = 1; no <= 8; no++){
-      const m = matchupList()[no-1]; if(m.tbd) break;
+      const m = matchupList()[no-1]; if(m.tbd || m.partial) break;
       const lo = nineOf(no);
       for(let i = 0; i < 9; i++){
         [m.a, m.b].forEach(n => {

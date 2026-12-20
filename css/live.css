@@ -138,3 +138,4 @@
 .match-sel select{font:inherit;min-height:48px;width:100%;border-radius:8px;border:1.5px solid var(--line);padding:0 10px;background:var(--surface);color:var(--ink)}
 
 .hs.sd{outline:2px dashed var(--gold-ink);outline-offset:-4px}
+.hole-tag.t-wait{color:var(--muted);font-weight:600}
