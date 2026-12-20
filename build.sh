@@ -1,0 +1,11 @@
+#!/bin/sh
+# Static site: copy only what ships into dist/ (leaves out dubb-classic.html, CLAUDE.md, .claude, .impeccable).
+set -e
+rm -rf dist
+mkdir -p dist
+cp index.html dist/
+cp -R css js data assets dist/
+for f in index.html css/styles.css js/app.js js/data.js data/hof-full.js assets/seal.png; do
+  [ -s "dist/$f" ] || { echo "build failed: dist/$f missing or empty" >&2; exit 1; }
+done
+echo "Built dist/ ($(find dist -type f | wc -l | tr -d ' ') files)"

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The DUBB Classic</title>
+<link rel="icon" href="assets/seal.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="crest">
+      <img class="seal" src="assets/seal.png" alt="DUBB Classic crest">
+      <div>
+        <h1>The DUBB Classic</h1>
+        <p class="est" id="heroEst"></p>
+      </div>
+    </div>
+    <div class="champbar">
+      <div class="champ-photo" id="champPhoto"></div>
+      <div>
+        <div class="cb-label">Reigning champion · <button type="button" class="year-link" id="cbYear" data-year=""></button></div>
+        <div class="cb-name"><button type="button" class="golfer-link" id="cbName" data-name=""></button><span class="cb-trophies" id="cbTrophies"></span></div>
+        <div class="cb-meta" id="cbMeta"></div>
+      </div>
+    </div>
+    <button type="button" class="live-chip" id="liveChip" data-target="live">
+      <span class="lc-dot" aria-hidden="true"></span>
+      <span class="lc-main" id="lcMain">Connecting to the live leaderboard…</span>
+      <span class="lc-sub" id="lcSub"></span>
+      <span class="lc-go">Open leaderboard →</span>
+    </button>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap" role="tablist" aria-label="Tournament sections">
+    <button role="tab" id="tab-recordbook" aria-controls="recordbook" aria-selected="true" data-target="recordbook"><span class="tlabel-full">Overview</span><span class="tlabel-short">Overview</span></button>
+    <button role="tab" id="tab-hof" aria-controls="hof" aria-selected="false" data-target="hof"><span class="tlabel-full">Record Books</span><span class="tlabel-short">Records</span></button>
+    <button role="tab" id="tab-recap" aria-controls="recap" aria-selected="false" data-target="recap"><span class="tlabel-full">Yearly Recap</span><span class="tlabel-short">Recap</span></button>
+    <button role="tab" id="tab-logistics" aria-controls="logistics" aria-selected="false" data-target="logistics"><span class="tlabel-full">Tournament Guide</span><span class="tlabel-short">Guide</span></button>
+    <button role="tab" id="tab-live" aria-controls="live" aria-selected="false" data-target="live"><span class="tlabel-full">Live Leaderboard</span><span class="tlabel-short">Live</span></button>
+  </div>
+</nav>
+
+<section id="recordbook" role="tabpanel" aria-labelledby="tab-recordbook" tabindex="0">
+  <div class="wrap">
+    <div class="stat-strip">
+      <button type="button" class="stat-tile" data-drill="tournaments"><div class="st-val" data-stat="tournaments"></div><div class="st-label">Tournaments</div></button>
+      <button type="button" class="stat-tile" data-drill="golfers"><div class="st-val" data-stat="golfers"></div><div class="st-label">Golfers</div></button>
+      <button type="button" class="stat-tile" data-drill="courses"><div class="st-val" data-stat="courses"></div><div class="st-label">Courses Played</div></button>
+      <button type="button" class="stat-tile" data-drill="rounds"><div class="st-val" data-stat="rounds"></div><div class="st-label">Rounds</div></button>
+    </div>
+
+    <div class="sec-head"><h2>Champions</h2></div>
+    <div class="timeline">
+      <div class="tl-track" id="tlTrack"></div>
+    </div>
+
+    <div class="sec-head" style="margin-top:48px"><h2>Career Leaderboard</h2><span class="sub">every golfer, all-time · Click column headers to sort. · Career Arc is Net-to-par by Tournament</span></div>
+    <div class="tbl-scroll">
+      <table id="careerTable">
+        <thead><tr>
+          <th style="text-align:left" data-sort="name">Golfer<span class="sort-arrow">↕</span></th><th data-sort="yrs">Tournaments<span class="sort-arrow">↕</span></th><th data-sort="ntp">Avg Net to Par<span class="sort-arrow">↕</span></th><th data-sort="avgGtp">Avg Gross to Par<span class="sort-arrow">↕</span></th><th data-sort="bestN">Best Net Round<span class="sort-arrow">↕</span></th><th data-sort="bestG">Best Gross Round<span class="sort-arrow">↕</span></th><th data-sort="t">Titles<span class="sort-arrow">↕</span></th><th class="no-sort">Career Arc</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="fig">
+      <h3>Course Difficulty</h3>
+      <div class="fig-sub">Average net-to-par by course. Min 4 rounds</div>
+      <svg id="courseChart" viewBox="0 0 940 380" role="img" aria-label="Horizontal bar chart of average net to par by course, from Lake Jovita South at plus 4.4 to Heritage Isles at plus 18.1"></svg>
+    </div>
+
+    <div class="fig">
+      <h3>Field Scoring Average by Year</h3>
+      <div class="fig-sub">Average Gross Score</div>
+      <svg id="lineChart" viewBox="0 0 940 300" role="img" aria-label="Line chart of the field's average gross score by year: 110.0 in 2022, 104.5 in 2023, 98.7 in 2024, 104.5 in 2025, 100.8 in 2026"></svg>
+    </div>
+  </div>
+</section>
+
+<section id="hof" role="tabpanel" aria-labelledby="tab-hof" tabindex="0" hidden>
+  <div class="wrap">
+    <div class="sec-head"><h2>Record Books</h2><span class="sub">top 3 in each category</span></div>
+    <div class="hof-groups">
+      <div class="hof-group">
+        <h3 class="hof-group-title">Championships</h3>
+        <div class="hof-table">
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="championships-most-championships">Most Championships</button><div class="hof-row-sub">most DUBB titles</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">4</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2022">2022</button> · <button type="button" class="year-link" data-year="2023">2023</button> · <button type="button" class="year-link" data-year="2024">2024</button> · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">1</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="championships-most-top-3-s">Most Top 3's</button><div class="hof-row-sub">top-3 tournament finishes, career · full standings from 2024 on</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">4</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2022">2022</button> (1st) · <button type="button" class="year-link" data-year="2023">2023</button> (1st) · <button type="button" class="year-link" data-year="2024">2024</button> (1st) · <button type="button" class="year-link" data-year="2026">2026</button> (1st)</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">3</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button> (2nd) · <button type="button" class="year-link" data-year="2025">2025</button> (1st) · <button type="button" class="year-link" data-year="2026">2026</button> (3rd)</div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">2</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2025">2025</button> (2nd) · <button type="button" class="year-link" data-year="2026">2026</button> (2nd)</div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="championships-championship-round-net-low">Championship Round Net Low</button><div class="hof-row-sub">best net-to-par, Championship round</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">−6 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button> · Championship, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">−5 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button> · Championship, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">−3 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button> · Championship, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div></div></div>
+        </div>
+      </div>
+      <div class="hof-group">
+        <h3 class="hof-group-title">Career Stats</h3>
+        <div class="hof-table">
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-average-net-to-par">Average Net to Par</button><div class="hof-row-sub">career, lower is better</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+5.0 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail">4 tournaments</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+8.6 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail">5 tournaments</div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail">5 tournaments</div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+9.4 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Wicker"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Wicker">Wicker</button></div><div class="hof-sq-detail">3 tournaments</div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-average-gross-to-par">Average Gross to Par</button><div class="hof-row-sub">career, lower is better</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+22.3 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail">5 tournaments</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+23.3 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail">5 tournaments</div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+29.0 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Homza"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Homza">Homza</button></div><div class="hof-sq-detail">3 tournaments</div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-match-play-winning">Match Play Winning %</button><div class="hof-row-sub">top-4-seed bracket, head-to-head · 2024 on</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">83.3%</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail">5–1 record</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">75.0%</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail">3–1 record</div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Homza"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Homza">Homza</button></div><div class="hof-sq-detail">3–1 record</div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">66.7%</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail">4–2 record</div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-4-ball-wins">Most 4-Ball Wins</button><div class="hof-row-sub">two-man best-ball side game, 2024 on</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">2</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail">3 played</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">1</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Wicker"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Wicker">Wicker</button></div><div class="hof-sq-detail">3 played</div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail">3 played</div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail">3 played</div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-stableford-wins">Most Stableford Wins</button><div class="hof-row-sub">individual points side game, 2024 on</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">1</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail">3 played</div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail">3 played</div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Wicker"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Wicker">Wicker</button></div><div class="hof-sq-detail">3 played</div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-pars">Most Pars</button><div class="hof-row-sub">career total</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">59</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">55</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">26</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-birdies">Most Birdies</button><div class="hof-row-sub">career total</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">7</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">3</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Wicker"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Wicker">Wicker</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">2</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-eagles">Most Eagles</button><div class="hof-row-sub">career total</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">2</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div></div></div></div></div></div></div></div>
+        </div>
+      </div>
+      <div class="hof-group">
+        <h3 class="hof-group-title">By Tournament</h3>
+        <div class="hof-table">
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-tournament-best-gross-to-par">Best Gross to Par</button><div class="hof-row-sub">single tournament, lowest</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+15.3 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+18.3 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+19.3 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row bad"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-tournament-worst-gross-to-par">Worst Gross to Par</button><div class="hof-row-sub">single tournament, highest · average per round played</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+52.5 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2023">2023</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+42.5 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2022">2022</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+41.7 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-tournament-best-net-to-par">Best Net to Par</button><div class="hof-row-sub">single tournament, lowest</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">E net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+0.7 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+3.7 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2026">2026</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row bad"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-tournament-worst-net-to-par">Worst Net to Par</button><div class="hof-row-sub">single tournament, highest</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+22.5 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2022">2022</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+22.0 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2022">2022</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+20.5 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2022">2022</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-tournament-most-pars">Most Pars</button><div class="hof-row-sub">single tournament</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">18</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">16</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">14</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-tournament-most-birdies">Most Birdies</button><div class="hof-row-sub">single tournament</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">5</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">2</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="year-link" data-year="2023">2023</button></div></div></div></div></div></div><div class="hof-sq hof-sq-tied" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">1</div><div class="hof-sq-tie">9-way tie</div></div></div></div></div>
+        </div>
+      </div>
+      <div class="hof-group">
+        <h3 class="hof-group-title">By Round</h3>
+        <div class="hof-table">
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-round-best-net-round">Best Net Round</button><div class="hof-row-sub">lowest net-to-par, any round</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">−7 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Lake Jovita (South)">Lake Jovita (South)</button> · Round 2, <button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">−6 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button> · Championship, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">−5 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button> · Championship, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row bad"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-round-worst-net-round">Worst Net Round</button><div class="hof-row-sub">highest net-to-par, any round</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+32 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Seven Springs">Seven Springs</button> · Round 3, <button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+30 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Metzger"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Metzger">Metzger</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Heritage Isles">Heritage Isles</button> · Championship, <button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+25 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Ted Rhodes">Ted Rhodes</button> · Round 1, <button type="button" class="year-link" data-year="2022">2022</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Heritage Isles">Heritage Isles</button> · Championship, <button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-round-best-gross-round">Best Gross Round</button><div class="hof-row-sub">lowest gross-to-par, any round</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+9 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button> · Championship, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+12 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Jacaranda Golf Club">Jacaranda Golf Club</button> · Round 3, <button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+14 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Whitetail GC">Whitetail GC</button> · Round 2, <button type="button" class="year-link" data-year="2024">2024</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row bad"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-round-worst-gross-round">Worst Gross Round</button><div class="hof-row-sub">highest gross-to-par, any round</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+57 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Greg"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Greg">Greg</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Seven Springs">Seven Springs</button> · Round 3, <button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+55 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Hideaway Hills GC">Hideaway Hills GC</button> · Championship, <button type="button" class="year-link" data-year="2023">2023</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+50 gross</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Whitetail GC">Whitetail GC</button> · Round 2, <button type="button" class="year-link" data-year="2023">2023</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail"><button type="button" class="course-link" data-course="Heritage Isles">Heritage Isles</button> · Championship, <button type="button" class="year-link" data-year="2025">2025</button></div></div></div></div></div></div></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-round-best-scramble-scores">Best Scramble Scores</button><div class="hof-row-sub">front-9 two-man scramble · 2026 only, earlier years not recorded</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">E team</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Sean D"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Sean D">Sean D</button></div><div class="hof-sq-detail">36 strokes · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Wicker"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Wicker">Wicker</button></div><div class="hof-sq-detail">36 strokes · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+1 team</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Melady"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Melady">Melady</button></div><div class="hof-sq-detail">37 strokes · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Brown"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Brown">Brown</button></div><div class="hof-sq-detail">37 strokes · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+3 team</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Ange"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Ange">Ange</button></div><div class="hof-sq-detail">39 strokes · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div><div class="hof-sq-person"><div class="hof-photo" data-photo-name="Gurgee"></div><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="golfer-link" data-name="Gurgee">Gurgee</button></div><div class="hof-sq-detail">39 strokes · <button type="button" class="year-link" data-year="2026">2026</button></div></div></div></div></div></div></div></div>
+        </div>
+      </div>
+      <div class="hof-group">
+        <h3 class="hof-group-title">By Course</h3>
+        <div class="hof-table">
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-course-best-average-net-to-par">Best Average Net to Par</button><div class="hof-row-sub">friendliest course · min. 4 rounds</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+4.4 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="course-link" data-course="Lake Jovita (South)">Lake Jovita (South)</button></div><div class="hof-sq-detail">+27.0 gross · 8 rounds</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+4.8 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="course-link" data-course="Southmoore GC">Southmoore GC</button></div><div class="hof-sq-detail">+26.5 gross · 18 rounds</div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+7.0 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="course-link" data-course="Pembroke Lakes">Pembroke Lakes</button></div><div class="hof-sq-detail">+27.4 gross · 8 rounds</div></div></div></div></div></div></div></div>
+          <div class="hof-row bad"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="by-course-worst-average-net-to-par">Worst Average Net to Par</button><div class="hof-row-sub">toughest course · min. 4 rounds</div></div></div><div class="hof-squares"><div class="hof-sq" data-rank="1"><div class="hof-rank">1</div><div class="hof-sq-main"><div class="hof-sq-val">+18.1 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="course-link" data-course="Heritage Isles">Heritage Isles</button></div><div class="hof-sq-detail">+35.2 gross · 8 rounds</div></div></div></div></div></div><div class="hof-sq" data-rank="2"><div class="hof-rank">2</div><div class="hof-sq-main"><div class="hof-sq-val">+15.8 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="course-link" data-course="Seven Springs">Seven Springs</button></div><div class="hof-sq-detail">+35.4 gross · 8 rounds</div></div></div></div></div></div><div class="hof-sq" data-rank="3"><div class="hof-rank">3</div><div class="hof-sq-main"><div class="hof-sq-val">+11.2 net</div><div class="hof-sq-people"><div class="hof-sq-person"><div class="hof-sq-person-info"><div class="hof-sq-name"><button type="button" class="course-link" data-course="Hideaway Hills GC">Hideaway Hills GC</button></div><div class="hof-sq-detail">+36.8 gross · 5 rounds</div></div></div></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hofFull" class="profile-page" hidden>
+  <div class="wrap">
+    <button type="button" class="back-link" id="hofFullBack">← Back to Record Books</button>
+
+    <div class="profile-head">
+      <div>
+        <div class="p-name" id="hofFullTitle"></div>
+        <div class="p-nick drill-note" id="hofFullSub"></div>
+      </div>
+    </div>
+
+    <div class="tbl-scroll">
+      <table id="hofFullTable">
+        <thead><tr><th>Rank</th><th style="text-align:left">Record</th><th>Stat</th></tr></thead>
+        <tbody id="hofFullBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="recap" role="tabpanel" aria-labelledby="tab-recap" tabindex="0" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Yearly Recap</h2>
+      <span class="sub" id="recapLocation">Fort Lauderdale, FL</span>
+    </div>
+    <div class="yearpicker" role="tablist" aria-label="Recap year" id="yearPicker"></div>
+
+    <div class="recap-champ" id="recapChamp"></div>
+
+    <div class="fig" style="margin-top:22px">
+      <h3>Round by Round</h3>
+      <div id="recapRounds" class="recap-rounds"></div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3 id="recapHonorsTitle">Tournament Honors</h3>
+      <div id="recapHonors"></div>
+    </div>
+
+    <div class="fig" style="margin-top:22px">
+      <h3 id="recapFieldTitle">Field Summary</h3>
+      <div class="tbl-scroll" style="border:none">
+        <table>
+          <thead><tr><th style="text-align:left">Golfer</th><th>Standings</th><th>Rds</th><th>Avg Gross</th><th>Avg Net to Par</th></tr></thead>
+          <tbody id="recapField"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel" id="scrambleFig" hidden>
+        <h3>Scramble Results</h3>
+        <div class="fig-sub">Nine hole, two-man team scramble</div>
+        <div class="tbl-scroll" style="border:none">
+          <table>
+            <thead><tr><th>Place</th><th style="text-align:left">Team</th><th>Score</th><th>To Par</th><th>Birdies</th></tr></thead>
+            <tbody id="scrambleTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col" id="sidegamesFig" hidden>
+      <div class="panel">
+        <h3>4-Ball Results</h3>
+        <div id="recapFourball"></div>
+      </div>
+      <div class="panel">
+        <h3>Points Results</h3>
+        <div id="recapPoints"></div>
+      </div>
+    </div>
+
+    <div class="fig" id="matchplayFig" style="margin-top:22px" hidden>
+      <h3>Match Play Bracket</h3>
+      <div class="fig-sub">Top-seed bracket, head-to-head</div>
+      <div id="recapMatchplay" style="margin-top:8px"></div>
+    </div>
+  </div>
+</section>
+
+<section id="logistics" role="tabpanel" aria-labelledby="tab-logistics" tabindex="0" hidden>
+  <div class="wrap">
+    <div class="sec-head"><h2>Tournament Guide</h2></div>
+
+    <div class="day">
+      <h3>Friday — Round 1</h3>
+      <div class="d-meta">Example Course 1 · tee time 10:00</div>
+      <div class="round">
+        <div><span class="r-name">Front 9 — Two-Man Scramble.</span> Standard scoring; teams 3 and 4 get a stroke on the most difficult hole. One player per team runs live scoring in 18Birdies.</div>
+        <div class="pts">Placement points: 15 / 10 / 5 / 3</div>
+      </div>
+      <div class="round">
+        <div><span class="r-name">Back 9 — Four-Ball.</span> Same groups; each golfer plays an individual net match against the other three — every hole won is a point.</div>
+        <div class="pts">Placement points: 15 / 10 / 5 / 3</div>
+      </div>
+    </div>
+
+    <div class="day">
+      <h3>Saturday — Rounds 2 &amp; 3</h3>
+      <div class="d-meta">Example Course 2, 9:00 · Example Course 3, 3:00</div>
+      <div class="round">
+        <div><span class="r-name">R2 — Points Scoring (net).</span> Bogey 1 · Par 2 · Birdie 3 · Eagle 5 · Hole-in-one 10. Random groups.</div>
+        <div class="pts">Placement points: 40 / 35 / 30 / 25 / 20 / 15 / 10 / 5</div>
+      </div>
+      <div class="round">
+        <div><span class="r-name">R3 — Moving Day match play.</span> Field splits into two tiers by standings (1–4 and 5–8). Front-9 matches by seed, back-9 matches set by the front-9 results, then the bracket reseeds everyone 1–8 for Sunday. Halved holes don't carry over.</div>
+        <div class="pts">Standings tiebreakers into R3: net strokes in R2 → net strokes on R1 back 9 → chip-off</div>
+      </div>
+    </div>
+
+    <div class="day">
+      <h3>Sunday — Championship Round</h3>
+      <div class="d-meta">Example Course 4 · tee time 8:30</div>
+      <div class="round">
+        <div><span class="r-name">R4 — Stroke play for the trophy.</span> Everyone starts with strokes earned by their seed out of Saturday. Foursomes grouped by standings. No gimmes, no breakfast balls — Sunday is for real.</div>
+        <div class="pts">Starting strokes by seed: −6 / −4 / −4 / −3 / −2 / −2 / −1 / E · If tied at the end: chip tiebreaker, then playoff holes</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>Buy-In &amp; Payouts</h3>
+        <div class="payline"><span>Buy-in</span><span class="amt">$50</span></div>
+        <div class="payline"><span>1st place</span><span class="amt gold">$250</span></div>
+        <div class="payline"><span>2nd place</span><span class="amt">$50</span></div>
+        <div class="payline"><span>Greenies — each par 3 on Sunday</span><span class="amt">$25</span></div>
+      </div>
+      <div class="panel">
+        <h3>General Rules &amp; Regulations</h3>
+        <ul>
+          <li>Water and lost balls play as lateral hazards — one-stroke drop.</li>
+          <li>Gimmes in moderation (inside 2 feet) Friday and Saturday. <strong>No gimmes Sunday.</strong></li>
+          <li>Breakfast balls each round except Sunday (front 9 only, not both nines).</li>
+          <li>Max score per hole: net double bogey.</li>
+          <li>Free relief on unplayable lies before Sunday — one club length if you can't make a swing.</li>
+          <li><strong>No mulligans!</strong></li>
+          <li>Play everything up: decent lies allowed, wipe mud freely, no hitting from divots, roots, or cart paths. No moving balls rough-to-fairway or out of sand. No line-of-sight relief.</li>
+          <li>18Birdies runs handicaps and live scoring — one player per group starts the round and adds the others.</li>
+          <li>Ties split placement points.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="live" role="tabpanel" aria-labelledby="tab-live" tabindex="0" hidden>
+  <div class="wrap">
+    <div class="sec-head"><h2>Live Leaderboard</h2></div>
+    <span class="sr-only" id="liveAnnounce" role="status" aria-live="polite"></span>
+    <div class="live-sync-note" id="liveSyncNote"><span class="dot" aria-hidden="true"></span><span id="liveSyncText">Connecting…</span><button type="button" class="retry" id="liveRetry">Try again</button></div>
+
+    <div class="panel">
+      <h3>Round 1 &amp; 2 Standings</h3>
+      <div class="tbl-scroll">
+        <table class="standings">
+          <thead><tr><th class="pos">Seed</th><th class="who">Golfer</th><th class="col-r">R1 F9</th><th class="col-r">R1 B9</th><th class="col-r">R2</th><th>Total pts</th></tr></thead>
+          <tbody id="standingsBody">
+            <tr><td colspan="6" style="text-align:center;color:var(--muted)">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="fig">
+      <h3>Round 3 — Match Play Bracket</h3>
+      <div class="scroll-hint">Swipe left for the full bracket →</div>
+      <div class="bracket-outer">
+        <div class="bracket-cols-head">
+          <div class="bracket-col-head">Front 9</div>
+          <div class="bracket-col-head">Back 9</div>
+          <div class="bracket-col-head seed-head">Sunday Seed</div>
+        </div>
+        <div class="bracket">
+          <svg class="bracket-connect" viewBox="0 0 40 444" role="img" aria-label="Winners of Match 1, 2, 3 and 4 advance by line into Match 5, 5, 6 and 7; losers are not connected by a line and instead appear as plain text labels inside the match they drop into">
+            <path d="M0,19 L13,19 L13,38 M0,57 L13,57 L13,38 M13,38 L20,38 L20,65 L40,65"/>
+            <path d="M0,111 L13,111 L13,130 M0,149 L13,149 L13,130 M13,130 L20,130 L20,103 L40,103"/>
+            <path d="M0,203 L13,203 L13,222 M0,241 L13,241 L13,222 M13,222 L20,222 L20,241 L40,241"/>
+            <path d="M0,295 L13,295 L13,314 M0,333 L13,333 L13,314 M13,314 L20,314 L20,333 L40,333"/>
+          </svg>
+          <div class="bracket-cols">
+            <div class="bracket-col">
+              <div class="bracket-card">
+                <span class="bm-label">Match 1</span>
+                <div class="bracket-row"><span class="bracket-seed" id="m1seed1">Seed 1</span><span class="bracket-name" id="m1name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed" id="m1seed2">Seed 2</span><span class="bracket-name" id="m1name2">–</span></div>
+              </div>
+              <div class="bracket-card">
+                <span class="bm-label">Match 2</span>
+                <div class="bracket-row"><span class="bracket-seed" id="m2seed1">Seed 3</span><span class="bracket-name" id="m2name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed" id="m2seed2">Seed 4</span><span class="bracket-name" id="m2name2">–</span></div>
+              </div>
+              <div class="bracket-card">
+                <span class="bm-label">Match 3</span>
+                <div class="bracket-row"><span class="bracket-seed" id="m3seed1">Seed 5</span><span class="bracket-name" id="m3name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed" id="m3seed2">Seed 6</span><span class="bracket-name" id="m3name2">–</span></div>
+              </div>
+              <div class="bracket-card">
+                <span class="bm-label">Match 4</span>
+                <div class="bracket-row"><span class="bracket-seed" id="m4seed1">Seed 7</span><span class="bracket-name" id="m4name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed" id="m4seed2">Seed 8</span><span class="bracket-name" id="m4name2">–</span></div>
+              </div>
+            </div>
+            <div class="bracket-col">
+              <div class="bracket-card" style="margin-top:46px">
+                <span class="bm-label">Match 5</span>
+                <div class="bracket-row"><span class="bracket-seed">W · M1</span><span class="bracket-name" id="m5name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed">W · M2</span><span class="bracket-name" id="m5name2">–</span></div>
+                <svg class="bracket-tail" viewBox="0 0 40 76" role="presentation" aria-hidden="true"><path d="M0,19 L13,19 L13,57 L0,57 M13,38 L26,38 M26,19 L26,57 M26,19 L40,19 M26,57 L40,57"/></svg>
+              </div>
+              <div class="bracket-card" style="margin-top:46px">
+                <span class="bm-label">Match 6</span>
+                <div class="bracket-row bracket-row-free"><span class="bracket-seed">L · M1</span><span class="bracket-name" id="m6name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed">W · M3</span><span class="bracket-name" id="m6name2">–</span></div>
+                <svg class="bracket-tail" viewBox="0 0 40 76" role="presentation" aria-hidden="true"><path d="M0,19 L13,19 L13,57 L0,57 M13,38 L26,38 M26,19 L26,57 M26,19 L40,19 M26,57 L40,57"/></svg>
+              </div>
+              <div class="bracket-card">
+                <span class="bm-label">Match 7</span>
+                <div class="bracket-row bracket-row-free"><span class="bracket-seed">L · M2</span><span class="bracket-name" id="m7name1">–</span></div>
+                <div class="bracket-row"><span class="bracket-seed">W · M4</span><span class="bracket-name" id="m7name2">–</span></div>
+                <svg class="bracket-tail" viewBox="0 0 40 76" role="presentation" aria-hidden="true"><path d="M0,19 L13,19 L13,57 L0,57 M13,38 L26,38 M26,19 L26,57 M26,19 L40,19 M26,57 L40,57"/></svg>
+              </div>
+              <div class="bracket-card">
+                <span class="bm-label">Match 8</span>
+                <div class="bracket-row bracket-row-free"><span class="bracket-seed">L · M3</span><span class="bracket-name" id="m8name1">–</span></div>
+                <div class="bracket-row bracket-row-free"><span class="bracket-seed">L · M4</span><span class="bracket-name" id="m8name2">–</span></div>
+                <svg class="bracket-tail" viewBox="0 0 40 76" role="presentation" aria-hidden="true"><path d="M0,19 L13,19 L13,57 L0,57 M13,38 L26,38 M26,19 L26,57 M26,19 L40,19 M26,57 L40,57"/></svg>
+              </div>
+            </div>
+            <div class="bracket-col bracket-col-seed">
+              <div class="seed-pair" style="margin-top:46px">
+                <div class="seed-box"><span class="seed-num">Seed 1</span><span class="bracket-name" id="seedName1">–</span><span class="seed-strokes">−6</span></div>
+                <div class="seed-box"><span class="seed-num">Seed 3</span><span class="bracket-name" id="seedName3">–</span><span class="seed-strokes">−4</span></div>
+              </div>
+              <div class="seed-pair" style="margin-top:46px">
+                <div class="seed-box"><span class="seed-num">Seed 2</span><span class="bracket-name" id="seedName2">–</span><span class="seed-strokes">−4</span></div>
+                <div class="seed-box"><span class="seed-num">Seed 5</span><span class="bracket-name" id="seedName5">–</span><span class="seed-strokes">−2</span></div>
+              </div>
+              <div class="seed-pair">
+                <div class="seed-box"><span class="seed-num">Seed 4</span><span class="bracket-name" id="seedName4">–</span><span class="seed-strokes">−3</span></div>
+                <div class="seed-box"><span class="seed-num">Seed 6</span><span class="bracket-name" id="seedName6">–</span><span class="seed-strokes">−2</span></div>
+              </div>
+              <div class="seed-pair">
+                <div class="seed-box"><span class="seed-num">Seed 7</span><span class="bracket-name" id="seedName7">–</span><span class="seed-strokes">−1</span></div>
+                <div class="seed-box"><span class="seed-num">Seed 8</span><span class="bracket-name" id="seedName8">–</span><span class="seed-strokes">E</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3>Championship Round Seeding</h3>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr><th style="text-align:left">Seed</th><th style="text-align:left">Golfer</th><th>Starting Strokes</th></tr></thead>
+          <tbody id="champBody">
+            <tr><td colspan="3" style="text-align:center;font-style:italic;color:var(--muted)">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="profile" class="profile-page" hidden>
+  <div class="wrap">
+    <button type="button" class="back-link" id="backLink">← Back to Overview</button>
+
+    <div class="profile-head">
+      <div class="p-head-main">
+        <div class="p-card" id="pCard"></div>
+        <div>
+          <div class="p-name" id="pName"></div>
+          <div class="p-nick" id="pNick"></div>
+          <div class="p-seasons" id="pSeasons"></div>
+          <div class="p-rank" id="pRank"></div>
+        </div>
+      </div>
+      <div class="p-trophies" id="pTrophies"></div>
+    </div>
+
+    <div class="p-scope" id="pScope"></div>
+
+    <div class="fig" style="margin-top:22px" id="pStandingsFig">
+      <h3>Standings by Year</h3>
+      <div class="yr-finish-row" id="pStandingsByYear"></div>
+    </div>
+
+    <div class="stat-strip" id="pStats"></div>
+
+    <div class="fig" style="margin-top:22px" id="pResultsFig">
+      <h3>Results</h3>
+      <div class="notable" id="pResults"></div>
+    </div>
+
+    <div class="fig" style="margin-top:22px">
+      <div class="fig-head">
+        <h3 id="pArcTitle">Net to Par by Tournament</h3>
+        <div class="metric-toggle" role="tablist" aria-label="Arc metric" id="arcMetricToggle">
+          <button type="button" data-metric="net" aria-selected="true">Net</button>
+          <button type="button" data-metric="gross" aria-selected="false">Gross</button>
+        </div>
+      </div>
+      <div class="fig-sub">This golfer vs. the field average, year by year. Hover a point for detail.</div>
+      <svg id="profileArc" viewBox="0 0 940 300" role="img"></svg>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>Matchup Win %</h3>
+        <div class="fig-sub">Career match play record vs. each golfer actually played</div>
+        <div class="course-perf" id="pMatchups"></div>
+      </div>
+      <div class="panel">
+        <h3>Notable Rounds</h3>
+        <div class="notable" id="pNotable"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="courseProfile" class="profile-page" hidden>
+  <div class="wrap">
+    <button type="button" class="back-link" id="courseBack">← Back to Overview</button>
+
+    <div class="profile-head">
+      <div>
+        <div class="p-name" id="coName"></div>
+        <div class="p-nick" id="coSub"></div>
+      </div>
+    </div>
+
+    <div class="stat-strip" id="coStats"></div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3>Notable Rounds</h3>
+      <div class="notable" id="coNotable"></div>
+    </div>
+
+    <div class="fig" style="margin-top:22px">
+      <h3>Every Round Played Here</h3>
+      <div class="tbl-scroll">
+        <table id="coTable">
+          <thead id="coThead"></thead>
+          <tbody id="coBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="drill" class="profile-page" hidden>
+  <div class="wrap">
+    <button type="button" class="back-link" id="drillBack">← Back to Overview</button>
+
+    <div class="profile-head">
+      <div>
+        <div class="p-name" id="drillTitle"></div>
+        <div class="p-nick drill-note" id="drillSub"></div>
+      </div>
+    </div>
+
+    <div id="drillExtra"></div>
+
+    <div class="tbl-scroll">
+      <table id="drillTable">
+        <thead id="drillThead"></thead>
+        <tbody id="drillBody"></tbody>
+      </table>
+    </div>
+    <p class="tbl-note" id="drillNote"></p>
+  </div>
+</section>
+
+<div class="tooltip" id="tip"></div>
+
+<footer>
+  <div class="wrap footer-inner">
+    <img class="foot-seal" src="assets/seal.png" alt="" aria-hidden="true">
+    <span id="footText">The DUBB Classic · Record book</span>
+  </div>
+</footer>
+
+<div class="photo-lightbox" id="photoLightbox" hidden>
+  <div class="lb-frame">
+    <button type="button" class="lb-close" id="lbClose" aria-label="Close photo">&times;</button>
+    <img id="lbImg" alt="">
+    <div class="lb-caption" id="lbCaption"></div>
+  </div>
+</div>
+
+<script src="data/hof-full.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
