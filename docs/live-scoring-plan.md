@@ -77,3 +77,7 @@ Next: paste docs/apps-script/Code.gs into the ORIGINAL Sheet's Apps Script (owne
 Deleted the TEST_Simulated_Year tab. Archived (exact copies, year tabs un-hidden) into the Drive file "DUBB Classic - ARCHIVE of old tabs (2026-12-20)" (1V1uVZ373UZ6aRtnjaeyAO3PT_oGS8lCBRS6Y-Y1Y9xo), then removed from the main Sheet: 2024, 2025, 2026, Raw Data, Supplementary by Year, Match Results.
 Kept in the main Sheet: Dashboard (URL note), 2027 (live entry tab), APP_R1and2 and APP_Matchplay (the website's live leaderboard reads these, fed by 2027), plus all new database tabs.
 Found in the archive: the 2024-2026 year tabs hold each golfer's real DECIMAL handicap for that year (e.g. 2026 Melady 11.9). Entries.Handicap is blank for history; these can fill it.
+
+## Done: historical handicaps and leaderboard tabs
+Entries.Handicap filled for 2024, 2025, 2026 from the archived year tabs (decimals; Wick = Wicker, Gurk = Gurgee). 2022 and 2023 have no handicap record, left blank.
+Owner: "delete leaderboard tabs, we will rebuild them". Archived copies of APP_R1and2 and APP_Matchplay into the ARCHIVE file, then deleted both from the main Sheet. The website's "Live Leaderboard" tab (js/app.js fetchSheetRows APP_R1and2 / APP_Matchplay) now has no data source until rebuilt from the new tabs (Round Points, Final Results, Matches). 2027 tab kept.
