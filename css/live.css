@@ -70,3 +70,10 @@
 .result strong{font-family:var(--f-display);font-size:var(--t-lg)}
 .result .pts{min-width:3.6em;text-align:center;padding:2px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line)}
 .result .pts.p1,.result .pts.p2,.result .pts.p3{background:var(--green);border-color:var(--green);color:#fff}
+
+.team-pick{margin-top:12px;display:grid;gap:6px;font-weight:700;font-size:var(--t-sm)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{appearance:none;font:inherit;font-weight:800;min-height:48px;padding:6px 8px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer;overflow-wrap:anywhere}
+.seg button[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.srow.theirs{background:var(--surface2);border-style:dashed}
+.val-ro{font-family:var(--f-display);font-size:var(--t-2xl);font-weight:800;color:var(--ink2)}
