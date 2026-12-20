@@ -3,37 +3,54 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const fmt = n => (n % 1 === 0 ? String(n) : n.toFixed(1));
-  const ROUND = D.rounds[0];
-  const course = D.courses[ROUND.course];
-  const holes = course.par.map((p, i) => ({par: p, si: course.si[i]}));
+  const roundDef = id => D.rounds.find(r => r.id === id);
+  const holesOf = id => { const c = D.courses[roundDef(id).course]; return c.par.map((p, i) => ({par: p, si: c.si[i]})); };
+  const R1HOLES = holesOf("R1");
+  let ROUND = roundDef("R1"), holes = R1HOLES;      // the round on screen
+  const isR2 = () => ROUND.id === "R2";
   const hcap = Object.fromEntries(D.golfers.map(g => [g.name, g.handicap]));
   const teams = E.makeScrambleTeams(D.golfers).map(m => ({members: m, name: m.join(" & ")}));
   const groups = {A: D.r1Groups.A.map(i => teams[i]), B: D.r1Groups.B.map(i => teams[i])};
-  const groupPlayers = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
-  const state = {group: "A", team: 0, hole: 0, draft: {}};
+  const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
+  const r2Players = g => D.r2Groups[g].map(n => ({name: n, handicap: hcap[n]}));
+  const groupPlayers = g => isR2() ? r2Players(g) : r1Players(g);   // players of a group in the round on screen
+  const state = {round: "R1", group: "A", team: 0, hole: 0, draft: {}};
   // Remember this phone's group, hole and untapped-save drafts, so switching apps (or a page reload) loses nothing.
   const DEV_KEY = "dubb-live-device-v1";
   try {
     const mem = JSON.parse(localStorage.getItem(DEV_KEY)) || {};
+    if (mem.round === "R1" || mem.round === "R2") { state.round = mem.round; ROUND = roundDef(mem.round); holes = holesOf(mem.round); }
     if (mem.group === "A" || mem.group === "B") state.group = mem.group;
     if (Number.isInteger(mem.hole) && mem.hole >= 0 && mem.hole < 18) state.hole = mem.hole;
     if (mem.draft && typeof mem.draft === "object") state.draft = mem.draft;
   } catch (e) {}
   const urlGroup = new URLSearchParams(location.search).get("group");     // score.html?group=B
   if (urlGroup && /^[ab]$/i.test(urlGroup)) { state.group = urlGroup.toUpperCase(); }
-  const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({group: state.group, hole: state.hole, draft: state.draft})); } catch (e) {} };
+  const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({round: state.round, group: state.group, hole: state.hole, draft: state.draft})); } catch (e) {} };
 
-  $("lvSub").textContent = `${ROUND.day} · ${ROUND.course}`;
-  $("roundTabs").innerHTML = D.rounds.map((r, i) =>
-    `<button type="button" role="tab" aria-selected="${i===0}" ${i===0?"":"disabled"}>${esc(r.id)} · ${esc(r.day)}<small>${i===0?esc(r.course):"Coming next"}</small></button>`).join("");
+  const LIVE_ROUNDS = ["R1", "R2"];
+  function renderTabs(){
+    $("lvSub").textContent = `${ROUND.day} · ${ROUND.course}`;
+    $("roundTabs").innerHTML = D.rounds.map(r => { const on = LIVE_ROUNDS.includes(r.id);
+      return `<button type="button" role="tab" data-r="${r.id}" aria-selected="${r.id===ROUND.id}" ${on?"":"disabled"}>${esc(r.id)} · ${esc(r.day)}<small>${on?esc(r.course):"Coming next"}</small></button>`; }).join("");
+  }
+  $("roundTabs").addEventListener("click", e => { const b = e.target.closest("button[data-r]"); if(!b || b.disabled || b.dataset.r === ROUND.id) return;
+    state.round = b.dataset.r; ROUND = roundDef(state.round); holes = holesOf(state.round); state.hole = 0; state.team = 0;
+    $("savedNote").textContent = ""; renderAll(); });
 
   // ---------- entry ----------
   // Every row is editable. Tapping +, - or the number "touches" a row; Save writes only touched rows,
   // so a scorer who never touches the other team's rows can't overwrite what that team's scorer entered.
-  const draftKey = () => state.group + ":" + state.hole;
+  const draftKey = () => state.round + ":" + state.group + ":" + state.hole;
   const drafts = () => state.draft[draftKey()] || {};
   function currentRows(){
     const h = holes[state.hole];
+    if(isR2()){
+      return r2Players(state.group).map((g, gi) => {
+        const st = E.strokesOnHole(g.handicap, h.si);
+        return {team: gi, kind:"player", key:"player:"+g.name, label:g.name, sub: st>0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : (st<0 ? "Gives back a stroke" : "No stroke here"), par:h.par, dots:st, g};
+      });
+    }
     if(state.hole < 9){
       return groups[state.group].map((t, ti) => ({team: ti, kind:"team", key:"team:"+t.name, label:t.name, sub:(teams.indexOf(t) >= 2 && isHardest(state.hole)) ? "Team gets a stroke on this hole" : "", par:h.par}));
     }
@@ -53,14 +70,15 @@
   function liveHole(){
     const h = holes[state.hole], gl = groupPlayers(state.group), rows = currentRows();
     const gross = rows.map(valueFor);
+    if(isR2()) return gl.map((g, i) => ({net: E.netOnHole(gross[i], g.handicap, h.si), pts: E.netPoints(gross[i], h.par, g.handicap, h.si)}));
     const fb = E.fourBall([h], gl, Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]])));
     return gl.map((g, i) => ({net: fb.net[i][0], pts: fb.perHole[0][i]}));
   }
   // ---- hole strip: which holes are complete / missing a team ----
   function holeStatus(g, i){
-    const keys = i < 9 ? groups[g].map(t => "team:"+t.name) : groupPlayers(g).map(p => "player:"+p.name);
+    const keys = !isR2() && i < 9 ? groups[g].map(t => "team:"+t.name) : groupPlayers(g).map(p => "player:"+p.name);
     const have = keys.filter(k => S.get(ROUND.id, k)[i] != null).length;
-    const missing = i < 9 ? groups[g].filter(t => S.get(ROUND.id, "team:"+t.name)[i] == null).map(t => t.name)
+    const missing = isR2() ? groupPlayers(g).filter(p => S.get(ROUND.id, "player:"+p.name)[i] == null).map(p => p.name) : i < 9 ? groups[g].filter(t => S.get(ROUND.id, "team:"+t.name)[i] == null).map(t => t.name)
       : groups[g].filter(t => t.members.some(m => S.get(ROUND.id, "player:"+m)[i] == null)).map(t => t.name);
     return {state: have === keys.length ? "done" : have === 0 ? "empty" : "partial", missing};
   }
@@ -85,10 +103,10 @@
     renderStrip();
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
-    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
+    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
     $("prevHole").disabled = state.hole === 0;
     $("nextHole").disabled = state.hole === 17;
-    const rows = currentRows(), live = state.hole >= 9 ? liveHole() : null;
+    const rows = currentRows(), live = (isR2() || state.hole >= 9) ? liveHole() : null;
     $("rows").innerHTML = rows.map((r, i) => {
       const st = rowState(r), v = valueFor(r);
       return `
@@ -104,11 +122,13 @@
         </div>
       </div>`; }).join("");
     const touched = rows.filter(r => touchedVal(r) != null);
-    const tn = [...new Set(touched.map(r => groups[state.group][r.team].name))];
+    const tn = isR2() ? touched.map(r => r.label) : [...new Set(touched.map(r => groups[state.group][r.team].name))];
     const btn = $("saveHole");
     btn.disabled = touched.length === 0;
     btn.textContent = touched.length === 0 ? `Hole ${state.hole+1}: tap a score to enter it`
+      : isR2() ? `Save hole ${state.hole+1} for ${tn.length === rows.length ? "all four" : tn.join(" & ")}`
       : `Save hole ${state.hole+1} for ${tn.length === 2 ? "both teams" : tn[0]}`;
+    renderBoard();
   }
   $("rows").addEventListener("click", e => {
     const b = e.target.closest("button[data-d]"); if(!b) return;
@@ -133,6 +153,7 @@
 
   // ---------- board ----------
   function boardData(){
+    const holes = R1HOLES, ROUND = roundDef("R1"), groupPlayers = r1Players;
     const front = holes.slice(0,9);
     const t = teams.map((tm, i) => {
       const sc = S.get(ROUND.id, "team:"+tm.name).slice(0,9);
@@ -154,53 +175,80 @@
     });
     return {t, byGroup};
   }
+  function renderBoardR2(){
+    const hs = holes, tbl = D.placementTableR2;
+    const all = D.golfers.map(g => {
+      const grp = D.r2Groups.A.includes(g.name) ? "A" : "B";
+      const sc = S.get("R2", "player:"+g.name);
+      const per = hs.map((h, i) => sc[i] == null ? null : E.netPoints(sc[i], h.par, g.handicap, h.si));
+      const thru = sc.filter(v => v != null).length;
+      const netStrokes = hs.reduce((s2, h, i) => s2 + (sc[i] == null ? 0 : E.netOnHole(sc[i], g.handicap, h.si)), 0);
+      return {name:g.name, grp, per, thru, netStrokes, pts: per.reduce((a, b) => a + (b || 0), 0)};
+    });
+    const pl = E.placementPoints(all.map(x => x.thru ? x.pts : null), tbl, true);
+    all.forEach((x, i) => { x.place = pl[i].place; x.pp = pl[i].points; });
+    let html = `<div class="bd-card"><h3>Round 2 · Net points</h3><p class="fig-sub">Bogey 1, par 2, birdie 3, eagle 5, ace 10, on net score. Placement points ${tbl.join(" / ")}, ties split. Provisional until everyone has finished.</p>`;
+    html += `<div class="tbl-scroll"><table><thead><tr><th>Golfer</th><th class="num">Group</th><th class="num">Thru</th><th class="num">Net strokes</th><th class="num">Points</th><th class="num">Place</th><th class="num">Placement pts</th></tr></thead><tbody>` +
+      all.slice().sort((a, b) => (a.thru ? 0 : 1) - (b.thru ? 0 : 1) || b.pts - a.pts || a.netStrokes - b.netStrokes).map(x =>
+        `<tr class="${x.place===1?'top':''}"><td>${esc(x.name)}</td><td class="num">${x.grp}</td><td class="num">${x.thru}</td><td class="num">${x.thru ? x.netStrokes : "–"}</td><td class="num"><strong>${x.pts}</strong></td><td class="num">${x.place||"–"}</td><td class="num">${x.pp==null?"–":fmt(x.pp)}</td></tr>`).join("") + `</tbody></table></div></div>`;
+    [state.group].forEach(g => {
+      html += `<div class="bd-card"><h3>Points by hole · Group ${g}</h3><p class="fig-sub">Net points earned on each hole.</p><div class="hole-grid tbl-scroll wide"><table><thead><tr><th>Golfer</th>${hs.map((h,i)=>`<th class="pt">${i+1}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>` +
+        all.filter(x => x.grp === g).map(x => `<tr><td>${esc(x.name)}</td>${x.per.map(v => `<td class="pt">${v == null ? "·" : v}</td>`).join("")}<td class="num"><strong>${x.pts}</strong></td></tr>`).join("") + `</tbody></table></div></div>`;
+    });
+    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · Net points`;
+    $("boardBody").innerHTML = html;
+  }
   function renderBoard(){
+    if(isR2()) return renderBoardR2();
     const {t, byGroup} = boardData();
-    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · placement points ${D.placementTable.join(" / ")}, ties split`;
-    let html = `<div class="bd-card"><h3>Front 9 · Two-man scramble</h3><p class="fig-sub">Score to par. Teams 3 and 4 take a stroke off the hardest hole. Provisional until every team has finished.</p>`;
-    html += `<div class="tbl-scroll"><table><thead><tr><th>Team</th><th class="num">Thru</th><th class="num">To par</th><th class="num">Place</th><th class="num">Points</th></tr></thead><tbody>` +
+    const front9 = state.hole < 9;
+    $("boardSub").textContent = front9 ? `${ROUND.day} · ${ROUND.course} · Front 9 scramble · placement points ${D.placementTable.join(" / ")}, ties split`
+      : `${ROUND.day} · ${ROUND.course} · Back 9 four-ball · Group ${state.group} · placement points ${D.placementTable.join(" / ")}, ties split`;
+    let html = !front9 ? "" : `<div class="bd-card"><h3>Front 9 · Two-man scramble</h3><p class="fig-sub">Score to par. Teams 3 and 4 take a stroke off the hardest hole. Provisional until every team has finished.</p>`;
+    if(front9) html += `<div class="tbl-scroll"><table><thead><tr><th>Team</th><th class="num">Thru</th><th class="num">To par</th><th class="num">Place</th><th class="num">Points</th></tr></thead><tbody>` +
       t.slice().sort((a,b) => (a.toPar==null)-(b.toPar==null) || a.toPar-b.toPar).map(x =>
         `<tr class="${x.place===1?'top':''}"><td>${esc(x.team.name)}</td><td class="num">${x.thru}</td><td class="num">${x.toPar==null?"–":(x.toPar>0?"+":"")+x.toPar}</td><td class="num">${x.place||"–"}</td><td class="num">${x.points==null?"–":fmt(x.points)}</td></tr>`).join("") +
       `</tbody></table></div></div>`;
-    ["A","B"].forEach(g => {
+    (front9 ? [] : [state.group]).forEach(g => {
       const {players, fb, pl} = byGroup[g];
       html += `<div class="bd-card"><h3>Back 9 · Four-ball · Group ${g}</h3><p class="fig-sub">Each hole, each golfer earns a point for every other golfer they beat on net. A tie is 0. ${fb.holesDone} of 9 holes complete.</p>`;
       html += `<div class="hole-grid tbl-scroll"><table><thead><tr><th>Golfer</th>${holes.slice(9).map((h,i)=>`<th class="pt">${i+10}</th>`).join("")}<th class="num">Total</th><th class="num">Place</th><th class="num">Pts</th></tr></thead><tbody>` +
         players.map((p, gi) => `<tr class="${pl[gi].place===1?'top':''}"><td>${esc(p.name)}</td>${fb.perHole.map((row,hi)=>`<td class="pt">${fb.net[gi][hi]==null||!players.every((q,qi)=>fb.net[qi][hi]!=null)?"·":row[gi]}</td>`).join("")}<td class="num"><strong>${fb.totals[gi]}</strong></td><td class="num">${pl[gi].place||"–"}</td><td class="num">${pl[gi].points==null?"–":fmt(pl[gi].points)}</td></tr>`).join("") +
         `</tbody></table></div></div>`;
     });
-    // Friday points so far per golfer
-    const rows = D.golfers.map(g => {
-      const tm = teams.findIndex(x => x.members.includes(g.name));
-      const f = t[tm].points || 0;
-      const grp = groups.A.includes(teams[tm]) ? "A" : "B";
-      const gi = byGroup[grp].players.findIndex(p => p.name === g.name);
-      const b = byGroup[grp].pl[gi].points || 0;
-      return {name:g.name, hcap:g.handicap, f, b, tot:f+b};
-    }).sort((a,b) => b.tot - a.tot);
-    html += `<div class="bd-card"><h3>Friday points so far</h3><p class="fig-sub">Front 9 team points plus back 9 four-ball points. These feed the Rounds 1 and 2 standings.</p><div class="tbl-scroll"><table><thead><tr><th>Golfer</th><th class="num">Handicap</th><th class="num">Front 9</th><th class="num">Back 9</th><th class="num">Total</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.hcap}</td><td class="num">${fmt(r.f)}</td><td class="num">${fmt(r.b)}</td><td class="num"><strong>${fmt(r.tot)}</strong></td></tr>`).join("") + `</tbody></table></div></div>`;
     $("boardBody").innerHTML = html;
   }
-  window.addEventListener("dubb-scores", () => { renderBoard(); renderEntry(); });
+  function renderAll(){ renderTabs(); $("entryTitle").textContent = "Enter scores"; renderEntry(); renderBoard(); $("simBtn").textContent = isR2() ? "Simulate Saturday morning" : "Simulate Friday"; }
+  window.addEventListener("dubb-scores", renderEntry);
 
   // ---------- demo tools ----------
   function rng(seed){ return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
-  $("simBtn").addEventListener("click", () => {
-    const r = rng(20271);
-    S.reset();
-    teams.forEach(tm => holes.slice(0,9).forEach((h, i) => {
+  function simFriday(r){
+    teams.forEach(tm => R1HOLES.slice(0,9).forEach((h, i) => {
       const x = r(); const d = x < .05 ? -2 : x < .35 ? -1 : x < .80 ? 0 : x < .96 ? 1 : 2;
-      S.set(ROUND.id, "team:"+tm.name, i, Math.max(1, h.par + d));
+      S.set("R1", "team:"+tm.name, i, Math.max(1, h.par + d));
     }));
-    D.golfers.forEach(g => holes.slice(9).forEach((h, k) => {
+    D.golfers.forEach(g => R1HOLES.slice(9).forEach((h, k) => {
       const i = k + 9, base = Math.floor(g.handicap/18) + (r() < (g.handicap % 18)/18 ? 1 : 0);
       const x = r(); const d = x < .15 ? -1 : x < .6 ? 0 : x < .9 ? 1 : 2;
-      S.set(ROUND.id, "player:"+g.name, i, Math.max(1, h.par + base + d));
+      S.set("R1", "player:"+g.name, i, Math.max(1, h.par + base + d));
     }));
-    $("savedNote").textContent = "Simulated a full Friday with fake scores.";
+  }
+  function simSaturdayAM(r){
+    const hs = holesOf("R2");
+    D.golfers.forEach(g => hs.forEach((h, i) => {
+      const base = Math.floor(g.handicap/18) + (E.strokesOnHole(g.handicap, h.si) > Math.floor(g.handicap/18) ? 1 : 0) + (r() < .35 ? 1 : 0);
+      const x = r(); const d = x < .12 ? -1 : x < .55 ? 0 : x < .88 ? 1 : 2;
+      S.set("R2", "player:"+g.name, i, Math.max(1, h.par + d + (r() < .5 ? base : Math.max(0, base - 1))));
+    }));
+  }
+  $("simBtn").addEventListener("click", () => {
+    const r = rng(20271);
+    S.reset(); simFriday(r);
+    if(isR2()) simSaturdayAM(r);
+    $("savedNote").textContent = isR2() ? "Simulated Friday and Saturday morning with fake scores." : "Simulated a full Friday with fake scores.";
   });
   $("resetBtn").addEventListener("click", () => { S.reset(); $("savedNote").textContent = "Demo scores cleared."; });
 
-  renderEntry(); renderBoard();
+  renderAll();
 })();

@@ -20,5 +20,8 @@ window.DUBB_DEMO = {
   ],
   // Friday groups are random foursomes; each scramble team plays in the same group. Fake draw:
   r1Groups: {A:[0,2], B:[1,3]}, // indexes into the scramble teams (best+worst handicap, 2nd best+2nd worst, ...)
-  placementTable: [15,10,5,3]
+  // Saturday morning: random foursomes (fake draw)
+  r2Groups: {A:["Melady","Brown","Homza","Metzger"], B:["Ange","Wicker","Gurgee","Greg"]},
+  placementTable: [15,10,5,3],
+  placementTableR2: [40,35,30,25,20,15,10,5]
 };

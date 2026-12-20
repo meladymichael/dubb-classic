@@ -68,3 +68,16 @@ test("scramble teams pair best handicap with worst, 2nd with 2nd-worst", () => {
   const g = [{name:"a",handicap:6},{name:"b",handicap:9},{name:"c",handicap:12},{name:"d",handicap:15},{name:"e",handicap:18},{name:"f",handicap:21},{name:"g",handicap:24},{name:"h",handicap:28}];
   assert.deepEqual(E.makeScrambleTeams(g), [["a","h"],["b","g"],["c","f"],["d","e"]]);
 });
+
+test("round 2 net points: bogey 1, par 2, birdie 3, eagle 5, ace 10, double+ 0", () => {
+  // scratch golfer, par 4, any stroke index
+  assert.equal(E.netPoints(6, 4, 0, 5), 0); assert.equal(E.netPoints(5, 4, 0, 5), 1);
+  assert.equal(E.netPoints(4, 4, 0, 5), 2); assert.equal(E.netPoints(3, 4, 0, 5), 3);
+  assert.equal(E.netPoints(2, 4, 0, 5), 5); assert.equal(E.netPoints(1, 4, 0, 5), 10);
+  assert.equal(E.netPoints(1, 3, 0, 5), 10);
+});
+test("round 2 net points use handicap strokes: a bogey with a stroke is a net par", () => {
+  assert.equal(E.netPoints(5, 4, 10, 3), 2);  // stroke on si 3 -> net 4 = par
+  assert.equal(E.netPoints(5, 4, 10, 15), 1); // no stroke on si 15 -> net bogey
+  assert.equal(E.netPoints(4, 4, 28, 1), 5);  // 28 hcp gets 2 strokes on si 1 -> net 2 = net eagle
+});

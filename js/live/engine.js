@@ -82,5 +82,14 @@
     return teams;
   }
 
-  return { strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  // ROUND 2 net points for one hole: ace (gross 1) = 10; otherwise by NET score vs par:
+  // net eagle or better 5, birdie 3, par 2, bogey 1, double bogey or worse 0.
+  function netPoints(gross, par, handicap, si) {
+    if (gross == null) return null;
+    if (gross === 1) return 10;
+    const d = netOnHole(gross, handicap, si) - par;
+    return d <= -2 ? 5 : d === -1 ? 3 : d === 0 ? 2 : d === 1 ? 1 : 0;
+  }
+
+  return { netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });
