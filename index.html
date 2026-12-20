@@ -290,7 +290,7 @@
 
 <section id="live" role="tabpanel" aria-labelledby="tab-live" tabindex="0" hidden>
   <div class="wrap">
-    <div class="sec-head"><h2>Live Leaderboard</h2></div>
+    <div class="sec-head"><h2>Live Leaderboard</h2><span class="sec-sub" id="liveYear"></span></div>
     <span class="sr-only" id="liveAnnounce" role="status" aria-live="polite"></span>
     <div class="live-sync-note" id="liveSyncNote"><span class="dot" aria-hidden="true"></span><span id="liveSyncText">Connecting…</span><button type="button" class="retry" id="liveRetry">Try again</button></div>
 
@@ -298,9 +298,9 @@
       <h3>Round 1 &amp; 2 Standings</h3>
       <div class="tbl-scroll">
         <table class="standings">
-          <thead><tr><th class="pos">Seed</th><th class="who">Golfer</th><th class="col-r">R1 F9</th><th class="col-r">R1 B9</th><th class="col-r">R2</th><th>Total pts</th></tr></thead>
+          <thead><tr><th class="pos">Seed</th><th class="who">Golfer</th><th class="col-r">R1</th><th class="col-r">R2</th><th>Total pts</th></tr></thead>
           <tbody id="standingsBody">
-            <tr><td colspan="6" style="text-align:center;color:var(--muted)">Loading…</td></tr>
+            <tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading…</td></tr>
           </tbody>
         </table>
       </div>

@@ -81,3 +81,7 @@ Found in the archive: the 2024-2026 year tabs hold each golfer's real DECIMAL ha
 ## Done: historical handicaps and leaderboard tabs
 Entries.Handicap filled for 2024, 2025, 2026 from the archived year tabs (decimals; Wick = Wicker, Gurk = Gurgee). 2022 and 2023 have no handicap record, left blank.
 Owner: "delete leaderboard tabs, we will rebuild them". Archived copies of APP_R1and2 and APP_Matchplay into the ARCHIVE file, then deleted both from the main Sheet. The website's "Live Leaderboard" tab (js/app.js fetchSheetRows APP_R1and2 / APP_Matchplay) now has no data source until rebuilt from the new tabs (Round Points, Final Results, Matches). 2027 tab kept.
+
+## Done: Live Leaderboard rebuilt on the new tabs
+js/app.js now reads Round Points and Matches (not the deleted APP_ tabs), picks the newest tournament that has data, and shows its year. Standings show each golfer's R1 and R2 finishing place (imported years have places but no points, so the Total column shows a dash and order is by combined places; a year sent by the scoring page will carry points). Bracket uses Moving Day rows in order (front 9 then back 9) and derives the Sunday seeds from the winners/losers as before.
+Next (owner asked): pull course city/state/rating/slope and other history from the website's own data (js/data.js, data/hof-full.js) into Courses, Course Tees, Tournaments. Show findings before writing to the Sheet.

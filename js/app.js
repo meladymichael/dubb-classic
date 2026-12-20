@@ -1205,15 +1205,45 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     return parseGvizTable(await res.text());
   }
 
-  function rankStandings(golferRows){
-    return golferRows
-      .filter(r => r["Golfer"])
-      .map((r,i) => ({
-        name: canon(r["Golfer"]),
-        r1f9: r["R1 F9 Place"], r1b9: r["R1 B9 Place"], r2: r["R2 Place"],
-        total: r["Total Points"], _i: i
-      }))
-      .sort((a,b) => (Number(b.total)-Number(a.total)) || (a._i-b._i));
+  // The leaderboard reads the new database tabs (Round Points, Matches) for the
+  // most recent tournament that has any data: the finished year, or the one in progress.
+  const num = v => (v===null||v===undefined||v==="") ? null : (isFinite(Number(v)) ? Number(v) : null);
+  function ordinal(n){ n = Number(n); const t = n%100; if(t>=11&&t<=13) return n+"th"; return n+({1:"st",2:"nd",3:"rd"}[n%10]||"th"); }
+
+  function latestYear(rows){
+    return rows.map(r=>num(r["Tournament"])).filter(y=>y!==null).reduce((a,b)=>Math.max(a,b), 0) || null;
+  }
+
+  function buildStandings(pointRows, year){
+    const by = {};
+    pointRows.filter(r=>num(r["Tournament"])===year && r["Golfer"]).forEach(r=>{
+      const name = canon(r["Golfer"]);
+      const g = by[name] || (by[name] = {name, r1:[], r2:[], pts:[], order:Object.keys(by).length});
+      const round = String(r["Round"]||"").trim().toUpperCase();
+      const place = num(r["Place"]);
+      (round.startsWith("R2") ? g.r2 : g.r1).push(place);
+      g.pts.push(num(r["Points"]));
+    });
+    const list = Object.values(by).map(g=>{
+      const known = g.pts.length>0 && g.pts.every(x=>x!==null);
+      const sum = a => a.every(x=>x!==null) && a.length ? a.reduce((x,y)=>x+y,0) : null;
+      return {name:g.name, r1:g.r1.length?g.r1.join("/"):null, r2:g.r2.length?g.r2.join("/"):null,
+        r1n:sum(g.r1), r2n:sum(g.r2), total: known ? g.pts.reduce((x,y)=>x+y,0) : null, _i:g.order};
+    });
+    // ranked by points when the sheet has them, otherwise by combined finishing places (lower is better)
+    const havePoints = list.length>0 && list.every(g=>g.total!==null);
+    return list.sort((a,b)=> havePoints
+      ? (b.total-a.total) || (a._i-b._i)
+      : ((a.r1n??99)+(a.r2n??99))-((b.r1n??99)+(b.r2n??99)) || (a._i-b._i));
+  }
+
+  // Moving Day rows -> "Match 1".."Match 8": front 9 rows in order, then back 9 rows in order
+  function buildMatches(matchRows, year){
+    const md = matchRows.filter(r=>num(r["Tournament"])===year && /moving day/i.test(String(r["Stage"]||"")));
+    const front = md.filter(r=>/front/i.test(r["Stage"])), back = md.filter(r=>/back/i.test(r["Stage"]));
+    return front.slice(0,4).concat(back.slice(0,4)).map((r,i)=>({
+      "Match":"Match "+(i+1), "Player 1":r["Player 1"], "Player 2":r["Player 2"], "Winner":r["Winner"]
+    }));
   }
 
   function matchRow(matchRows, label){
@@ -1238,11 +1268,12 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     if(!tbody) return;
     tbody.innerHTML = ranked.map((g,idx)=>{
       const seed = idx+1;
-      const detail = `F9 ${fmtNum(g.r1f9)} · B9 ${fmtNum(g.r1b9)} · R2 ${fmtNum(g.r2)}`;
+      const plc = v => (v===null||v===undefined) ? "–" : String(v).split("/").map(x=>ordinal(x)).join(" / ");
+      const detail = `R1 ${plc(g.r1)} · R2 ${plc(g.r2)}`;
       const key = esc(g.name);
       return `<tr${seed===1?' class="lead"':''} data-who="${key}"><td class="pos">${seed}</td>`
         + `<td class="who">${KNOWN_GOLFERS.has(g.name) ? golferLinkHtml(g.name) : esc(g.name)}<div class="st-detail">${esc(detail)}</div></td>`
-        + `<td class="col-r">${fmtNum(g.r1f9)}</td><td class="col-r">${fmtNum(g.r1b9)}</td><td class="col-r">${fmtNum(g.r2)}</td>`
+        + `<td class="col-r">${plc(g.r1)}</td><td class="col-r">${plc(g.r2)}</td>`
         + `<td class="total" data-total="${esc(fmtNum(g.total))}">${fmtNum(g.total)}</td></tr>`;
     }).join("");
     if(!firstRender){
@@ -1296,8 +1327,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     if(go) go.textContent = goText;
   }
 
-  function renderAll(golferRows, matchRows){
-    const ranked = rankStandings(golferRows);
+  function renderAll(ranked, matchRows){
     renderStandings(ranked);
     const m = {};
     for(let i=1;i<=8;i++) m[i] = matchRow(matchRows, "Match "+i);
@@ -1369,11 +1399,14 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     const chip = document.getElementById("liveChip");
     const sub = document.getElementById("lcSub");
     try{
-      const [golferRows, matchRows] = await Promise.all([
-        fetchSheetRows("APP_R1and2"),
-        fetchSheetRows("APP_Matchplay")
+      const [pointRows, allMatches] = await Promise.all([
+        fetchSheetRows("Round Points"),
+        fetchSheetRows("Matches")
       ]);
-      renderAll(golferRows, matchRows);
+      const year = latestYear(pointRows) || latestYear(allMatches);
+      const yEl = document.getElementById("liveYear");
+      if(yEl) yEl.textContent = year ? year+" tournament" : "";
+      renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
       const t = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
       if(noteEl) noteEl.classList.remove("offline");
       if(chip) chip.classList.remove("offline");
@@ -1391,7 +1424,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         const main = document.getElementById("lcMain");
         if(main) main.textContent = "Live leaderboard unavailable";
         const tb = document.getElementById("standingsBody");
-        if(tb && tb.querySelector("td[colspan]")) tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted)">Standings unavailable right now.</td></tr>';
+        if(tb && tb.querySelector("td[colspan]")) tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Standings unavailable right now.</td></tr>';
       }
       wasOnline = false;
     }finally{
