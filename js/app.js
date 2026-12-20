@@ -1254,20 +1254,50 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     tbody.querySelectorAll("tr").forEach(tr=>{ prevText["tot:"+tr.dataset.who] = tr.querySelector(".total").dataset.total; });
   }
 
-  function renderChip(ranked){
+  // The strip follows the tournament: R1+2 points standings -> R3 match play (front 9, then back 9) -> championship round (stroke play, seeded starting strokes)
+  function renderChip(ranked, mm, seedAssign){
     const main = document.getElementById("lcMain");
+    const go = document.getElementById("lcGo");
     if(!main) return;
-    const top = ranked.slice(0,3);
-    main.innerHTML = top.length
-      ? top.map((g,i)=> i===0 ? `<b>${esc(g.name)} ${fmtNum(g.total)}</b>` : `${esc(g.name)} ${fmtNum(g.total)}`).join(" · ")
-      : "No standings posted yet";
+    const front = mm.slice(0,4), back = mm.slice(4,8);
+    const hasPairs = front.some(x=>x.p1 || x.p2);
+    const frontDone = front.every(x=>x.r.winner);
+    const allDone = mm.every(x=>x.r.winner);
+    const item = x => {
+      const a = x.p1 ? esc(x.p1) : "TBD", b = x.p2 ? esc(x.p2) : "TBD";
+      if(x.r.winner){
+        const loser = x.r.loser ? esc(x.r.loser) : (x.r.winner===x.p1 ? b : a);
+        return `<b>${esc(x.r.winner)}</b> def. ${loser}`;
+      }
+      return `${a} vs ${b}`;
+    };
+    const join = list => list.map(item).join(" · ");
+    let html, goText;
+    if(allDone){
+      const top = [1,2,3,4,5,6,7,8].filter(s=>seedAssign[s]).slice(0,4)
+        .map(s=> s===1 ? `<b>1 ${esc(seedAssign[s])} ${SEED_STROKES[s]}</b>` : `${s} ${esc(seedAssign[s])} ${SEED_STROKES[s]}`);
+      html = `<b>Sunday · Championship round (stroke play)</b> · Starting strokes: ${top.join(" · ")}`;
+      goText = "Open seeding →";
+    } else if(hasPairs && frontDone){
+      html = `<b>Saturday · Round 3 Moving Day · Back 9</b> · ${join(back)}`;
+      goText = "Open bracket →";
+    } else if(hasPairs){
+      html = `<b>Saturday · Round 3 Moving Day · Front 9</b> · ${join(front)}`;
+      goText = "Open bracket →";
+    } else {
+      const top = ranked.slice(0,3);
+      html = top.length
+        ? `<b>Rounds 1 &amp; 2 standings</b> · ` + top.map(g=>`${esc(g.name)} ${fmtNum(g.total)}`).join(" · ")
+        : "No standings posted yet";
+      goText = "Open standings →";
+    }
+    main.innerHTML = html;
+    if(go) go.textContent = goText;
   }
 
   function renderAll(golferRows, matchRows){
     const ranked = rankStandings(golferRows);
     renderStandings(ranked);
-    renderChip(ranked);
-
     const m = {};
     for(let i=1;i<=8;i++) m[i] = matchRow(matchRows, "Match "+i);
 
@@ -1312,6 +1342,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       7: r8.winner, 8: r8.loser
     };
     for(let s=1; s<=8; s++) setText("seedName"+s, seedAssign[s] || "–");
+    renderChip(ranked, [
+      {p1:m[1]["Player 1"], p2:m[1]["Player 2"], r:r1}, {p1:m[2]["Player 1"], p2:m[2]["Player 2"], r:r2},
+      {p1:m[3]["Player 1"], p2:m[3]["Player 2"], r:r3}, {p1:m[4]["Player 1"], p2:m[4]["Player 2"], r:r4},
+      {p1:m5p1, p2:m5p2, r:r5}, {p1:m6p1, p2:m6p2, r:r6}, {p1:m7p1, p2:m7p2, r:r7}, {p1:m8p1, p2:m8p2, r:r8}
+    ], seedAssign);
 
     const champBody = document.getElementById("champBody");
     if(champBody){
