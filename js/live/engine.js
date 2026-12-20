@@ -153,5 +153,19 @@
     return { res, up, thru, winner, halved, closed, finished, margin, strokes: { a: diff > 0 ? diff : 0, b: diff < 0 ? -diff : 0 } };
   }
 
-  return { matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  // SUDDEN DEATH for a FRONT-9 match that is level after nine: it goes to the next hole (10, then 11...), first hole won decides it.
+  // Those scores are the same ones the golfers use in their back-9 matches. holes18 [{par,si}], sa/sb: 18 gross scores.
+  function suddenDeath(holes18, a, b, sa, sb, strokeFn) {
+    strokeFn = strokeFn || matchStrokesOnHole;
+    const diff = a.handicap - b.handicap, res = [];
+    for (let i = 9; i < holes18.length; i++) {
+      if (sa[i] == null || sb[i] == null) return { winner: null, decidedAt: null, next: i, res };
+      const na = sa[i] - (diff > 0 ? strokeFn(diff, holes18[i].si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, holes18[i].si) : 0);
+      res.push(na < nb ? "A" : na > nb ? "B" : "H");
+      if (na !== nb) return { winner: na < nb ? "A" : "B", decidedAt: i, next: i, res };
+    }
+    return { winner: null, decidedAt: null, next: holes18.length - 1, res };
+  }
+
+  return { suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });

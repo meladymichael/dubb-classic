@@ -46,3 +46,4 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - OPEN: which holes the match strokes go on (standard stroke-index order over 18 is the placeholder; one function, `matchStrokesOnHole` in js/live/engine.js). To be tested against 18Birdies. We store gross scores per hole, so changing the rule recomputes every match.
 - OPEN (assumed): a match halved after 9 holes needs a winner picked by hand (playoff or chip-off). A match ends when one golfer is up by more holes than remain (5&4).
 - Seeding table hides the tiebreaker numbers; hovering or tapping a tied row shows why one golfer is ahead.
+- R3 tie rule (owner): a FRONT 9 match level after 9 goes to the next hole (10, then 11...); first hole won decides it, and that hole's scores also count in the golfers' back 9 matches (one entry, shared). A BACK 9 match level after 9 has no rule yet: currently a winner is picked by hand. OPEN: what happens then.

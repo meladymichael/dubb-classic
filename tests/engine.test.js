@@ -147,3 +147,16 @@ test("match play: 1 up after nine wins; not decided while holes remain", () => {
   m = E.matchPlay(NINE, a, b, sc(3,4,4,4,4,4,4,4,4), sc(4,4,4,4,4,4,4,4,4));
   assert.equal(m.winner, "A"); assert.equal(m.margin, "1 up");
 });
+
+test("sudden death: a front-9 match level after nine goes to hole 10, then 11; first hole won decides", () => {
+  const H = Array.from({length:18}, (_, i) => ({par:4, si:i+1}));
+  const a = {name:"A", handicap:0}, b = {name:"B", handicap:0};
+  const row = (...v) => v.concat(Array(18 - v.length).fill(null));
+  const none = row(4,4,4,4,4,4,4,4,4);
+  assert.deepEqual(E.suddenDeath(H, a, b, none, none), {winner:null, decidedAt:null, next:9, res:[]});
+  assert.equal(E.suddenDeath(H, a, b, row(4,4,4,4,4,4,4,4,4,3), row(4,4,4,4,4,4,4,4,4,4)).winner, "A");
+  const tied = E.suddenDeath(H, a, b, row(4,4,4,4,4,4,4,4,4,4), row(4,4,4,4,4,4,4,4,4,4));
+  assert.equal(tied.winner, null); assert.equal(tied.next, 10);
+  const win = E.suddenDeath(H, a, b, row(4,4,4,4,4,4,4,4,4,4,5), row(4,4,4,4,4,4,4,4,4,4,4));
+  assert.equal(win.winner, "B"); assert.equal(win.decidedAt, 10);
+});

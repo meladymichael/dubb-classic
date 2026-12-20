@@ -136,3 +136,5 @@
 .match-sel{display:block}
 .match-sel .grp{display:grid;gap:4px;font-weight:700;font-size:var(--t-sm)}
 .match-sel select{font:inherit;min-height:48px;width:100%;border-radius:8px;border:1.5px solid var(--line);padding:0 10px;background:var(--surface);color:var(--ink)}
+
+.hs.sd{outline:2px dashed var(--gold-ink);outline-offset:-4px}
