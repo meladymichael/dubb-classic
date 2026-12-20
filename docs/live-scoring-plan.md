@@ -85,3 +85,6 @@ Owner: "delete leaderboard tabs, we will rebuild them". Archived copies of APP_R
 ## Done: Live Leaderboard rebuilt on the new tabs
 js/app.js now reads Round Points and Matches (not the deleted APP_ tabs), picks the newest tournament that has data, and shows its year. Standings show each golfer's R1 and R2 finishing place (imported years have places but no points, so the Total column shows a dash and order is by combined places; a year sent by the scoring page will carry points). Bracket uses Moving Day rows in order (front 9 then back 9) and derives the Sunday seeds from the winners/losers as before.
 Next (owner asked): pull course city/state/rating/slope and other history from the website's own data (js/data.js, data/hof-full.js) into Courses, Course Tees, Tournaments. Show findings before writing to the Sheet.
+
+## Done: course and tournament details written from the site's own data
+Courses (city, state), Course Tees (tee, rating, slope, yards; par kept) for 11 courses from courseDetail in js/app.js; Tournaments.Location for 2022-2026 from recapData. City is the trip's host area, not the course's own town. Ratings are from public course-info sites (approximate). Plantation Reserve and Saddlebrook National (9-hole scrambles) have no rating data; their state (FL) and Saddlebrook's city (Tampa) were inferred from the trip. Tournament dates still blank.
