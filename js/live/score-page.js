@@ -17,35 +17,34 @@
     `<button type="button" role="tab" aria-selected="${i===0}" ${i===0?"":"disabled"}>${esc(r.id)} · ${esc(r.day)}<small>${i===0?esc(r.course):"Coming next"}</small></button>`).join("");
 
   // ---------- entry ----------
+  // Every row is editable. Tapping +, - or the number "touches" a row; Save writes only touched rows,
+  // so a scorer who never touches the other team's rows can't overwrite what that team's scorer entered.
   const draftKey = () => state.group + ":" + state.hole;
+  const drafts = () => state.draft[draftKey()] || {};
   function currentRows(){
     const h = holes[state.hole];
     if(state.hole < 9){
-      return groups[state.group].map((t, ti) => ({team: ti, mine: ti === state.team, kind:"team", key:"team:"+t.name, label:t.name, sub:(teams.indexOf(t) >= 2 && isHardest(state.hole)) ? "Team gets a stroke on this hole" : "", par:h.par}));
+      return groups[state.group].map((t, ti) => ({team: ti, kind:"team", key:"team:"+t.name, label:t.name, sub:(teams.indexOf(t) >= 2 && isHardest(state.hole)) ? "Team gets a stroke on this hole" : "", par:h.par}));
     }
-    const myMembers = groups[state.group][state.team].members;
     return groupPlayers(state.group).map(g => {
       const st = E.strokesOnHole(g.handicap, h.si);
-      return {team: groups[state.group].findIndex(t => t.members.includes(g.name)), mine: myMembers.includes(g.name), kind:"player", key:"player:"+g.name, label:g.name, sub: st>0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : (st<0 ? "Gives back a stroke" : "No stroke here"), par:h.par, dots:st};
+      return {team: groups[state.group].findIndex(t => t.members.includes(g.name)), kind:"player", key:"player:"+g.name, label:g.name, sub: st>0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : (st<0 ? "Gives back a stroke" : "No stroke here"), par:h.par, dots:st};
     });
   }
   function isHardest(i){ return holes[i].si === Math.min(...holes.slice(0,9).map(x => x.si)); }
-  function valueFor(row){
-    if(!row.mine){ const sv = S.get(ROUND.id, row.key)[state.hole]; return sv != null ? sv : null; }
-    const d = (state.draft[draftKey()] || {})[row.key];
-    if(d != null) return d;
-    const saved = S.get(ROUND.id, row.key)[state.hole];
-    return saved != null ? saved : row.par;
-  }
-  // live look at the four-ball hole being entered (uses unsaved taps too)
+  const savedVal = row => { const v = S.get(ROUND.id, row.key)[state.hole]; return v != null ? v : null; };
+  const touchedVal = row => { const v = drafts()[row.key]; return v != null ? v : null; };
+  const realVal = row => touchedVal(row) ?? savedVal(row);          // an actual entered score, or null
+  const valueFor = row => realVal(row) ?? row.par;                   // what the screen shows (par until entered)
+  const rowState = row => touchedVal(row) != null ? "touched" : (savedVal(row) != null ? "saved" : "default");
+  const STATE_TXT = {touched:"Ready to save", saved:"Saved", default:"Not entered · tap the number to accept par"};
+  // live look at the four-ball hole being entered; points appear once all four have a real score
   function liveHole(){
-    const h = holes[state.hole], gl = groupPlayers(state.group);
-    const rows = currentRows();
+    const h = holes[state.hole], gl = groupPlayers(state.group), rows = currentRows();
     const gross = rows.map(valueFor);
-    const scores = Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]]));
-    const fb = E.fourBall([h], gl, scores);
-    const all = fb.holesDone === 1;
-    return gl.map((g, i) => ({gross: gross[i], net: fb.net[i][0], pts: all ? fb.perHole[0][i] : null}));
+    const fb = E.fourBall([h], gl, Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]])));
+    const all = rows.every(r => realVal(r) != null);
+    return gl.map((g, i) => ({net: fb.net[i][0], pts: all ? fb.perHole[0][i] : null}));
   }
   function renderEntry(){
     const h = holes[state.hole];
@@ -53,29 +52,27 @@
     $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
     $("prevHole").disabled = state.hole === 0;
     $("nextHole").disabled = state.hole === 17;
-    const live = state.hole >= 9 ? liveHole() : null;
-    const myTeam = groups[state.group][state.team];
-    $("rows").innerHTML = currentRows().map((r, i) => !r.mine ? `
-      <div class="srow theirs" data-i="${i}" data-team="${r.team}" role="button" tabindex="0" aria-label="Score for ${esc(groups[state.group][r.team].name)} instead">
-        <div class="who">${esc(r.label)}<span class="sub">${esc(r.sub)}</span><span class="tap-hint">Tap to score ${esc(groups[state.group][r.team].name)}</span></div>
-        <div class="entry-right">
-          <div class="val-ro">${valueFor(r) == null ? "–" : valueFor(r)}</div>
-          ${live ? (live[i].net != null && valueFor(r) != null ? `<div class="result"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts == null ? 0 : live[i].pts}">${live[i].pts == null ? "wait" : live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span></div>` : `<div class="result"><span>waiting on their scorer</span></div>`) : ""}
-        </div>
-      </div>` : `
-      <div class="srow" data-i="${i}">
-        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span></div>
+    const rows = currentRows(), live = state.hole >= 9 ? liveHole() : null;
+    $("rows").innerHTML = rows.map((r, i) => {
+      const st = rowState(r), v = valueFor(r);
+      return `
+      <div class="srow is-${st}" data-i="${i}">
+        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span><span class="state-tag">${STATE_TXT[st]}</span></div>
         <div class="entry-right">
           <div class="counter">
             <button type="button" class="step" data-d="-1" aria-label="One fewer stroke for ${esc(r.label)}">−</button>
-            <div class="val">${valueFor(r)}</div>
+            <button type="button" class="val" data-d="0" aria-label="${esc(r.label)}: ${v}. Tap to accept this score">${v}</button>
             <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
           </div>
           ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts == null ? 0 : live[i].pts}">${live[i].pts == null ? "wait" : live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span></div>`:""}
         </div>
-      </div>`).join("");
-    const done = currentRows().filter(r => r.mine).every(r => S.get(ROUND.id, r.key)[state.hole] != null);
-    $("saveHole").textContent = (done ? "Update" : "Save") + ` hole ${state.hole+1} for ${myTeam.name}`;
+      </div>`; }).join("");
+    const touched = rows.filter(r => touchedVal(r) != null);
+    const tn = [...new Set(touched.map(r => groups[state.group][r.team].name))];
+    const btn = $("saveHole");
+    btn.disabled = touched.length === 0;
+    btn.textContent = touched.length === 0 ? `Hole ${state.hole+1}: tap a score to enter it`
+      : `Save hole ${state.hole+1} for ${tn.length === 2 ? "both teams" : tn[0]}`;
   }
   $("rows").addEventListener("click", e => {
     const b = e.target.closest("button[data-d]"); if(!b) return;
@@ -85,7 +82,8 @@
     renderEntry();
   });
   $("saveHole").addEventListener("click", () => {
-    currentRows().filter(r => r.mine).forEach(r => S.set(ROUND.id, r.key, state.hole, valueFor(r)));
+    const touched = currentRows().filter(r => touchedVal(r) != null);
+    touched.forEach(r => S.set(ROUND.id, r.key, state.hole, touchedVal(r)));
     $("savedNote").textContent = `Hole ${state.hole+1} saved.`;
     delete state.draft[draftKey()];
     if(state.hole < 17) state.hole++;
@@ -93,10 +91,7 @@
   });
   $("prevHole").addEventListener("click", () => { state.hole = Math.max(0, state.hole-1); $("savedNote").textContent=""; renderEntry(); });
   $("nextHole").addEventListener("click", () => { state.hole = Math.min(17, state.hole+1); $("savedNote").textContent=""; renderEntry(); });
-  const pickTeam = e => { const r = e.target.closest(".srow.theirs"); if(!r) return; state.team = +r.dataset.team; $("savedNote").textContent=""; renderEntry(); };
-  $("rows").addEventListener("click", pickTeam);
-  $("rows").addEventListener("keydown", e => { if((e.key==="Enter"||e.key===" ") && e.target.matches(".srow.theirs")){ e.preventDefault(); pickTeam(e); } });
-  $("groupSel").addEventListener("change", e => { state.group = e.target.value; state.team = 0; $("savedNote").textContent=""; renderEntry(); });
+  $("groupSel").addEventListener("change", e => { state.group = e.target.value; $("savedNote").textContent=""; renderEntry(); });
 
   // ---------- board ----------
   function boardData(){
