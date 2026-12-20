@@ -71,4 +71,4 @@ const scoresLong = [];
 scr.forEach((t, i) => t.gross.forEach((g, k) => scoresLong.push({Year: YEAR, Round: "R1", Entry: t.members.join(" & "), Hole: k + 1, Gross: g})));
 names.forEach(n => ["R1","R2","R3","R4"].forEach(r => scores[r][n].forEach((g, k) => { if (r === "R1" && k < 9) return; scoresLong.push({Year: YEAR, Round: r, Entry: n, Hole: k + 1, Gross: g}); })));
 const courseHoles = Object.entries(C).flatMap(([k, c]) => c.holes.map((h, i) => ({Round: k, Course: c.name, Hole: i + 1, Par: h.par, SI: h.si})));
-console.log(JSON.stringify({seed: process.argv[2] || null, golfers, courses, raw, supp, matches, champion, scoresLong, courseHoles, fbMatches, points: pts, checks: {rawRows: raw.length, allComplete: raw.every(Boolean)}}));
+console.log(JSON.stringify({seed: process.argv[2] || null, golfers, courses, raw, supp, matches, champion, sunday, seeding: seed_, scoresLong, courseHoles, fbMatches, points: pts, checks: {rawRows: raw.length, allComplete: raw.every(Boolean)}}));
