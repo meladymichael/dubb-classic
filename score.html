@@ -57,11 +57,27 @@
   <section class="demo-tools" aria-label="Demo tools">
     <button type="button" class="tool" id="simBtn">Simulate Friday</button>
     <button type="button" class="tool" id="resetBtn">Clear demo scores</button>
+    <button type="button" class="tool" id="finishBtn">Finish tournament</button>
   </section>
 </main>
+<section class="finish-panel" id="finishPanel" hidden aria-label="Finish tournament">
+  <h2>Finish tournament</h2>
+  <p id="finishSummary"></p>
+  <label>Tournament name in the Sheet (use the plain year, like 2027, only for the real tournament)<input type="text" id="finishTid" autocomplete="off"></label>
+  <label>Web app URL<input type="url" id="finishUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
+  <label>Key<input type="password" id="finishKey" autocomplete="off"></label>
+  <div class="finish-actions">
+    <button type="button" class="tool" id="finishTest">Test the connection</button>
+    <button type="button" class="tool" id="finishSend">Send to Sheet</button>
+    <button type="button" class="tool" id="finishDownload">Download a copy (JSON)</button>
+    <button type="button" class="tool" id="finishClose">Close</button>
+  </div>
+  <p id="finishMsg" role="status"></p>
+</section>
 <script src="data/live-demo.js"></script>
 <script src="js/live/engine.js"></script>
 <script src="js/live/store.js"></script>
+<script src="js/live/export.js"></script>
 <script src="js/live/score-page.js"></script>
 </body>
 </html>

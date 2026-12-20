@@ -64,3 +64,7 @@ Adopted the structure in "DUBB Classic - DATABASE with history imported (2022-20
 - Handicap and rookie change every year, so they live in Entries. Buy-in paid is not tracked. Rookie checkbox is NOT added to the setup page (owner said no).
 - History check: all 9 golfers' years, averages and titles match the dashboard (Brown avg net to par 5.1 vs 5.0, rounding, not yet traced).
 - Not built yet: "Finish tournament" button and the Sheet connection (Apps Script). Nothing has been written to the real Sheet other than the earlier Gurk to Gurgee rename and the TEST_Simulated_Year tab.
+
+## Decision: same Sheet link, new structure inside it
+End goal (owner): keep using the ORIGINAL DUBB Classic Sheet link (friends already have it), with the new database structure inside it. Nothing is added to the original Sheet until the owner says OK; the "Finish tournament" button is built and tested against a COPY first. Existing tabs (Dashboard, 2024-2026, APP_*, Raw Data, Supplementary by Year, Match Results) and the website keep working until the switch.
+Built: `js/live/export.js` (tables from the scores), `docs/apps-script/Code.gs` + `README.md` (receiver; secret key in Script Properties, never in the site), the "Finish tournament" panel on score.html (URL + key saved in that browser only; also "Download a copy").

@@ -587,6 +587,7 @@
       const lo = nineOf(no);
       for(let i = 0; i < 9; i++){
         [m.a, m.b].forEach(n => {
+          if(S.get("R3", "player:"+n)[lo+i] != null) return;      // a sudden-death hole from the front 9 is already in: it counts here too
           const h = hs[lo+i], x = r(), d = x < .1 ? -1 : x < .5 ? 0 : x < .85 ? 1 : 2;
           S.set("R3", "player:"+n, lo+i, Math.max(1, h.par + d + (r() < .5 ? 1 : 0)));
         });
@@ -618,6 +619,63 @@
     $("savedNote").textContent = (isR2() || isR3() || isR4()) ? "Simulated the tournament so far with fake scores." : "Simulated a full Friday with fake scores.";
   });
   $("resetBtn").addEventListener("click", () => { S.reset(); $("savedNote").textContent = "Demo scores cleared."; });
+
+  // ---------- Finish tournament: send the results to the Sheet (database structure) ----------
+  const X = window.DubbExport;
+  const FIN_URL = "dubb-finish-url", FIN_KEY = "dubb-finish-key";
+  function buildSnapshot(){
+    const year = new Date().getFullYear(), tid = ($("finishTid") && $("finishTid").value.trim()) || localStorage.getItem("dubb-finish-tid") || "TEST-" + year;
+    const scores = {}; D.rounds.forEach(r => { scores[r.id] = S.all(r.id); });
+    const courses = {}; D.rounds.forEach(r => { const c = D.courses[r.course]; courses[r.course] = {holes: c.par.map((p, i) => ({par: p, si: c.si[i]}))}; });
+    const bd = boardData(), front = R1HOLES.slice(0, 9);
+    const teamResults = teams.map((tm, i) => { const sc = S.get("R1", "team:"+tm.name).slice(0, 9), done = sc.filter(v => v != null).length;
+      if(done < 9) return null;
+      const r = E.scrambleTeam(front, sc, i >= 2), par = front.reduce((a, h) => a + h.par, 0);
+      return {team: tm.name, members: tm.name, gross: sc.reduce((a, v) => a + v, 0), score: r.total, toPar: r.total - par, birdies: sc.filter((v, k) => v < front[k].par).length, place: bd.t[i].place, points: bd.t[i].points}; }).filter(Boolean);
+    const roundPoints = [];
+    bd.t.forEach(x => x.team.members.forEach(n => roundPoints.push({round: "R1 front 9", golfer: n, place: x.place, points: x.points})));
+    ["A", "B"].forEach(g => bd.byGroup[g].players.forEach((p, i) => roundPoints.push({round: "R1 back 9", golfer: p.name, place: bd.byGroup[g].pl[i].place, points: bd.byGroup[g].pl[i].points})));
+    r2Data().forEach(x => roundPoints.push({round: "R2", golfer: x.name, place: x.place, points: x.pp}));
+    const matches = matchupList().filter(m => m.a && m.b && !m.partial && !m.tbd && m.winner).map(m => {
+      const wins = k => m.res.filter(v => v === k).length;
+      return {round: "R3", stage: "Moving Day " + (m.no <= 4 ? "front 9" : "back 9"), match: "Match " + m.no, p1: m.a, p2: m.b, winner: m.winner, p1holes: wins("A"), p2holes: wins("B"),
+        how: m.sd ? "Sudden death" : m.tb ? (m.tb.by === "net" ? "Lower back 9 net" : "Higher seed") : "Net match play"}; });
+    const ranked = seedingData().ranked, r4 = r4Data(), po = playoff();
+    const champ = po && po.winner ? po.winner.name : (r4 && r4.all.filter(p => p.pos === 1).length === 1 && r4.all.every(p => p.thru === 18) ? r4.all.find(p => p.pos === 1).name : null);
+    const final = ranked.map(r => { const p = r4 && r4.all.find(x => x.name === r.name);
+      return {golfer: r.name, mdSeed: r.seed, seedPts: r.pts, sunSeed: p ? p.seed : null, finish: p && p.thru === 18 ? p.pos : "", total: p && p.thru === 18 ? p.total : "", champion: champ === r.name}; });
+    const rr = r4Roster();
+    return {tournament: tid, year, location: SU && SU.location || "", golfers: GOLFERS.map(g => ({name: g.name, handicap: g.handicap, rookie: !!g.rookie})),
+      rounds: D.rounds.map(r => ({id: r.id, day: r.day, course: r.course, format: r.title})), courses, scores,
+      r1Groups: {A: groups.A.flatMap(t => t.members), B: groups.B.flatMap(t => t.members)}, r2Groups: R2G,
+      r4Groups: rr ? {"Final pairings": rr.A.map(p => p.name), "Others": rr.B.map(p => p.name)} : {}, teams: teams.map(t => ({name: t.name, members: t.members})),
+      teamResults, matches, roundPoints, final};
+  }
+  const finMsg = (t, bad) => { const m = $("finishMsg"); m.textContent = t; m.style.color = bad ? "#B3261E" : ""; };
+  function finShow(){
+    $("finishTid").value = localStorage.getItem("dubb-finish-tid") || "TEST-" + new Date().getFullYear();
+    $("finishUrl").value = localStorage.getItem(FIN_URL) || ""; $("finishKey").value = localStorage.getItem(FIN_KEY) || "";
+    const T = X.buildTables(buildSnapshot());
+    $("finishSummary").textContent = `Ready to send ${T["Scores"].length} hole scores, ${T["Round Results"].length} round results, ${T["Matches"].length} matches and ${T["Final Results"].length} final results for "${buildSnapshot().tournament}". Sending again replaces this tournament's rows, so a fixed score can be re-sent.`;
+    finMsg(""); $("finishPanel").hidden = false; $("finishPanel").scrollIntoView({block: "nearest"});
+  }
+  async function finPost(payload){
+    const url = $("finishUrl").value.trim(), key = $("finishKey").value;
+    if(!/^https:\/\/script\.google\.com\//.test(url)) throw new Error("Paste the Web app URL from Apps Script (starts with https://script.google.com/).");
+    if(!key) throw new Error("Enter the key.");
+    localStorage.setItem(FIN_URL, url); localStorage.setItem(FIN_KEY, key); localStorage.setItem("dubb-finish-tid", $("finishTid").value.trim());
+    const res = await fetch(url, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({key, ...payload})});
+    const j = await res.json(); if(!j.ok) throw new Error(j.error || "The Sheet said no."); return j;
+  }
+  $("finishBtn").addEventListener("click", finShow);
+  $("finishClose").addEventListener("click", () => { $("finishPanel").hidden = true; });
+  $("finishTest").addEventListener("click", async () => { try { finMsg("Testing..."); const j = await finPost({action: "ping"}); finMsg("Connected to: " + j.sheet); } catch(e){ finMsg(e.message, true); } });
+  $("finishSend").addEventListener("click", async () => { try {
+    const snap = buildSnapshot(), tables = X.buildTables(snap); finMsg("Sending...");
+    const j = await finPost({action: "finish", tournament: snap.tournament, headers: X.HEADERS, tables});
+    finMsg("Sent to " + j.sheet + ": " + Object.entries(j.written).map(([k, v]) => v + " " + k).join(", ")); } catch(e){ finMsg(e.message, true); } });
+  $("finishDownload").addEventListener("click", () => { const snap = buildSnapshot(), blob = new Blob([JSON.stringify({tournament: snap.tournament, headers: X.HEADERS, tables: X.buildTables(snap)}, null, 1)], {type: "application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "dubb-" + snap.tournament + ".json"; a.click(); finMsg("Downloaded a copy."); });
 
   renderAll();
 })();

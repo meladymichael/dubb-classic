@@ -209,3 +209,11 @@
 #suPinErr{color:var(--pin);font-weight:700}
 .su-locked .su-row{grid-template-columns:1fr 7rem}
 .su-locked .su-row input{background:var(--surface2);border-color:transparent}
+
+/* Finish tournament */
+.finish-panel{max-width:640px;margin:18px auto;padding:18px;border:1px solid var(--rule,#d8d4c6);border-radius:12px;background:#fff}
+.finish-panel h2{margin:0 0 6px;font-size:1.25rem}
+.finish-panel label{display:block;margin:10px 0;font-size:.9rem}
+.finish-panel input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font:inherit;border:1px solid #bdb9a8;border-radius:8px}
+.finish-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#finishMsg{min-height:1.4em;margin:10px 0 0;font-size:.9rem}
