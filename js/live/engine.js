@@ -178,5 +178,15 @@
     return { winner: seedA < seedB ? "A" : "B", by: "seed", netA: na, netB: nb };
   }
 
-  return { backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  // SUNDAY: net stroke play. Starting strokes by Moving Day seed (negative = starts under par).
+  const SUNDAY_START = {1:-6, 2:-4, 3:-4, 4:-3, 5:-2, 6:-2, 7:-1, 8:0};
+  // holes [{par,si}], gross: 18 scores (null = not played). total = net to par for the holes played + starting strokes.
+  function sundayTotal(holes, gross, handicap, start) {
+    let thru = 0, net = 0, par = 0;
+    holes.forEach((h, i) => { if (gross[i] == null) return; thru++; net += netOnHole(gross[i], handicap, h.si); par += h.par; });
+    const toPar = net - par;
+    return { thru, netStrokes: net, toPar, total: toPar + start };
+  }
+
+  return { SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });

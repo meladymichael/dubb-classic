@@ -9,18 +9,19 @@
   let ROUND = roundDef("R1"), holes = R1HOLES;      // the round on screen
   const isR2 = () => ROUND.id === "R2";
   const isR3 = () => ROUND.id === "R3";
+  const isR4 = () => ROUND.id === "R4";
   const hcap = Object.fromEntries(D.golfers.map(g => [g.name, g.handicap]));
   const teams = E.makeScrambleTeams(D.golfers).map(m => ({members: m, name: m.join(" & ")}));
   const groups = {A: D.r1Groups.A.map(i => teams[i]), B: D.r1Groups.B.map(i => teams[i])};
   const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
   const r2Players = g => D.r2Groups[g].map(n => ({name: n, handicap: hcap[n]}));
-  const groupPlayers = g => isR2() ? r2Players(g) : r1Players(g);   // players of a group in the round on screen
+  const groupPlayers = g => isR4() ? r4Players(g) : isR2() ? r2Players(g) : r1Players(g);   // players of a group in the round on screen
   const state = {round: "R1", group: "A", team: 0, match: 1, hole: 0, draft: {}};
   // Remember this phone's group, hole and untapped-save drafts, so switching apps (or a page reload) loses nothing.
   const DEV_KEY = "dubb-live-device-v1";
   try {
     const mem = JSON.parse(localStorage.getItem(DEV_KEY)) || {};
-    if (mem.round === "R1" || mem.round === "R2" || mem.round === "R3") { state.round = mem.round; ROUND = roundDef(mem.round); holes = holesOf(mem.round); }
+    if (mem.round === "R1" || mem.round === "R2" || mem.round === "R3" || mem.round === "R4") { state.round = mem.round; ROUND = roundDef(mem.round); holes = holesOf(mem.round); }
     if (mem.group === "A" || mem.group === "B") state.group = mem.group;
     if (Number.isInteger(mem.match) && mem.match >= 1 && mem.match <= 8) state.match = mem.match;
     if (Number.isInteger(mem.hole) && mem.hole >= 0 && mem.hole < 18) state.hole = mem.hole;
@@ -30,7 +31,7 @@
   if (urlGroup && /^[ab]$/i.test(urlGroup)) { state.group = urlGroup.toUpperCase(); }
   const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({round: state.round, group: state.group, match: state.match, hole: state.hole, draft: state.draft})); } catch (e) {} };
 
-  const LIVE_ROUNDS = ["R1", "R2", "R3"];
+  const LIVE_ROUNDS = ["R1", "R2", "R3", "R4"];
   function renderTabs(){
     $("lvSub").textContent = `${ROUND.day} · ${ROUND.course}`;
     $("roundTabs").innerHTML = D.rounds.map(r => { const on = LIVE_ROUNDS.includes(r.id);
@@ -102,6 +103,25 @@
     return `${m.up > 0 ? m.a : m.b} ${Math.abs(m.up)} up thru ${m.thru}`;
   }
 
+  // ---------- Sunday: net stroke play, starting strokes by seed ----------
+  // Groups come from the Moving Day seeds (D.r4GroupSeeds). Not known until all 8 matches are decided.
+  const signed = n => n === 0 ? "E" : n > 0 ? "+" + n : "−" + Math.abs(n);
+  function r4Roster(){
+    const sd = sundaySeeds(matchupList()); if(Object.values(sd).some(v => !v)) return null;
+    const mk = seed => ({name: sd[seed], seed, handicap: hcap[sd[seed]], start: E.SUNDAY_START[seed]});
+    return {A: D.r4GroupSeeds.A.map(mk), B: D.r4GroupSeeds.B.map(mk)};
+  }
+  const r4Ready = () => !!r4Roster();
+  const r4Players = g => { const r = r4Roster(); return r ? r[g] : []; };
+  function r4Data(){
+    const r = r4Roster(); if(!r) return null;
+    const hs = holesOf("R4");
+    const all = [...r.A.map(p => ({...p, grp:"A"})), ...r.B.map(p => ({...p, grp:"B"}))].map(p => ({...p, ...E.sundayTotal(hs, S.get("R4", "player:"+p.name), p.handicap, p.start)}));
+    const order = all.slice().sort((a, b) => a.total - b.total || b.thru - a.thru);
+    all.forEach(p => { const better = all.filter(o => o.total < p.total).length; const tied = all.filter(o => o.total === p.total).length; p.pos = better + 1; p.tie = tied > 1; });
+    return {all: order};
+  }
+
   // ---------- entry ----------
   // Every row is editable. Tapping +, - or the number "touches" a row; Save writes only touched rows,
   // so a scorer who never touches the other team's rows can't overwrite what that team's scorer entered.
@@ -116,6 +136,12 @@
       return [mt.a, mt.b].map((n, i) => {
         const st = i === 0 ? (diff > 0 ? E.matchStrokesOnHole(diff, h.si) : 0) : (diff < 0 ? E.matchStrokesOnHole(-diff, h.si) : 0);
         return {team:i, kind:"player", key:"player:"+n, label:n, sub: st > 0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : "No stroke here", par:h.par, dots:st, strokes:st};
+      });
+    }
+    if(isR4()){
+      return r4Players(state.group).map((g, gi) => {
+        const st = E.strokesOnHole(g.handicap, h.si);
+        return {team: gi, kind:"player", key:"player:"+g.name, label:g.name, sub: `#${g.seed} · starts ${signed(g.start)} · ` + (st>0 ? "gets "+st+" stroke"+(st>1?"s":"")+" here" : st<0 ? "gives back a stroke" : "no stroke here"), par:h.par, dots:st, g};
       });
     }
     if(isR2()){
@@ -149,6 +175,11 @@
       return rows.map((r, i) => ({net: net[i], tag: net[i] < net[1-i] ? "win" : net[i] > net[1-i] ? "lose" : "halve"}));
     }
     const gl = groupPlayers(state.group);
+    if(isR4()) return gl.map((g, i) => {
+      const sc = S.get("R4", "player:"+g.name).slice(), v = realVal(rows[i]); if(v != null) sc[state.hole] = v;
+      const t = E.sundayTotal(holes, sc, g.handicap, g.start);
+      return {net: E.netOnHole(gross[i], g.handicap, h.si), tag:"run", label: `Total ${signed(t.total)}`};
+    });
     if(isR2()) return gl.map((g, i) => ({net: E.netOnHole(gross[i], g.handicap, h.si), pts: E.netPoints(gross[i], h.par, g.handicap, h.si)}));
     const fb = E.fourBall([h], gl, Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]])));
     return gl.map((g, i) => ({net: fb.net[i][0], pts: fb.perHole[0][i]}));
@@ -163,6 +194,8 @@
       const miss = [mt.a, mt.b].filter(n => S.get("R3", "player:"+n)[i] == null);
       return {state: miss.length === 0 ? "done" : miss.length === 2 ? "empty" : "partial", missing: miss};
     }
+    if(isR4()){ const miss = r4Players(g).filter(p => S.get("R4", "player:"+p.name)[i] == null).map(p => p.name), n = r4Players(g).length;
+      return {state: miss.length === 0 ? "done" : miss.length === n ? "empty" : "partial", missing: miss}; }
     const keys = !isR2() && i < 9 ? groups[g].map(t => "team:"+t.name) : groupPlayers(g).map(p => "player:"+p.name);
     const have = keys.filter(k => S.get(ROUND.id, k)[i] != null).length;
     const missing = isR2() ? groupPlayers(g).filter(p => S.get(ROUND.id, "player:"+p.name)[i] == null).map(p => p.name) : i < 9 ? groups[g].filter(t => S.get(ROUND.id, "team:"+t.name)[i] == null).map(t => t.name)
@@ -187,6 +220,10 @@
   }
   function renderEntry(){
     rememberDevice();
+    const wait = isR4() && !r4Ready();
+    $("entry").hidden = wait; if(wait) return renderBoard();
+    const ro = isR4() ? r4Roster() : null;
+    [...$("groupSel").options].forEach(o => { o.textContent = ro ? `Group ${o.value} · seeds ${D.r4GroupSeeds[o.value].join(", ")}` : `Group ${o.value}`; });
     $("groupSel").value = state.group;
     $("groupSel").closest("label").hidden = isR3();
     $("matchSel").hidden = !isR3(); $("matchStatus").hidden = !isR3();
@@ -194,7 +231,7 @@
     renderStrip();
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
-    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR3() ? "Match play, net" : isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
+    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR4() ? "Net stroke play" : isR3() ? "Match play, net" : isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
     $("prevHole").disabled = state.hole === bounds()[0];
     $("nextHole").disabled = state.hole === bounds()[1];
     const rows = currentRows(), live = (isR3() ? rows.length : (isR2() || state.hole >= 9)) ? liveHole() : null;
@@ -209,16 +246,16 @@
             <button type="button" class="val" data-d="0" aria-label="${esc(r.label)}: ${v}. Tap to accept this score">${v}</button>
             <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
           </div>
-          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span>${live[i].tag ? `<span class="hole-tag t-${live[i].tag}">${{win:"Wins hole",lose:"Loses",halve:"Halved",wait:"Opponent TBD"}[live[i].tag]}</span>` : `<span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span>`}</div>`:""}
+          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span>${live[i].tag ? `<span class="hole-tag t-${live[i].tag}">${live[i].label || {win:"Wins hole",lose:"Loses",halve:"Halved",wait:"Opponent TBD"}[live[i].tag]}</span>` : `<span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span>`}</div>`:""}
         </div>
       </div>`; }).join("");
     const touched = rows.filter(r => touchedVal(r) != null);
-    const tn = isR2() || isR3() ? touched.map(r => r.label) : [...new Set(touched.map(r => groups[state.group][r.team].name))];
+    const tn = isR2() || isR3() || isR4() ? touched.map(r => r.label) : [...new Set(touched.map(r => groups[state.group][r.team].name))];
     const btn = $("saveHole");
     btn.disabled = touched.length === 0;
     btn.textContent = touched.length === 0 ? `Hole ${state.hole+1}: tap a score to enter it`
       : isR3() ? `Save hole ${state.hole+1} for ${tn.join(" & ")}`
-      : isR2() ? `Save hole ${state.hole+1} for ${tn.length === rows.length ? "all four" : tn.join(" & ")}`
+      : (isR2() || isR4()) ? `Save hole ${state.hole+1} for ${tn.length === rows.length ? "all four" : tn.join(" & ")}`
       : `Save hole ${state.hole+1} for ${tn.length === 2 ? "both teams" : tn[0]}`;
     renderBoard();
   }
@@ -403,7 +440,19 @@
     $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · Net points`;
     $("boardBody").innerHTML = html;
   }
+  function renderBoardR4(){
+    const d = r4Data();
+    $("boardTitle").textContent = "Championship round";
+    $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · net stroke play, lowest total wins`;
+    if(!d){ $("boardBody").innerHTML = `<div class="bd-card"><h3>Waiting on Moving Day</h3><p class="fig-sub">Sunday's seeds, starting strokes and groups are set once all 8 Moving Day matches are decided. ${matchupList().filter(m => m.winner).length} of 8 decided.</p></div>`; return; }
+    const done = d.all.every(p => p.thru === 18);
+    $("boardBody").innerHTML = `<div class="bd-card"><h3>${done ? "Final" : "Leaderboard"}</h3><p class="fig-sub">Total = net strokes to par on the holes played, plus the starting strokes from Moving Day seeding. ${done ? "" : "Provisional until everyone has finished."}</p>
+      <div class="tbl-scroll"><table><thead><tr><th class="num">Pos</th><th>Golfer</th><th class="num">Seed</th><th class="num">Start</th><th class="num">Thru</th><th class="num">Net</th><th class="num">Total</th></tr></thead><tbody>` +
+      d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)} <span class="seedtag">Grp ${p.grp}</span></td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
+      `</tbody></table></div>${done && d.all.filter(p => p.pos === 1).length > 1 ? '<p class="fig-sub">Tied for first. Tiebreaker still to be decided.</p>' : ""}</div>`;
+  }
   function renderBoard(){
+    if(isR4()) return renderBoardR4();
     if(isR3()) return renderBoardR3();
     if(isR2()) return renderBoardR2();
     const {t, byGroup} = boardData();
@@ -426,8 +475,8 @@
     $("boardBody").innerHTML = html;
   }
   function renderAll(){
-    renderTabs(); $("entry").hidden = false; renderEntry(); renderBoard();
-    $("simBtn").textContent = isR3() ? "Simulate through Moving Day" : isR2() ? "Simulate Saturday morning" : "Simulate Friday";
+    renderTabs(); renderEntry(); renderBoard();
+    $("simBtn").textContent = isR4() ? "Simulate the whole tournament" : isR3() ? "Simulate through Moving Day" : isR2() ? "Simulate Saturday morning" : "Simulate Friday";
   }
   window.addEventListener("dubb-scores", renderEntry);
 
@@ -473,12 +522,21 @@
       }
     }
   }
+  function simSunday(r){
+    const ro = r4Roster(); if(!ro) return;
+    const hs = holesOf("R4");
+    [...ro.A, ...ro.B].forEach(p => hs.forEach((h, i) => {
+      const base = Math.floor(p.handicap/18) + (r() < (p.handicap % 18)/18 ? 1 : 0), x = r(), d = x < .2 ? -1 : x < .65 ? 0 : x < .92 ? 1 : 2;
+      S.set("R4", "player:"+p.name, i, Math.max(1, h.par + base + d));
+    }));
+  }
   $("simBtn").addEventListener("click", () => {
     const r = rng(20271);
     S.reset(); simFriday(r);
-    if(isR2() || isR3()) simSaturdayAM(r);
-    if(isR3()) simMoving(r);
-    $("savedNote").textContent = (isR2() || isR3()) ? "Simulated the tournament so far with fake scores." : "Simulated a full Friday with fake scores.";
+    if(isR2() || isR3() || isR4()) simSaturdayAM(r);
+    if(isR3() || isR4()) simMoving(r);
+    if(isR4()) simSunday(r);
+    $("savedNote").textContent = (isR2() || isR3() || isR4()) ? "Simulated the tournament so far with fake scores." : "Simulated a full Friday with fake scores.";
   });
   $("resetBtn").addEventListener("click", () => { S.reset(); $("savedNote").textContent = "Demo scores cleared."; });
 

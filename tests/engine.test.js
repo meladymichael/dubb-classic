@@ -171,3 +171,13 @@ test("back 9 level after nine: lower total net wins, then the higher seed", () =
   assert.equal(t.by, "seed"); assert.equal(t.winner, "B");                                                       // level on net: seed 2 beats seed 5
   t = E.backNineTiebreak(H, a, b, sa, sa, 1, 8); assert.equal(t.winner, "A");
 });
+
+test("Sunday: net to par for holes played plus starting strokes", () => {
+  const H = Array.from({length:18}, (_, i) => ({par:4, si:i+1}));
+  const none = Array(18).fill(null);
+  assert.deepEqual(E.sundayTotal(H, none, 10, -4), {thru:0, netStrokes:0, toPar:0, total:-4});
+  const g = none.slice(); g[0] = 5; g[1] = 4; g[17] = 4;               // handicap 10 gets a stroke on SI 1-10
+  const t = E.sundayTotal(H, g, 10, -4);                                  // net 4,3,4 = 11 vs par 12
+  assert.equal(t.thru, 3); assert.equal(t.toPar, -1); assert.equal(t.total, -5);
+  assert.equal(E.SUNDAY_START[1], -6); assert.equal(E.SUNDAY_START[8], 0);
+});
