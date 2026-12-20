@@ -25,17 +25,25 @@ const scr = teamsRaw.map((m, i) => { const g = front.map(h => Math.max(1, Math.r
 const f9pl = E.placementPoints(scr.map(t => t.total), [15,10,5,3], false);
 const fridayPts = Object.fromEntries(names.map(n => [n, 0])), b9net = {};
 scr.forEach((t, i) => t.members.forEach(n => fridayPts[n] += f9pl[i].points));
+const fbMatches = [], pts = [];
+scr.forEach((t, i) => t.members.forEach(n => pts.push({Year: YEAR, Round: "R1 Front 9 (scramble)", Golfer: n, Detail: "Team " + t.members.join(" & ") + ", " + t.total + " gross, place " + f9pl[i].place, Points: f9pl[i].points})));
 ["A","B"].forEach(gk => { const pl = r1g[gk].flatMap(i => teamsRaw[i]).map(n => ({name: n, handicap: hc[n]}));
   const fb = E.fourBall(back, pl, Object.fromEntries(pl.map(p => [p.name, scores.R1[p.name].slice(9)])));
-  const p = E.placementPoints(fb.totals, [15,10,5,3], true); pl.forEach((q, i) => fridayPts[q.name] += p[i].points); });
+  const p = E.placementPoints(fb.totals, [15,10,5,3], true); pl.forEach((q, i) => { fridayPts[q.name] += p[i].points;
+    pts.push({Year: YEAR, Round: "R1 Back 9 (4-ball)", Golfer: q.name, Detail: "Group " + gk + ", " + fb.totals[i] + " hole points, place " + p[i].place, Points: p[i].points}); });
+  for (let x = 0; x < 4; x++) for (let y = x + 1; y < 4; y++) { let wx = 0, wy = 0;
+    back.forEach((h, k) => { if (fb.net[x][k] < fb.net[y][k]) wx++; else if (fb.net[x][k] > fb.net[y][k]) wy++; });
+    fbMatches.push({Year: YEAR, Stage: "R1 4-Ball (Group " + gk + ")", "Player 1": pl[x].name, "Player 2": pl[y].name, Result: wx === wy ? "Halved" : (wx > wy ? pl[x].name : pl[y].name), Score: wx + "-" + wy}); } });
 names.forEach(n => b9net[n] = C.R1.holes.slice(9).reduce((s, h, i) => s + E.netOnHole(scores.R1[n][9 + i], hc[n], h.si), 0));
 // ---- Saturday morning: net points, 40..5
 const r2pts = names.map(n => C.R2.holes.reduce((s, h, i) => s + E.netPoints(scores.R2[n][i], h.par, hc[n], h.si), 0));
 const r2net = names.map(n => C.R2.holes.reduce((s, h, i) => s + E.netOnHole(scores.R2[n][i], hc[n], h.si), 0));
 const r2pl = E.placementPoints(r2pts, [40,35,30,25,20,15,10,5], true);
+names.forEach((n, i) => pts.push({Year: YEAR, Round: "R2 (net points)", Golfer: n, Detail: r2pts[i] + " hole points, place " + r2pl[i].place, Points: r2pl[i].points}));
 // ---- Seeding
 let rank = E.rankStandings(names.map((n, i) => ({name: n, pts: fridayPts[n] + r2pl[i].points, r2Net: r2net[i], r1b9Net: b9net[n], chip: 99})));
 if (rank.chipGroups && rank.chipGroups.length) rank = E.rankStandings(names.map((n, i) => ({name: n, pts: fridayPts[n] + r2pl[i].points, r2Net: r2net[i], r1b9Net: b9net[n], chip: names.indexOf(n) + 1})));
+names.forEach(n => pts.push({Year: YEAR, Round: "Friday + R2 total", Golfer: n, Detail: "seeding points", Points: fridayPts[n] + r2pl[names.indexOf(n)].points}));
 const seed_ = rank.ranked.map(r => r.name);
 // ---- Moving day: net match play, every golfer plays all 18
 const H3 = C.R3.holes, G = n => ({name: n, handicap: hc[n]});
@@ -59,4 +67,4 @@ scr.forEach(t => raw.push(R.scrambleRow({year: YEAR, course: C.R1.name, holes: f
 const supp = sunday.map(p => R.supplementaryRow({year: YEAR, golfer: p.name, rookie: p.name === rookie, champion: p.name === champion, standing: p.finish, finalNet: p.total}));
 const matches = M.map(m => R.matchRow({year: YEAR, stage: "Match " + m.no, p1: m.a, p2: m.b, winner: m.winner}));
 const courses = Object.entries(C).map(([k, c]) => ({Round: k, Course: c.name, Par: c.holes.reduce((s, h) => s + h.par, 0), Rating: c.rating, Slope: c.slope, Yards: c.yards}));
-console.log(JSON.stringify({seed: process.argv[2] || null, golfers, courses, raw, supp, matches, champion, checks: {rawRows: raw.length, allComplete: raw.every(Boolean)}}));
+console.log(JSON.stringify({seed: process.argv[2] || null, golfers, courses, raw, supp, matches, champion, fbMatches, points: pts, checks: {rawRows: raw.length, allComplete: raw.every(Boolean)}}));
