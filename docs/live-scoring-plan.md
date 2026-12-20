@@ -51,3 +51,4 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - R4 Sunday (built): net stroke play, lowest total wins. Total = net strokes to par on holes played + starting strokes by Moving Day seed (-6/-4/-4/-3/-2/-2/-1/E). Groups and seeds only appear once all 8 Moving Day matches are decided.
 - OPEN (assumed): Sunday groups are seeds 1-4 (Group B, last out) and seeds 5-8 (Group A) - `r4GroupSeeds` in data/live-demo.js. OPEN: tiebreaker for a tie at the top on Sunday.
 - R4 naming (owner): Sunday groups are called Final pairings (seeds 1-4) and Others (seeds 5-8).
+- R4 tiebreak (owner): tied for first after 18 = playoff hole. Scorer taps who won it. Sunday dropdown shows just 'Final pairings' / 'Others'.

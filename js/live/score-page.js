@@ -224,7 +224,7 @@
     const wait = isR4() && !r4Ready();
     $("entry").hidden = wait; if(wait) return renderBoard();
     const ro = isR4() ? r4Roster() : null;
-    [...$("groupSel").options].forEach(o => { o.textContent = isR4() ? `${R4_NAME[o.value]}${ro ? " · seeds " + D.r4GroupSeeds[o.value].join(", ") : ""}` : `Group ${o.value}`; });
+    [...$("groupSel").options].forEach(o => { o.textContent = isR4() ? R4_NAME[o.value] : `Group ${o.value}`; });
     $("groupSel").value = state.group;
     $("groupSel").closest("label").hidden = isR3();
     $("matchSel").hidden = !isR3(); $("matchStatus").hidden = !isR3();
@@ -441,6 +441,15 @@
     $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · Net points`;
     $("boardBody").innerHTML = html;
   }
+  // Tied for first after 18 -> playoff hole. The scorer taps the golfer who wins it.
+  function playoffNote(d, done){
+    const lead = d.all.filter(p => p.pos === 1);
+    if(!done || lead.length < 2) return "";
+    const w = S.meta("r4playoff"), win = lead.find(p => p.name === w);
+    if(win) return `<p class="match-status"><strong>${esc(win.name)} wins the playoff hole</strong> <button type="button" class="tool" data-po="">Undo</button></p>`;
+    return `<p class="match-status"><strong>Tied for first · playoff hole.</strong> Who won it? ` + lead.map(p => `<button type="button" class="tool" data-po="${esc(p.name)}">${esc(p.name)}</button>`).join(" ") + `</p>`;
+  }
+  $("boardBody").addEventListener("click", e => { const b = e.target.closest("button[data-po]"); if(b) S.setMeta("r4playoff", b.dataset.po); });
   function renderBoardR4(){
     const d = r4Data();
     $("boardTitle").textContent = "Championship round";
@@ -450,7 +459,7 @@
     $("boardBody").innerHTML = `<div class="bd-card"><h3>${done ? "Final" : "Leaderboard"}</h3><p class="fig-sub">Total = net strokes to par on the holes played, plus the starting strokes from Moving Day seeding. ${done ? "" : "Provisional until everyone has finished."}</p>
       <div class="tbl-scroll"><table><thead><tr><th class="num">Pos</th><th>Golfer</th><th class="num">Seed</th><th class="num">Start</th><th class="num">Thru</th><th class="num">Net</th><th class="num">Total</th></tr></thead><tbody>` +
       d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)} <span class="seedtag">${R4_NAME[p.grp]}</span></td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
-      `</tbody></table></div>${done && d.all.filter(p => p.pos === 1).length > 1 ? '<p class="fig-sub">Tied for first. Tiebreaker still to be decided.</p>' : ""}</div>`;
+      `</tbody></table></div>${playoffNote(d, done)}</div>`;
   }
   function renderBoard(){
     if(isR4()) return renderBoardR4();
