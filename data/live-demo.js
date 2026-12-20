@@ -1,0 +1,24 @@
+/* FAKE DEMO DATA for the live-scoring prototype. Real golfer names (Sean D excluded); handicaps, courses, pars and stroke indexes are invented. */
+window.DUBB_DEMO = {
+  label: "Demo data",
+  golfers: [
+    {name:"Melady", handicap:6}, {name:"Brown", handicap:9}, {name:"Ange", handicap:12}, {name:"Wicker", handicap:15},
+    {name:"Homza", handicap:18}, {name:"Gurgee", handicap:21}, {name:"Greg", handicap:24}, {name:"Metzger", handicap:28}
+  ],
+  // par and stroke index (1 = hardest) for holes 1..18; fake layouts
+  courses: {
+    "Walnut Lane":  {par:[4,4,3,5,4,4,3,5,4, 4,3,4,5,4,4,3,5,4], si:[7,11,15,1,9,5,17,3,13, 8,16,6,2,12,10,18,4,14]},
+    "Ravens Claw":  {par:[4,5,3,4,4,4,3,5,4, 4,4,3,5,4,4,3,4,5], si:[5,3,17,9,11,1,15,7,13, 6,10,18,2,12,8,16,14,4]},
+    "Turtle Creek": {par:[5,4,3,4,4,3,5,4,4, 4,4,5,3,4,4,3,5,4], si:[3,9,15,5,1,17,7,11,13, 10,4,2,18,8,12,16,6,14]},
+    "Riverwinds":   {par:[4,4,4,3,5,4,3,4,5, 4,3,5,4,4,3,4,5,4], si:[9,3,7,17,1,11,15,5,13, 6,18,2,8,12,16,10,4,14]}
+  },
+  rounds: [
+    {id:"R1", day:"Friday", course:"Walnut Lane", title:"Round 1 · Scramble and four-ball"},
+    {id:"R2", day:"Saturday morning", course:"Ravens Claw", title:"Round 2 · Net points"},
+    {id:"R3", day:"Saturday afternoon", course:"Turtle Creek", title:"Round 3 · Moving Day match play"},
+    {id:"R4", day:"Sunday", course:"Riverwinds", title:"Round 4 · Championship round"}
+  ],
+  // Friday groups are random foursomes; each scramble team plays in the same group. Fake draw:
+  r1Groups: {A:[0,2], B:[1,3]}, // indexes into the scramble teams (best+worst handicap, 2nd best+2nd worst, ...)
+  placementTable: [15,10,5,3]
+};

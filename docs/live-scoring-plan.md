@@ -16,7 +16,7 @@ Sheet tabs to add (all prefixed LIVE_): `LIVE_Setup` (rounds, groups, teams, cou
 ## Rules the engine must implement (from the Tournament Guide tab)
 - **Placement points** break ties by splitting the points (verified: reproduces the Sheet's 52.5 / 42.5).
 - **R1 front 9:** two-man scramble, 4 teams, placement points 15/10/5/3; teams 3 and 4 get a stroke on the hardest hole.
-- **R1 back 9:** four-ball inside each group of four; every hole won (lowest net) earns a point; rank 1-4 inside the group, 15/10/5/3.
+- **R1 back 9:** four-ball inside each group of four. It is a 4-person version of 3-ball: every golfer plays a match against each of the other three on every hole. Beat a golfer on net = 1 point, tie = 0 (so 0-3 points a hole). Rank the 9-hole totals 1-4 inside the group, 15/10/5/3, ties split.
 - **R2:** net points (bogey 1, par 2, birdie 3, eagle 5, hole-in-one 10), random groups, placement points 40/35/30/25/20/15/10/5 across all 8.
 - **R3:** match play, tiers 1-4 and 5-8 by standings; front-9 matches by seed, back-9 matches from front results, halved holes don't carry, then reseed 1-8.
 - **R4:** net stroke play + starting strokes by seed (-6/-4/-4/-3/-2/-2/-1/E); ties: chip-off then playoff.
@@ -31,3 +31,11 @@ Sheet tabs to add (all prefixed LIVE_): `LIVE_Setup` (rounds, groups, teams, cou
 
 ## Needs from the owner
 Next tournament date; course names; par and stroke index per hole for each course; each golfer's course handicap per round; how scramble teams and R1 groups are decided; who scores each group.
+
+## Updates (owner answers)
+- No typed PIN. (Plan: a private scorer link instead; confirm.)
+- Scramble teams: best handicap going into the week paired with worst, 2nd best with 2nd worst, etc. Groups are then random.
+- Next tournament is in April; courses/handicaps unknown. Demo uses fake data: real golfer names (no Sean D), courses Walnut Lane, Ravens Claw, Turtle Creek, Riverwinds.
+- 18Birdies docs do not state course-handicap rounding or stroke allocation. We use each golfer's Tournament Handicap as shown in the app for that round and spread strokes hardest-hole-first; verify against 18Birdies scorecard screenshots.
+- Simplest entry: ONE number per hole (gross per golfer; one team number for scramble), starting at par. Everything else is derived.
+- Demo: `score.html` (fake data, saves in the browser only). Engine: `js/live/engine.js`, tests: `node --test tests/`.

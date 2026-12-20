@@ -1,0 +1,55 @@
+.live-body{padding-bottom:40px}
+.hero-slim{padding:16px 0 18px}
+.hero-slim .wrap{display:block}
+.hero-slim h1{font-size:var(--t-3xl)}
+.back-site{display:inline-flex;align-items:center;min-height:44px;color:var(--on-fairway-2);text-decoration:none;font-weight:700;font-size:var(--t-sm)}
+.back-site:hover{color:#fff}
+.demo-banner{background:var(--gold);color:#0D1A14;padding:10px 20px;font-size:var(--t-sm);text-align:center}
+.lv{padding-top:20px}
+.rounds{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.rounds button{appearance:none;font:inherit;font-weight:800;min-height:48px;padding:6px 16px;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer;text-align:left}
+.rounds button small{display:block;font-weight:600;font-size:var(--t-xs);opacity:.85}
+.rounds button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.rounds button:disabled{opacity:.55;cursor:not-allowed}
+.entry{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.entry-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.entry-top h2{font-size:var(--t-xl);font-weight:800}
+.grp{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--t-sm)}
+.grp select{font:inherit;min-height:44px;border-radius:8px;border:1.5px solid var(--line);padding:0 10px;background:var(--surface);color:var(--ink)}
+.hole-nav{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center;margin:14px 0}
+.hole-info{text-align:center}
+.hole-num{font-family:var(--f-display);font-size:var(--t-2xl);font-weight:800;line-height:1.1}
+.hole-meta{color:var(--ink2);font-size:var(--t-sm)}
+.step{appearance:none;font:inherit;font-weight:800;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:var(--r);cursor:pointer;transition:transform .12s var(--ease-out),background-color .15s var(--ease-out)}
+.step:active{transform:scale(.95)}
+.step:hover{background:var(--line)}
+.step.big{min-height:56px;font-size:var(--t-2xl)}
+.rows{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.srow .who{font-weight:800;min-width:0;overflow-wrap:anywhere}
+.srow .sub{display:block;font-weight:600;font-size:var(--t-sm);color:var(--ink2)}
+.dots{color:var(--gold-ink);font-weight:800}
+.counter{display:grid;grid-template-columns:52px 56px 52px;align-items:center;text-align:center}
+.counter .step{min-height:52px;font-size:var(--t-xl)}
+.counter .val{font-family:var(--f-display);font-size:var(--t-2xl);font-weight:800}
+.save{appearance:none;font:inherit;font-weight:800;font-size:var(--t-lg);width:100%;min-height:56px;margin-top:14px;border:none;border-radius:var(--r);background:var(--navy);color:#fff;cursor:pointer;transition:transform .12s var(--ease-out),background-color .15s var(--ease-out)}
+.save:hover{background:var(--navy-soft)}
+.save:active{transform:scale(.98)}
+.saved-note{min-height:1.5em;margin:8px 0 0;color:var(--green);font-weight:700;font-size:var(--t-sm)}
+.boards{margin-top:34px}
+.bd-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:16px}
+.bd-card h3{font-size:var(--t-lg);font-weight:800;margin-bottom:2px}
+.bd-card .fig-sub{color:var(--muted);font-size:var(--t-sm);margin:0 0 8px}
+.bd-card table{font-size:var(--t-sm)}
+.bd-card th{background:none;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+.bd-card td{padding:8px}
+.bd-card td.num,.bd-card th.num{text-align:right}
+.bd-card tr.top td{background:var(--gold-soft)}
+.hole-grid{overflow-x:auto}
+.hole-grid table{min-width:560px}
+.hole-grid td.pt{text-align:center;padding:8px 4px}
+.hole-grid th.pt{text-align:center;padding:6px 4px}
+.demo-tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.tool{appearance:none;font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--navy-soft);background:var(--surface);color:var(--navy-soft);cursor:pointer}
+.tool:hover{background:var(--surface2)}
+.empty{color:var(--muted);font-size:var(--t-sm);padding:6px 0}

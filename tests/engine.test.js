@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const E = require("../js/live/engine.js");
+
+test("placement points split on ties (matches the real Sheet: Wicker 52.5, Brown 42.5)", () => {
+  // R2 places 3 and 3 tied for 3rd of 8 -> (30+25)/2 = 27.5 each
+  const r2 = E.placementPoints([1,2,3,3,5,6,7,8], [40,35,30,25,20,15,10,5]);
+  assert.equal(r2[2].points, 27.5); assert.equal(r2[3].points, 27.5); assert.equal(r2[2].place, 3);
+  // Wicker: F9 place 2 (10) + B9 place 1 (15) + R2 tied-3rd (27.5) = 52.5
+  assert.equal(10 + 15 + r2[2].points, 52.5);
+  // Brown: F9 place 2 (10) + B9 place 3 (5) + 27.5 = 42.5
+  assert.equal(10 + 5 + r2[3].points, 42.5);
+});
+
+test("three-way tie for first of four splits 15+10+5", () => {
+  const p = E.placementPoints([4,4,4,6], [15,10,5,3]);
+  assert.deepEqual(p.map(x => x.points), [10,10,10,3]);
+  assert.deepEqual(p.map(x => x.place), [1,1,1,4]);
+});
+
+test("strokes by stroke index, hardest first, second pass above 18", () => {
+  assert.equal(E.strokesOnHole(0, 1), 0);
+  assert.equal(E.strokesOnHole(9, 9), 1); assert.equal(E.strokesOnHole(9, 10), 0);
+  assert.equal(E.strokesOnHole(18, 18), 1);
+  assert.equal(E.strokesOnHole(20, 2), 2); assert.equal(E.strokesOnHole(20, 3), 1);
+  assert.equal(E.strokesOnHole(36, 18), 2);
+  assert.equal(E.strokesOnHole(-2, 18), -1); assert.equal(E.strokesOnHole(-2, 17), -1); assert.equal(E.strokesOnHole(-2, 16), 0);
+});
+
+test("four-ball: beat each of the other three = 1 point each; ties are 0", () => {
+  const holes = [{si:1,par:4}];
+  const golfers = [{name:"A",handicap:0},{name:"B",handicap:0},{name:"C",handicap:0},{name:"D",handicap:0}];
+  // A 3, B 4, C 4, D 5: A beats 3 (3 pts); B ties C (0) and beats D (1); C ties B (0) and beats D (1); D beats none
+  let r = E.fourBall(holes, golfers, {A:[3],B:[4],C:[4],D:[5]});
+  assert.deepEqual(r.perHole[0], [3,1,1,0]);
+  // everybody ties -> nobody scores
+  r = E.fourBall(holes, golfers, {A:[4],B:[4],C:[4],D:[4]});
+  assert.deepEqual(r.perHole[0], [0,0,0,0]);
+  // two tie for best: each beats the other two only
+  r = E.fourBall(holes, golfers, {A:[3],B:[3],C:[4],D:[5]});
+  assert.deepEqual(r.perHole[0], [2,2,1,0]);
+});
+
+test("four-ball uses net scores (handicap strokes by stroke index)", () => {
+  const holes = [{si:1,par:4},{si:18,par:4}];
+  const golfers = [{name:"A",handicap:0},{name:"B",handicap:1}];
+  // hole 1 (si 1): B gets a stroke -> B gross 5 = net 4 ties A's 4. hole 2 (si 18): no stroke for B.
+  const r = E.fourBall(holes, golfers, {A:[4,4],B:[5,4]});
+  assert.deepEqual(r.perHole, [[0,0],[0,0]]);
+  assert.deepEqual(r.net[1], [4,4]);
+});
+
+test("four-ball only counts a hole once all four have scored", () => {
+  const holes = [{si:1,par:4},{si:2,par:4}];
+  const g = [{name:"A",handicap:0},{name:"B",handicap:0}];
+  const r = E.fourBall(holes, g, {A:[3,3],B:[4,null]});
+  assert.equal(r.holesDone, 1); assert.deepEqual(r.totals, [1,0]);
+});
+
+test("scramble: team 3/4 stroke comes off the hardest hole of the nine", () => {
+  const holes = [{si:5},{si:1},{si:9}];
+  assert.deepEqual(E.scrambleTeam(holes, [4,4,4], false), {total:12, holesDone:3});
+  assert.deepEqual(E.scrambleTeam(holes, [4,4,4], true), {total:11, holesDone:3});
+  assert.deepEqual(E.scrambleTeam(holes, [4,null,4], false), {total:8, holesDone:2});
+});
+
+test("scramble teams pair best handicap with worst, 2nd with 2nd-worst", () => {
+  const g = [{name:"a",handicap:6},{name:"b",handicap:9},{name:"c",handicap:12},{name:"d",handicap:15},{name:"e",handicap:18},{name:"f",handicap:21},{name:"g",handicap:24},{name:"h",handicap:28}];
+  assert.deepEqual(E.makeScrambleTeams(g), [["a","h"],["b","g"],["c","f"],["d","e"]]);
+});

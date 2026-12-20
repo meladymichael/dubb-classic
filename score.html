@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live scoring · The DUBB Classic</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/seal.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Hanken+Grotesk:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/live.css">
+</head>
+<body class="live-body">
+<header class="hero hero-slim">
+  <div class="wrap">
+    <a class="back-site" href="./">← The DUBB Classic</a>
+    <h1>Live scoring</h1>
+    <p class="est" id="lvSub"></p>
+  </div>
+</header>
+<div class="demo-banner" role="note"><strong>Demo data.</strong> Fake handicaps and courses. Scores save only in this browser.</div>
+
+<main class="wrap lv">
+  <nav class="rounds" id="roundTabs" aria-label="Round"></nav>
+
+  <section class="entry" id="entry" aria-labelledby="entryTitle">
+    <div class="entry-top">
+      <h2 id="entryTitle">Enter scores</h2>
+      <label class="grp">Group
+        <select id="groupSel"><option value="A">Group A</option><option value="B">Group B</option></select>
+      </label>
+    </div>
+    <div class="hole-nav">
+      <button type="button" class="step big" id="prevHole" aria-label="Previous hole">‹</button>
+      <div class="hole-info" aria-live="polite"><div class="hole-num" id="holeNum">Hole 1</div><div class="hole-meta" id="holeMeta"></div></div>
+      <button type="button" class="step big" id="nextHole" aria-label="Next hole">›</button>
+    </div>
+    <div id="rows" class="rows"></div>
+    <button type="button" class="save" id="saveHole">Save hole</button>
+    <p class="saved-note" id="savedNote" role="status"></p>
+  </section>
+
+  <section class="boards" id="boards" aria-labelledby="boardTitle">
+    <div class="sec-head"><h2 id="boardTitle">Live board</h2><span class="sub" id="boardSub"></span></div>
+    <div id="boardBody"></div>
+  </section>
+
+  <section class="demo-tools" aria-label="Demo tools">
+    <button type="button" class="tool" id="simBtn">Simulate Friday</button>
+    <button type="button" class="tool" id="resetBtn">Clear demo scores</button>
+  </section>
+</main>
+<script src="data/live-demo.js"></script>
+<script src="js/live/engine.js"></script>
+<script src="js/live/store.js"></script>
+<script src="js/live/score-page.js"></script>
+</body>
+</html>
