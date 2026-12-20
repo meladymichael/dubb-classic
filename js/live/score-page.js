@@ -11,6 +11,17 @@
   const groups = {A: D.r1Groups.A.map(i => teams[i]), B: D.r1Groups.B.map(i => teams[i])};
   const groupPlayers = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
   const state = {group: "A", team: 0, hole: 0, draft: {}};
+  // Remember this phone's group, hole and untapped-save drafts, so switching apps (or a page reload) loses nothing.
+  const DEV_KEY = "dubb-live-device-v1";
+  try {
+    const mem = JSON.parse(localStorage.getItem(DEV_KEY)) || {};
+    if (mem.group === "A" || mem.group === "B") state.group = mem.group;
+    if (Number.isInteger(mem.hole) && mem.hole >= 0 && mem.hole < 18) state.hole = mem.hole;
+    if (mem.draft && typeof mem.draft === "object") state.draft = mem.draft;
+  } catch (e) {}
+  const urlGroup = new URLSearchParams(location.search).get("group");     // score.html?group=B
+  if (urlGroup && /^[ab]$/i.test(urlGroup)) { state.group = urlGroup.toUpperCase(); }
+  const rememberDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify({group: state.group, hole: state.hole, draft: state.draft})); } catch (e) {} };
 
   $("lvSub").textContent = `${ROUND.day} · ${ROUND.course}`;
   $("roundTabs").innerHTML = D.rounds.map((r, i) =>
@@ -69,6 +80,8 @@
     $("missingNote").hidden = bad.length === 0;
   }
   function renderEntry(){
+    rememberDevice();
+    $("groupSel").value = state.group;
     renderStrip();
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
