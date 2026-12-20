@@ -24,6 +24,7 @@ window.DUBB_DEMO = {
   r2Groups: {A:["Melady","Brown","Homza","Metzger"], B:["Ange","Wicker","Gurgee","Greg"]},
   // Sunday groups by Moving Day seed (Final pairings = seeds 1-4, Others = seeds 5-8). Change here if the draw works differently.
   r4GroupSeeds: {A:[1,2,3,4], B:[5,6,7,8]},   // A = Final pairings, B = Others
+  r4PlayoffHole: 17,   // tied for first after 18: replay this hole (0-based index, 17 = hole 18), net. Assumed; change if the playoff hole is different.
   placementTable: [15,10,5,3],
   placementTableR2: [40,35,30,25,20,15,10,5]
 };

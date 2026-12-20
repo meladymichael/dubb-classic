@@ -44,6 +44,7 @@
   // ---------- Moving Day match model ----------
   const nineOf = m => m <= 4 ? 0 : 9;                                   // first hole index of a match's nine
   const bounds = () => {
+    if(isR4() && state.group === "P"){ const po = playoff(); return [0, po ? po.k : 0]; }
     if(!isR3()) return [0, 17];
     const lo = nineOf(state.match);
     if(state.match <= 4){ const mt = matchupList()[state.match-1]; if(mt.sd) return [0, Math.min(17, mt.sd.decidedAt != null ? mt.sd.decidedAt : mt.sd.next)]; }
@@ -114,6 +115,25 @@
   const R4_NAME = {A:"Final pairings", B:"Others"};
   const r4Ready = () => !!r4Roster();
   const r4Players = g => { const r = r4Roster(); return r ? r[g] : []; };
+  // PLAYOFF: tied for first after 18 -> everyone tied replays one hole (net). Lowest net wins; still level, the level golfers go again.
+  // Scores live under "playoff:<name>", slot k = k-th playoff hole.
+  const poHole = () => holesOf("R4")[D.r4PlayoffHole];
+  function r4Leaders(){ const d = r4Data(); if(!d || !d.all.every(p => p.thru === 18)) return []; const l = d.all.filter(p => p.pos === 1); return l.length > 1 ? l : []; }
+  const poNet = (p, k) => { const v = S.get("R4", "playoff:"+p.name)[k]; return v == null ? null : v - E.strokesOnHole(p.handicap, poHole().si); };
+  function playoff(){
+    const lead = r4Leaders(); if(!lead.length) return null;
+    let surv = lead; const rounds = [];
+    for(let k = 0; k < 18; k++){
+      const nets = surv.map(p => poNet(p, k));
+      if(nets.some(n => n == null)) return {lead, rounds, k, survivors: surv, winner: null};
+      const low = Math.min(...nets), keep = surv.filter((p, i) => nets[i] === low);
+      rounds.push({k, players: surv, nets});
+      if(keep.length === 1) return {lead, rounds, k, survivors: surv, winner: keep[0]};
+      surv = keep;
+    }
+    return {lead, rounds, k: 17, survivors: surv, winner: null};
+  }
+  function survivorsAt(k){ const po = playoff(); if(!po) return []; let surv = po.lead; for(let j = 0; j < k; j++){ const nets = surv.map(p => poNet(p, j)); const low = Math.min(...nets); surv = surv.filter((p, i) => nets[i] === low); } return surv; }
   function r4Data(){
     const r = r4Roster(); if(!r) return null;
     const hs = holesOf("R4");
@@ -138,6 +158,11 @@
         const st = i === 0 ? (diff > 0 ? E.matchStrokesOnHole(diff, h.si) : 0) : (diff < 0 ? E.matchStrokesOnHole(-diff, h.si) : 0);
         return {team:i, kind:"player", key:"player:"+n, label:n, sub: st > 0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : "No stroke here", par:h.par, dots:st, strokes:st};
       });
+    }
+    if(isR4() && state.group === "P"){
+      const ph = poHole();
+      return survivorsAt(state.hole).map((p, i) => { const st = E.strokesOnHole(p.handicap, ph.si);
+        return {team:i, kind:"player", key:"playoff:"+p.name, label:p.name, sub: (st>0 ? "gets "+st+" stroke"+(st>1?"s":"")+" here" : st<0 ? "gives back a stroke" : "no stroke here"), par:ph.par, dots:st, strokes:st}; });
     }
     if(isR4()){
       return r4Players(state.group).map((g, gi) => {
@@ -175,6 +200,8 @@
       const net = rows.map((r, i) => gross[i] - r.strokes);
       return rows.map((r, i) => ({net: net[i], tag: net[i] < net[1-i] ? "win" : net[i] > net[1-i] ? "lose" : "halve"}));
     }
+    if(isR4() && state.group === "P"){ const net = rows.map((r, i) => gross[i] - r.strokes), low = Math.min(...net);
+      return rows.map((r, i) => ({net: net[i], tag: rows.length < 2 ? "run" : net[i] === low ? (net.filter(n => n === low).length > 1 ? "halve" : "win") : "lose", label: rows.length < 2 ? "" : undefined})); }
     const gl = groupPlayers(state.group);
     if(isR4()) return gl.map((g, i) => {
       const sc = S.get("R4", "player:"+g.name).slice(), v = realVal(rows[i]); if(v != null) sc[state.hole] = v;
@@ -195,6 +222,8 @@
       const miss = [mt.a, mt.b].filter(n => S.get("R3", "player:"+n)[i] == null);
       return {state: miss.length === 0 ? "done" : miss.length === 2 ? "empty" : "partial", missing: miss};
     }
+    if(isR4() && g === "P"){ const rs = survivorsAt(i), miss = rs.filter(p => S.get("R4", "playoff:"+p.name)[i] == null).map(p => p.name);
+      return {state: miss.length === 0 ? "done" : miss.length === rs.length ? "empty" : "partial", missing: miss}; }
     if(isR4()){ const miss = r4Players(g).filter(p => S.get("R4", "player:"+p.name)[i] == null).map(p => p.name), n = r4Players(g).length;
       return {state: miss.length === 0 ? "done" : miss.length === n ? "empty" : "partial", missing: miss}; }
     const keys = !isR2() && i < 9 ? groups[g].map(t => "team:"+t.name) : groupPlayers(g).map(p => "player:"+p.name);
@@ -224,18 +253,23 @@
     const wait = isR4() && !r4Ready();
     $("entry").hidden = wait; if(wait) return renderBoard();
     const ro = isR4() ? r4Roster() : null;
-    [...$("groupSel").options].forEach(o => { o.textContent = isR4() ? R4_NAME[o.value] : `Group ${o.value}`; });
+    const po = isR4() ? playoff() : null;
+    let popt = [...$("groupSel").options].find(o => o.value === "P");
+    if(po && !popt){ popt = new Option("Playoff hole", "P"); $("groupSel").add(popt); }
+    if(!po && popt){ popt.remove(); if(state.group === "P") state.group = "A"; }
+    [...$("groupSel").options].filter(o => o.value !== "P").forEach(o => { o.textContent = isR4() ? R4_NAME[o.value] : `Group ${o.value}`; });
+    if(!isR4() && state.group === "P") state.group = "A";
     $("groupSel").value = state.group;
     $("groupSel").closest("label").hidden = isR3();
     $("matchSel").hidden = !isR3(); $("matchStatus").hidden = !isR3();
     if(isR3()){ const [lo, hi] = bounds(); if(state.hole < lo || state.hole > hi) state.hole = lo; renderMatchBar(); }
     renderStrip();
-    const h = holes[state.hole];
-    $("holeNum").textContent = "Hole " + (state.hole+1);
-    $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR4() ? "Net stroke play" : isR3() ? "Match play, net" : isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
+    const isPO = isR4() && state.group === "P", h = isPO ? poHole() : holes[state.hole];
+    $("holeNum").textContent = isPO ? "Playoff hole " + (state.hole+1) : "Hole " + (state.hole+1);
+    if(isPO) $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · Net · replay hole ${D.r4PlayoffHole+1}`; else $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${isR4() ? "Net stroke play" : isR3() ? "Match play, net" : isR2() ? "Net points (each golfer)" : state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
     $("prevHole").disabled = state.hole === bounds()[0];
     $("nextHole").disabled = state.hole === bounds()[1];
-    const rows = currentRows(), live = (isR3() ? rows.length : (isR2() || state.hole >= 9)) ? liveHole() : null;
+    const rows = currentRows(), live = (isR3() ? rows.length : (isR2() || isR4() || state.hole >= 9)) ? liveHole() : null;
     $("rows").innerHTML = rows.map((r, i) => {
       const st = rowState(r), v = valueFor(r);
       return `
@@ -254,10 +288,11 @@
     const tn = isR2() || isR3() || isR4() ? touched.map(r => r.label) : [...new Set(touched.map(r => groups[state.group][r.team].name))];
     const btn = $("saveHole");
     btn.disabled = touched.length === 0;
-    btn.textContent = touched.length === 0 ? `Hole ${state.hole+1}: tap a score to enter it`
-      : isR3() ? `Save hole ${state.hole+1} for ${tn.join(" & ")}`
-      : (isR2() || isR4()) ? `Save hole ${state.hole+1} for ${tn.length === rows.length ? "all four" : tn.join(" & ")}`
-      : `Save hole ${state.hole+1} for ${tn.length === 2 ? "both teams" : tn[0]}`;
+    const hn = isPO ? "playoff hole " + (state.hole+1) : "hole " + (state.hole+1);
+    btn.textContent = touched.length === 0 ? `${hn[0].toUpperCase()+hn.slice(1)}: tap a score to enter it`
+      : isR3() ? `Save ${hn} for ${tn.join(" & ")}`
+      : (isR2() || isR4()) ? `Save ${hn} for ${tn.length === rows.length ? (rows.length === 4 ? "all four" : "everyone") : tn.join(" & ")}`
+      : `Save ${hn} for ${tn.length === 2 ? "both teams" : tn[0]}`;
     renderBoard();
   }
   function renderMatchBar(){
@@ -441,15 +476,13 @@
     $("boardSub").textContent = `${ROUND.day} · ${ROUND.course} · Net points`;
     $("boardBody").innerHTML = html;
   }
-  // Tied for first after 18 -> playoff hole. The scorer taps the golfer who wins it.
+  // Tied for first after 18 -> playoff hole, entered on the Playoff hole entry screen.
   function playoffNote(d, done){
-    const lead = d.all.filter(p => p.pos === 1);
-    if(!done || lead.length < 2) return "";
-    const w = S.meta("r4playoff"), win = lead.find(p => p.name === w);
-    if(win) return `<p class="match-status"><strong>${esc(win.name)} wins the playoff hole</strong> <button type="button" class="tool" data-po="">Undo</button></p>`;
-    return `<p class="match-status"><strong>Tied for first · playoff hole.</strong> Who won it? ` + lead.map(p => `<button type="button" class="tool" data-po="${esc(p.name)}">${esc(p.name)}</button>`).join(" ") + `</p>`;
+    const po = playoff(); if(!po) return "";
+    if(po.winner){ const last = po.rounds[po.rounds.length-1], i = last.players.indexOf(po.winner), low = last.nets[i];
+      return `<p class="match-status"><strong>${esc(po.winner.name)} wins the playoff${po.rounds.length > 1 ? " on hole " + po.rounds.length : " hole"}</strong> with a net ${low}: ` + last.players.map((p, j) => `${esc(p.name)} ${last.nets[j]}`).join(", ") + `.</p>`; }
+    return `<p class="match-status"><strong>Tied for first · playoff hole ${po.k + 1}.</strong> ${po.survivors.map(p => esc(p.name)).join(", ")} play ${D.r4PlayoffHole+1} again (net). Enter it under "Playoff hole" in the dropdown.</p>`;
   }
-  $("boardBody").addEventListener("click", e => { const b = e.target.closest("button[data-po]"); if(b) S.setMeta("r4playoff", b.dataset.po); });
   function renderBoardR4(){
     const d = r4Data();
     $("boardTitle").textContent = "Championship round";
@@ -458,7 +491,7 @@
     const done = d.all.every(p => p.thru === 18);
     $("boardBody").innerHTML = `<div class="bd-card"><h3>${done ? "Final" : "Leaderboard"}</h3><p class="fig-sub">Total = net strokes to par on the holes played, plus the starting strokes from Moving Day seeding. ${done ? "" : "Provisional until everyone has finished."}</p>
       <div class="tbl-scroll"><table><thead><tr><th class="num">Pos</th><th>Golfer</th><th class="num">Seed</th><th class="num">Start</th><th class="num">Thru</th><th class="num">Net</th><th class="num">Total</th></tr></thead><tbody>` +
-      d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)} <span class="seedtag">${R4_NAME[p.grp]}</span></td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
+      d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)}</td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
       `</tbody></table></div>${playoffNote(d, done)}</div>`;
   }
   function renderBoard(){

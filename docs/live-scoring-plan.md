@@ -52,3 +52,4 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - OPEN (assumed): Sunday groups are seeds 1-4 (Group B, last out) and seeds 5-8 (Group A) - `r4GroupSeeds` in data/live-demo.js. OPEN: tiebreaker for a tie at the top on Sunday.
 - R4 naming (owner): Sunday groups are called Final pairings (seeds 1-4) and Others (seeds 5-8).
 - R4 tiebreak (owner): tied for first after 18 = playoff hole. Scorer taps who won it. Sunday dropdown shows just 'Final pairings' / 'Others'.
+- R4 playoff (owner): enter a score. Built as a 'Playoff hole' choice in the Sunday dropdown (shows only when tied for first after 18). Assumed: replay hole 18, net, lowest net wins, still level = go again with the level golfers (`r4PlayoffHole` in data/live-demo.js).
