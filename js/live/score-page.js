@@ -53,11 +53,14 @@
     const live = state.hole >= 9 ? liveHole() : null;
     $("rows").innerHTML = currentRows().map((r, i) => `
       <div class="srow" data-i="${i}">
-        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span>${live?`<span class="netline">Net <strong>${live[i].net}</strong> · <span class="pts p${live[i].pts}">${live[i].pts} pt${live[i].pts===1?"":"s"} this hole</span></span>`:""}</div>
-        <div class="counter">
-          <button type="button" class="step" data-d="-1" aria-label="One fewer stroke for ${esc(r.label)}">−</button>
-          <div class="val" aria-live="polite">${valueFor(r)}</div>
-          <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
+        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span></div>
+        <div class="entry-right">
+          <div class="counter">
+            <button type="button" class="step" data-d="-1" aria-label="One fewer stroke for ${esc(r.label)}">−</button>
+            <div class="val">${valueFor(r)}</div>
+            <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
+          </div>
+          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts}">${live[i].pts} pt${live[i].pts===1?"":"s"}</span></div>`:""}
         </div>
       </div>`).join("");
     const done = currentRows().every(r => S.get(ROUND.id, r.key)[state.hole] != null);
