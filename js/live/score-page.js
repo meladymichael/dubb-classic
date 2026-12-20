@@ -44,17 +44,6 @@
     const fb = E.fourBall([h], gl, scores);
     return gl.map((g, i) => ({gross: gross[i], net: fb.net[i][0], pts: fb.perHole[0][i]}));
   }
-  function runningTotals(){ // saved holes 10..(this hole-1) plus the hole on screen
-    const gl = groupPlayers(state.group), upto = state.hole;
-    const hs = holes.slice(9, upto + 1);
-    const cur = rows => rows;
-    const scores = Object.fromEntries(gl.map((g, i) => {
-      const saved = S.get(ROUND.id, "player:"+g.name).slice(9, upto);
-      const row = currentRows()[i];
-      return [g.name, saved.concat([valueFor(row)])];
-    }));
-    return {gl, fb: E.fourBall(hs, gl, scores)};
-  }
   function renderEntry(){
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
@@ -71,13 +60,6 @@
           <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
         </div>
       </div>`).join("");
-    if(state.hole >= 9){
-      const {gl, fb} = runningTotals();
-      $("liveLook").hidden = false;
-      $("liveLook").innerHTML = `<h3>Group ${state.group} four-ball so far <span>thru hole ${state.hole+1}</span></h3>` +
-        gl.map((g, i) => ({n:g.name, t:fb.totals[i]})).sort((a,b)=>b.t-a.t).map(x => `<div class="ll-row"><span>${esc(x.n)}</span><strong>${x.t}</strong></div>`).join("") +
-        `<p>Points are shown as you tap and become final when you save.</p>`;
-    } else { $("liveLook").hidden = true; }
     const done = currentRows().every(r => S.get(ROUND.id, r.key)[state.hole] != null);
     $("saveHole").textContent = done ? `Update hole ${state.hole+1}` : `Save hole ${state.hole+1}`;
   }
