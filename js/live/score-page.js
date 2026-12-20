@@ -193,7 +193,8 @@
   }
   function renderMatchBar(){
     const list = matchupList();
-    $("matchSel").innerHTML = list.map(m => `<button type="button" class="mbtn${m.no===state.match?" on":""}" data-m="${m.no}" ${m.tbd?"disabled":""} aria-pressed="${m.no===state.match}"><strong>Match ${m.no}</strong><span>${m.tbd ? "waiting on front 9" : esc(m.a)+" v "+esc(m.b)}</span></button>`).join("");
+    $("matchSel").innerHTML = `<label class="grp">Match<select id="matchPick" aria-label="Match you are scoring">` + list.map(m =>
+      `<option value="${m.no}" ${m.no===state.match?"selected":""} ${m.tbd?"disabled":""}>Match ${m.no} · ${m.tbd ? "waiting on the front 9" : esc(m.a)+" v "+esc(m.b)}</option>`).join("") + `</select></label>`;
     const mt = list[state.match-1], live = liveMatch(mt);
     let txt = matchLine(live);
     $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>` + (live.halved ? ` <span class="mw">Pick the winner (playoff or chip-off): <button type="button" class="tool" data-mw="${live.no}" data-w="${esc(live.a)}">${esc(live.a)}</button> <button type="button" class="tool" data-mw="${live.no}" data-w="${esc(live.b)}">${esc(live.b)}</button></span>` : "");
@@ -208,7 +209,7 @@
     if(m.halved){ const pick = S.meta("mw:"+mt.no); if(pick === mt.a || pick === mt.b) winner = pick; }
     return {...m, no: mt.no, a: mt.a, b: mt.b, winner, lo};
   }
-  $("matchSel").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if(!b || b.disabled) return; state.match = +b.dataset.m; state.hole = nineOf(state.match); $("savedNote").textContent = ""; renderEntry(); });
+  $("matchSel").addEventListener("change", e => { if(e.target.id !== "matchPick") return; state.match = +e.target.value; state.hole = nineOf(state.match); $("savedNote").textContent = ""; renderEntry(); });
   $("matchStatus").addEventListener("click", e => { const b = e.target.closest("button[data-mw]"); if(b) S.setMeta("mw:"+b.dataset.mw, b.dataset.w); });
   $("rows").addEventListener("click", e => {
     const b = e.target.closest("button[data-d]"); if(!b) return;
