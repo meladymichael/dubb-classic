@@ -21,12 +21,12 @@
   function currentRows(){
     const h = holes[state.hole];
     if(state.hole < 9){
-      return groups[state.group].map((t, ti) => ({mine: ti === state.team, kind:"team", key:"team:"+t.name, label:t.name, sub:(teams.indexOf(t) >= 2 && isHardest(state.hole)) ? "Team gets a stroke on this hole" : "", par:h.par}));
+      return groups[state.group].map((t, ti) => ({team: ti, mine: ti === state.team, kind:"team", key:"team:"+t.name, label:t.name, sub:(teams.indexOf(t) >= 2 && isHardest(state.hole)) ? "Team gets a stroke on this hole" : "", par:h.par}));
     }
     const myMembers = groups[state.group][state.team].members;
     return groupPlayers(state.group).map(g => {
       const st = E.strokesOnHole(g.handicap, h.si);
-      return {mine: myMembers.includes(g.name), kind:"player", key:"player:"+g.name, label:g.name, sub: st>0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : (st<0 ? "Gives back a stroke" : "No stroke here"), par:h.par, dots:st};
+      return {team: groups[state.group].findIndex(t => t.members.includes(g.name)), mine: myMembers.includes(g.name), kind:"player", key:"player:"+g.name, label:g.name, sub: st>0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : (st<0 ? "Gives back a stroke" : "No stroke here"), par:h.par, dots:st};
     });
   }
   function isHardest(i){ return holes[i].si === Math.min(...holes.slice(0,9).map(x => x.si)); }
@@ -55,10 +55,9 @@
     $("nextHole").disabled = state.hole === 17;
     const live = state.hole >= 9 ? liveHole() : null;
     const myTeam = groups[state.group][state.team];
-    $("teamSel").innerHTML = groups[state.group].map((t, ti) => `<button type="button" role="radio" aria-checked="${ti===state.team}" data-t="${ti}">${esc(t.name)}</button>`).join("");
     $("rows").innerHTML = currentRows().map((r, i) => !r.mine ? `
-      <div class="srow theirs" data-i="${i}">
-        <div class="who">${esc(r.label)}<span class="sub">${esc(r.sub)}</span></div>
+      <div class="srow theirs" data-i="${i}" data-team="${r.team}" role="button" tabindex="0" aria-label="Score for ${esc(groups[state.group][r.team].name)} instead">
+        <div class="who">${esc(r.label)}<span class="sub">${esc(r.sub)}</span><span class="tap-hint">Tap to score ${esc(groups[state.group][r.team].name)}</span></div>
         <div class="entry-right">
           <div class="val-ro">${valueFor(r) == null ? "–" : valueFor(r)}</div>
           ${live ? (live[i].net != null && valueFor(r) != null ? `<div class="result"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts == null ? 0 : live[i].pts}">${live[i].pts == null ? "wait" : live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span></div>` : `<div class="result"><span>waiting on their scorer</span></div>`) : ""}
@@ -94,7 +93,9 @@
   });
   $("prevHole").addEventListener("click", () => { state.hole = Math.max(0, state.hole-1); $("savedNote").textContent=""; renderEntry(); });
   $("nextHole").addEventListener("click", () => { state.hole = Math.min(17, state.hole+1); $("savedNote").textContent=""; renderEntry(); });
-  $("teamSel").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if(!b) return; state.team = +b.dataset.t; $("savedNote").textContent=""; renderEntry(); });
+  const pickTeam = e => { const r = e.target.closest(".srow.theirs"); if(!r) return; state.team = +r.dataset.team; $("savedNote").textContent=""; renderEntry(); };
+  $("rows").addEventListener("click", pickTeam);
+  $("rows").addEventListener("keydown", e => { if((e.key==="Enter"||e.key===" ") && e.target.matches(".srow.theirs")){ e.preventDefault(); pickTeam(e); } });
   $("groupSel").addEventListener("change", e => { state.group = e.target.value; state.team = 0; $("savedNote").textContent=""; renderEntry(); });
 
   // ---------- board ----------

@@ -77,3 +77,8 @@
 .seg button[aria-checked="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .srow.theirs{background:var(--surface2);border-style:dashed}
 .val-ro{font-family:var(--f-display);font-size:var(--t-2xl);font-weight:800;color:var(--ink2)}
+
+.srow.theirs{cursor:pointer;transition:background-color .15s var(--ease-out),border-color .15s var(--ease-out)}
+.srow.theirs:hover{background:var(--line);border-color:var(--navy-soft)}
+.srow.theirs:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tap-hint{display:block;font-size:var(--t-xs);font-weight:700;color:var(--green)}
