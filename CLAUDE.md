@@ -31,3 +31,6 @@ All design work in this folder must use these skills. Do not hand-roll design de
 - Local dev: `python3 -m http.server 5173` (see `.claude/launch.json`)
 - Build: `sh build.sh` copies the shipping files to `dist/` (what Netlify publishes)
 - Netlify site: `dubb-classic` (https://dubb-classic.netlify.app). Redeploy: `netlify deploy --prod --build --site 6516ac5d-6a5c-444f-881b-7a5b0fd58db8` (Node is at `~/.local/node/bin`, not on PATH)
+
+## Live scoring
+- Plan and decisions live in `docs/live-scoring-plan.md`. 18Birdies has no public data access; scores come from our own entry page (Option 1). 18Birdies stays the official record.

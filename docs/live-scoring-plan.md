@@ -1,0 +1,33 @@
+# Live scoring plan (Option 1: our own score-entry page)
+
+18Birdies has no public API, embed or browser leaderboard (checked Dec 2026), and its leaderboard share links are app-only deep links. So scores reach the dashboard through our own entry page.
+
+## Decisions (from the owner)
+- Sunday (R4) is **net**.
+- **Two groups of four**, 8 golfers.
+- **18Birdies stays the official record**; our page is the live display. Scorers enter in both. 18Birdies wins disagreements.
+- Build in **tournament order** (R1 first).
+
+## How data flows
+phone entry page -> small Google Apps Script web app (PIN required) -> new tabs in the DUBB Classic Google Sheet -> dashboard reads the Sheet (same gviz method as today) and does all the maths in the browser.
+
+Sheet tabs to add (all prefixed LIVE_): `LIVE_Setup` (rounds, groups, teams, courses), `LIVE_Holes` (par and stroke index per hole per course), `LIVE_Players` (course handicap per golfer per round), `LIVE_Scores` (append-only log: time, round, group, hole, golfer or team, strokes; latest entry for a hole wins, so corrections are just re-entering).
+
+## Rules the engine must implement (from the Tournament Guide tab)
+- **Placement points** break ties by splitting the points (verified: reproduces the Sheet's 52.5 / 42.5).
+- **R1 front 9:** two-man scramble, 4 teams, placement points 15/10/5/3; teams 3 and 4 get a stroke on the hardest hole.
+- **R1 back 9:** four-ball inside each group of four; every hole won (lowest net) earns a point; rank 1-4 inside the group, 15/10/5/3.
+- **R2:** net points (bogey 1, par 2, birdie 3, eagle 5, hole-in-one 10), random groups, placement points 40/35/30/25/20/15/10/5 across all 8.
+- **R3:** match play, tiers 1-4 and 5-8 by standings; front-9 matches by seed, back-9 matches from front results, halved holes don't carry, then reseed 1-8.
+- **R4:** net stroke play + starting strokes by seed (-6/-4/-4/-3/-2/-2/-1/E); ties: chip-off then playoff.
+
+## Build order
+1. Sheet layout, Apps Script endpoint, PIN, score-entry page (phone-first, big tap targets, works with bad signal by queueing).
+2. R1: scramble, then four-ball. Live team and group boards.
+3. R2: net points and standings; feeds R3 seeding.
+4. R3: hole-winner taps, "2 UP thru 6" status, bracket.
+5. R4: running net total with starting strokes, thru N holes.
+6. Full dry run with fake data and a real practice round before the event.
+
+## Needs from the owner
+Next tournament date; course names; par and stroke index per hole for each course; each golfer's course handicap per round; how scramble teams and R1 groups are decided; who scores each group.
