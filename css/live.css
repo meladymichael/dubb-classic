@@ -99,3 +99,5 @@
 .hs.cur{outline:3px solid var(--navy);outline-offset:1px}
 .missing-note{margin:10px 0 0;padding:8px 12px;border-radius:var(--r);background:var(--gold-soft);font-size:var(--t-sm)}
 .miss-link{appearance:none;font:inherit;font-weight:800;background:none;border:0;border-bottom:2px solid var(--gold-ink);color:var(--gold-ink);cursor:pointer;padding:6px 2px;min-height:32px}
+
+.hole-strip{margin-top:6px}
