@@ -91,3 +91,6 @@ Courses (city, state), Course Tees (tee, rating, slope, yards; par kept) for 11 
 
 ## Fix: real course cities (web search, owner: "the courses cities seem off")
 Courses.City/State replaced with each course's own town: Eagle Trace Coral Springs FL; Heritage Isles Tampa FL; Hideaway Hills Kresgeville PA; Jacaranda Plantation FL; Lake Jovita Dade City FL; McCabe Nashville TN; Pembroke Lakes Pembroke Pines FL; Plantation Reserve Plantation FL (listed as "Plantation Preserve" online); Saddlebrook National Wesley Chapel FL; Seven Springs New Port Richey FL (some listings say Trinity); Southmoore Bath PA; Ted Rhodes Nashville TN; Whitetail Bath PA. Tournaments.Location still holds the trip's host area.
+
+## Done: tournament and round dates (from the owner's 18Birdies rounds)
+Tournaments.Start/End date and Rounds.Day/Date written from My Golf/Data and Analysis/18Birdies/18Birdies Rounds (Official).xlsx. 2022 Apr 1-2 (2 rounds); 2023 Mar 30-Apr 1 (Thu-Sat); 2024 May 10-12 (the Mar 28-30 Poconos rounds were a separate earlier trip); 2025 Mar 14-16 (R2 Lake Jovita on Friday, owner confirmed); 2026 Apr 24-26. Dates are the owner's own round dates, so they're accurate for him only if the group played the same day.
