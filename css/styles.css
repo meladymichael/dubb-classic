@@ -427,3 +427,10 @@ footer .foot-seal{height:36px;width:auto}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 @media (max-width:400px){.panel{padding:14px 12px}.wrap{padding:0 14px}.standings td,.standings th{padding-left:8px;padding-right:8px}}
+
+/* Live Leaderboard: link out to the scoring page */
+.sec-head .enter-scores{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--navy);color:#fff;font-weight:700;font-size:var(--t-sm);text-decoration:none;transition:transform .15s ease-out,background-color .15s ease-out}
+.sec-head .enter-scores:hover{background:#14503a}
+.sec-head .enter-scores:active{transform:scale(.97)}
+.sec-head .enter-scores:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sec-head .enter-scores{transition:none}}
