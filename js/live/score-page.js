@@ -624,7 +624,7 @@
   const X = window.DubbExport;
   const FIN_URL = "dubb-finish-url", FIN_KEY = "dubb-finish-key";
   function buildSnapshot(){
-    const year = new Date().getFullYear(), tid = ($("finishTid") && $("finishTid").value.trim()) || localStorage.getItem("dubb-finish-tid") || "TEST-" + year;
+    const year = new Date().getFullYear(), tid = String(year);
     const scores = {}; D.rounds.forEach(r => { scores[r.id] = S.all(r.id); });
     const courses = {}; D.rounds.forEach(r => { const c = D.courses[r.course]; courses[r.course] = {holes: c.par.map((p, i) => ({par: p, si: c.si[i]}))}; });
     const bd = boardData(), front = R1HOLES.slice(0, 9);
@@ -652,27 +652,30 @@
       teamResults, matches, roundPoints, final};
   }
   const finMsg = (t, bad) => { const m = $("finishMsg"); m.textContent = t; m.style.color = bad ? "#B3261E" : ""; };
+  const PIN_HASH = "0985b889a1fe4f4e1fb925061ac6fb2247f10875f5fcbe63eec2ab55ed68970e";
+  const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const sheetUrl = () => (window.DUBB_SHEET_URL || $("finishUrl").value || "").trim();
   function finShow(){
-    $("finishTid").value = localStorage.getItem("dubb-finish-tid") || "TEST-" + new Date().getFullYear();
-    $("finishUrl").value = localStorage.getItem(FIN_URL) || ""; $("finishKey").value = localStorage.getItem(FIN_KEY) || "";
-    const T = X.buildTables(buildSnapshot());
-    $("finishSummary").textContent = `Ready to send ${T["Scores"].length} hole scores, ${T["Round Results"].length} round results, ${T["Matches"].length} matches and ${T["Final Results"].length} final results for "${buildSnapshot().tournament}". Sending again replaces this tournament's rows, so a fixed score can be re-sent.`;
-    finMsg(""); $("finishPanel").hidden = false; $("finishPanel").scrollIntoView({block: "nearest"});
+    $("finishUrlRow").hidden = !!window.DUBB_SHEET_URL; $("finishUrl").value = localStorage.getItem(FIN_URL) || "";
+    const snap = buildSnapshot(), T = X.buildTables(snap);
+    $("finishSummary").textContent = `Ready to send ${T["Scores"].length} hole scores, ${T["Round Results"].length} round results, ${T["Matches"].length} matches and ${T["Final Results"].length} final results for ${snap.tournament}. Sending again replaces this year's rows, so a fixed score can be re-sent.`;
+    $("finishPin").value = ""; finMsg(""); $("finishPanel").hidden = false; $("finishPanel").scrollIntoView({block: "nearest"});
   }
-  async function finPost(payload){
-    const url = $("finishUrl").value.trim(), key = $("finishKey").value;
-    if(!/^https:\/\/script\.google\.com\//.test(url)) throw new Error("Paste the Web app URL from Apps Script (starts with https://script.google.com/).");
-    if(!key) throw new Error("Enter the key.");
-    localStorage.setItem(FIN_URL, url); localStorage.setItem(FIN_KEY, key); localStorage.setItem("dubb-finish-tid", $("finishTid").value.trim());
-    const res = await fetch(url, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({key, ...payload})});
-    const j = await res.json(); if(!j.ok) throw new Error(j.error || "The Sheet said no."); return j;
+  async function finSend(){
+    const pin = $("finishPin").value.trim();
+    if(await sha(pin) !== PIN_HASH) throw new Error("Wrong PIN.");
+    const url = sheetUrl();
+    if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) throw new Error("The Sheet address must start with https://script.google.com/ and end in /exec.");
+    const snap = buildSnapshot(), tables = X.buildTables(snap);
+    let res; try { res = await fetch(url, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({key: pin, action: "finish", tournament: snap.tournament, headers: X.HEADERS, tables})}); }
+    catch(e){ throw new Error("Could not reach the Sheet. In Apps Script, Deploy > Manage deployments: 'Who has access' must be Anyone, and the address must end in /exec. Then try again."); }
+    const j = await res.json(); if(!j.ok) throw new Error(j.error || "The Sheet said no.");
+    localStorage.setItem(FIN_URL, url);      // remember the address only once it has worked
+    return j;
   }
   $("finishBtn").addEventListener("click", finShow);
   $("finishClose").addEventListener("click", () => { $("finishPanel").hidden = true; });
-  $("finishTest").addEventListener("click", async () => { try { finMsg("Testing..."); const j = await finPost({action: "ping"}); finMsg("Connected to: " + j.sheet); } catch(e){ finMsg(e.message, true); } });
-  $("finishSend").addEventListener("click", async () => { try {
-    const snap = buildSnapshot(), tables = X.buildTables(snap); finMsg("Sending...");
-    const j = await finPost({action: "finish", tournament: snap.tournament, headers: X.HEADERS, tables});
+  $("finishSend").addEventListener("click", async () => { try { finMsg("Sending..."); const j = await finSend();
     finMsg("Sent to " + j.sheet + ": " + Object.entries(j.written).map(([k, v]) => v + " " + k).join(", ")); } catch(e){ finMsg(e.message, true); } });
   $("finishDownload").addEventListener("click", () => { const snap = buildSnapshot(), blob = new Blob([JSON.stringify({tournament: snap.tournament, headers: X.HEADERS, tables: X.buildTables(snap)}, null, 1)], {type: "application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "dubb-" + snap.tournament + ".json"; a.click(); finMsg("Downloaded a copy."); });

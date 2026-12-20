@@ -6,8 +6,8 @@
  * (rows where column A = the tournament) and adds the new ones. It never touches other years or tabs it was not sent.
  * Tabs it is allowed to write are listed in ALLOWED below; anything else in a request is ignored.
  *
- * Security: it only accepts a request that carries the secret key you set (Project Settings > Script properties > DUBB_KEY).
- * The key is NOT in the website's code: you type it into the scoring page once, on your own phone.
+ * Security: it only accepts a request that carries the PIN stored in Script properties as DUBB_KEY (set it to 1997).
+ * It locks for an hour after 5 wrong PINs. It is a stop for accidents, not bank-grade security; the 18Birdies card stays the official record.
  */
 var ALLOWED = ["Tournaments","Entries","Courses","Holes","Rounds","Groups","Teams","Scores","Hole Results","Round Results","Team Results","Matches","Round Points","Final Results"];
 var BY_TOURNAMENT = ["Tournaments","Entries","Rounds","Groups","Teams","Scores","Hole Results","Round Results","Team Results","Matches","Round Points","Final Results"];
@@ -17,10 +17,18 @@ function doPost(e) {
   try {
     var body = JSON.parse(e.postData.contents);
     var key = PropertiesService.getScriptProperties().getProperty("DUBB_KEY");
-    if (!key || body.key !== key) return out({ ok: false, error: "Wrong or missing key" });
+    var cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
+    if (fails >= 5) return out({ ok: false, error: "Too many wrong PINs. Try again in an hour." });
+    if (!key || body.key !== key) { cache.put("fails", String(fails + 1), 3600); return out({ ok: false, error: "Wrong PIN" }); }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (body.action === "ping") return out({ ok: true, sheet: ss.getName() });
     if (body.action !== "finish" || !body.tournament || !body.tables) return out({ ok: false, error: "Bad request" });
+    // never overwrite imported history: refuse a year that already has imported Round Results
+    var rrSheet = ss.getSheetByName("Round Results");
+    if (rrSheet && rrSheet.getLastRow() > 1) {
+      var rrv = rrSheet.getRange(2, 1, rrSheet.getLastRow() - 1, 16).getValues();
+      for (var q = 0; q < rrv.length; q++) if (String(rrv[q][0]) === String(body.tournament) && rrv[q][15] === "imported") return out({ ok: false, error: "That year is imported history and is protected." });
+    }
     var lock = LockService.getScriptLock(); lock.waitLock(30000);
     var written = {};
     Object.keys(body.tables).forEach(function (name) {
