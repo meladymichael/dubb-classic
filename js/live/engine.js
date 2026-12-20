@@ -167,5 +167,16 @@
     return { winner: null, decidedAt: null, next: holes18.length - 1, res };
   }
 
-  return { suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  // BACK-9 match level after nine (no extra hole): lower total NET over the nine wins; still level, the higher seed going into the day
+  // (smaller seed number) wins. Net uses the same match strokes as the match itself.
+  function backNineTiebreak(holes, a, b, sa, sb, seedA, seedB, strokeFn) {
+    strokeFn = strokeFn || matchStrokesOnHole;
+    const diff = a.handicap - b.handicap;
+    let na = 0, nb = 0;
+    holes.forEach((h, i) => { na += sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0); nb += sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0); });
+    if (na !== nb) return { winner: na < nb ? "A" : "B", by: "net", netA: na, netB: nb };
+    return { winner: seedA < seedB ? "A" : "B", by: "seed", netA: na, netB: nb };
+  }
+
+  return { backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });

@@ -160,3 +160,14 @@ test("sudden death: a front-9 match level after nine goes to hole 10, then 11; f
   const win = E.suddenDeath(H, a, b, row(4,4,4,4,4,4,4,4,4,4,5), row(4,4,4,4,4,4,4,4,4,4,4));
   assert.equal(win.winner, "B"); assert.equal(win.decidedAt, 10);
 });
+
+test("back 9 level after nine: lower total net wins, then the higher seed", () => {
+  const H = [11,9,15,3,1,17,5,13,7].map(si => ({par:4, si}));
+  const a = {name:"A", handicap:0}, b = {name:"B", handicap:0};
+  const sa = [4,4,4,4,4,4,4,4,4], sbHigher = [5,3,4,4,4,4,4,4,4], sbEqual = [5,3,4,4,4,4,4,4,4].map((v,i)=> i===0?4:i===1?4:v); // sbEqual totals 36 = sa
+  let t = E.backNineTiebreak(H, a, b, [3,4,4,4,4,4,4,4,4], [4,3,4,4,4,4,4,4,5], 5, 2);
+  assert.equal(t.by, "net"); assert.equal(t.netA, 35); assert.equal(t.netB, 36); assert.equal(t.winner, "A");   // lower net wins even though B is the higher seed
+  t = E.backNineTiebreak(H, a, b, sa, sa, 5, 2);
+  assert.equal(t.by, "seed"); assert.equal(t.winner, "B");                                                       // level on net: seed 2 beats seed 5
+  t = E.backNineTiebreak(H, a, b, sa, sa, 1, 8); assert.equal(t.winner, "A");
+});

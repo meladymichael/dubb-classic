@@ -50,27 +50,32 @@
   };
   const r3Scores = (name, lo) => S.get("R3", "player:"+name).slice(lo, lo + 9);
   // getScores(name, ri) -> 18 gross scores (saved, plus any unsaved tap when called from the live status)
-  function evalMatch(no, a, b, getScores){
+  const seedMap = () => Object.fromEntries(seedingData().ranked.map(r => [r.name, r.seed]));
+  function evalMatch(no, a, b, getScores, seedOf){
     const lo = nineOf(no), H = holesOf("R3"), sa = getScores(a, 0), sb = getScores(b, 1);
     const m = E.matchPlay(H.slice(lo, lo + 9), {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, sa.slice(lo, lo + 9), sb.slice(lo, lo + 9));
-    let winner = m.winner === "A" ? a : m.winner === "B" ? b : null, sd = null;
+    let winner = m.winner === "A" ? a : m.winner === "B" ? b : null, sd = null, tb = null;
     if(m.halved){
       if(no <= 4){   // front 9: next hole decides, and those scores also count in the back-9 matches
         sd = E.suddenDeath(H, {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, sa, sb);
         winner = sd.winner === "A" ? a : sd.winner === "B" ? b : null;
-      } else { const pick = S.meta("mw:"+no); if(pick === a || pick === b) winner = pick; }   // back 9: no extra hole, pick by hand
+      } else if(m.thru === 9){   // back 9: no extra hole. Lower net over the nine wins; still level, the higher seed going into the day
+        seedOf = seedOf || seedMap();
+        tb = E.backNineTiebreak(H.slice(lo, lo + 9), {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, sa.slice(lo, lo + 9), sb.slice(lo, lo + 9), seedOf[a], seedOf[b]);
+        winner = tb.winner === "A" ? a : b; tb = {...tb, seedA: seedOf[a], seedB: seedOf[b]};
+      }
     }
-    return {...m, no, a, b, winner, loser: winner ? (winner === a ? b : a) : null, lo, sd};
+    return {...m, no, a, b, winner, loser: winner ? (winner === a ? b : a) : null, lo, sd, tb};
   }
   const savedScores = n => S.get("R3", "player:"+n);
-  const playMatch = (no, a, b) => evalMatch(no, a, b, n => savedScores(n));
+  const playMatch = (no, a, b, seedOf) => evalMatch(no, a, b, n => savedScores(n), seedOf);
 
   function matchupList(){
-    const {ranked} = seedingData(), nm = n => ranked[n-1].name, list = [];
-    [[1,2],[3,4],[5,6],[7,8]].forEach(([x, y], i) => list.push({...playMatch(i+1, nm(x), nm(y)), seeds:[x, y]}));
+    const {ranked} = seedingData(), nm = n => ranked[n-1].name, list = [], seedOf = Object.fromEntries(ranked.map(r => [r.name, r.seed]));
+    [[1,2],[3,4],[5,6],[7,8]].forEach(([x, y], i) => list.push({...playMatch(i+1, nm(x), nm(y), seedOf), seeds:[x, y]}));
     const W = i => list[i].winner, L = i => list[i].loser;
     [[W(0), W(1)], [L(0), W(2)], [L(1), W(3)], [L(2), L(3)]].forEach(([a, b], k) => {
-      list.push(a && b ? {...playMatch(5+k, a, b), seeds:null} : {no:5+k, a:null, b:null, tbd:true, lo:9});
+      list.push(a && b ? {...playMatch(5+k, a, b, seedOf), seeds:[seedOf[a], seedOf[b]]} : {no:5+k, a:null, b:null, tbd:true, lo:9});
     });
     return list;
   }
@@ -86,8 +91,9 @@
       if(m.sd.winner) return `${m.winner} wins on hole ${m.sd.decidedAt + 1}`;
       return `All square after 9 · sudden death, play hole ${m.sd.next + 1}`;
     }
+    if(m.tb) return m.tb.by === "net" ? `Level after 9 · ${m.winner} wins on lower back 9 net (${m.winner === m.a ? m.tb.netA : m.tb.netB} v ${m.winner === m.a ? m.tb.netB : m.tb.netA})`
+      : `Level after 9 and on net (${m.tb.netA}) · ${m.winner} wins as the higher seed (#${m.winner === m.a ? m.tb.seedA : m.tb.seedB})`;
     if(m.winner && (m.closed || m.finished)) return `${m.winner} wins ${m.margin || "on a tiebreak"}`;
-    if(m.halved) return "Halved after 9 · needs a winner";
     if(m.up === 0) return `All square thru ${m.thru}`;
     return `${m.up > 0 ? m.a : m.b} ${Math.abs(m.up)} up thru ${m.thru}`;
   }
@@ -215,16 +221,16 @@
       `<option value="${m.no}" ${m.no===state.match?"selected":""} ${m.tbd?"disabled":""}>Match ${m.no} · ${m.tbd ? "waiting on the front 9" : esc(m.a)+" v "+esc(m.b)}</option>`).join("") + `</select></label>`;
     const mt = list[state.match-1], live = liveMatch(mt);
     let txt = matchLine(live);
-    $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>` + (live.halved && !live.sd ? ` <span class="mw">Pick the winner (playoff or chip-off): <button type="button" class="tool" data-mw="${live.no}" data-w="${esc(live.a)}">${esc(live.a)}</button> <button type="button" class="tool" data-mw="${live.no}" data-w="${esc(live.b)}">${esc(live.b)}</button></span>` : "");
+    $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>`;
   }
   // match status using what's on screen too (saved scores + taps not yet saved for the hole being entered)
   function liveMatch(mt){
     if(mt.tbd) return mt;
     const rows = currentRows();
-    return evalMatch(mt.no, mt.a, mt.b, (n, ri) => { const a = savedScores(n).slice(); const v = rows[ri] ? realVal(rows[ri]) : null; if(v != null) a[state.hole] = v; return a; });
+    const seedOf = mt.no > 4 ? seedMap() : null;
+    return evalMatch(mt.no, mt.a, mt.b, (n, ri) => { const a = savedScores(n).slice(); const v = rows[ri] ? realVal(rows[ri]) : null; if(v != null) a[state.hole] = v; return a; }, seedOf);
   }
   $("matchSel").addEventListener("change", e => { if(e.target.id !== "matchPick") return; state.match = +e.target.value; state.hole = nineOf(state.match); $("savedNote").textContent = ""; renderEntry(); });
-  $("matchStatus").addEventListener("click", e => { const b = e.target.closest("button[data-mw]"); if(b) S.setMeta("mw:"+b.dataset.mw, b.dataset.w); });
   $("rows").addEventListener("click", e => {
     const b = e.target.closest("button[data-d]"); if(!b) return;
     const row = currentRows()[+b.closest(".srow").dataset.i];
@@ -456,7 +462,7 @@
           [m.a, m.b].forEach(n => { if(S.get("R3", "player:"+n)[i] == null){ const h = hs[i], x = r(); S.set("R3", "player:"+n, i, Math.max(1, h.par + (x < .3 ? -1 : x < .7 ? 0 : 1))); } });
           done = playMatch(no, m.a, m.b);
         }
-      } else if(done.halved && !done.winner) S.setMeta("mw:"+no, r() < .5 ? m.a : m.b);
+      }
     }
   }
   $("simBtn").addEventListener("click", () => {
