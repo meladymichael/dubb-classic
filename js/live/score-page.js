@@ -38,13 +38,12 @@
   const valueFor = row => realVal(row) ?? row.par;                   // what the screen shows (par until entered)
   const rowState = row => touchedVal(row) != null ? "touched" : (savedVal(row) != null ? "saved" : "default");
   const STATE_TXT = {touched:"Ready to save", saved:"Saved", default:"Not entered · tap the number to accept par"};
-  // live look at the four-ball hole being entered; points appear once all four have a real score
+  // live look at the four-ball hole being entered; anyone not entered yet counts as par
   function liveHole(){
     const h = holes[state.hole], gl = groupPlayers(state.group), rows = currentRows();
     const gross = rows.map(valueFor);
     const fb = E.fourBall([h], gl, Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]])));
-    const all = rows.every(r => realVal(r) != null);
-    return gl.map((g, i) => ({net: fb.net[i][0], pts: all ? fb.perHole[0][i] : null}));
+    return gl.map((g, i) => ({net: fb.net[i][0], pts: fb.perHole[0][i]}));
   }
   // ---- hole strip: which holes are complete / missing a team ----
   function holeStatus(g, i){
@@ -88,7 +87,7 @@
             <button type="button" class="val" data-d="0" aria-label="${esc(r.label)}: ${v}. Tap to accept this score">${v}</button>
             <button type="button" class="step" data-d="1" aria-label="One more stroke for ${esc(r.label)}">+</button>
           </div>
-          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts == null ? 0 : live[i].pts}">${live[i].pts == null ? "wait" : live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span></div>`:""}
+          ${live?`<div class="result" aria-live="polite"><span>Net <strong>${live[i].net}</strong></span><span class="pts p${live[i].pts}">${live[i].pts + " pt" + (live[i].pts===1?"":"s")}</span></div>`:""}
         </div>
       </div>`; }).join("");
     const touched = rows.filter(r => touchedVal(r) != null);
