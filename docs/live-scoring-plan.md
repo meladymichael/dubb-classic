@@ -55,3 +55,12 @@ Next tournament date; course names; par and stroke index per hole for each cours
 - R4 playoff (owner): enter a score. Built as a 'Playoff hole' choice in the Sunday dropdown (shows only when tied for first after 18). Assumed: replay hole 18, net, lowest net wins, still level = go again with the level golfers (`r4PlayoffHole` in data/live-demo.js).
 - Setup page (setup.html): golfers + handicaps entered once; scramble teams come from the handicaps; Friday and Saturday groups are drawn at random (Draw again). The scoring page reads all of it automatically. Adding/removing/changing golfers or redrawing groups is behind an Admin button with a PIN (owner supplied). The PIN is checked in the browser (stored only as a hash), so it stops accidents, not a determined person. Real protection needs the future Apps Script endpoint to check it server-side.
 - NOTE: scores are saved under golfer names. Renaming a golfer after scores exist orphans their scores. Fix names before Friday.
+
+## Decision: the database structure (owner: "Let's use this structure")
+Adopted the structure in "DUBB Classic - DATABASE with history imported (2022-2026)" (Drive file 1CSXiEsTsRcaOckcO-OgD4othQFK7vKetOfbhYl7iUtU), built by `tools/import-history.py` (history) and `tools/build-database.py` (simulated year).
+- **Typed once (setup):** Golfers, Tournaments, Entries (handicap + rookie, per year), Courses, Course Tees, Holes, Rounds, Groups, Teams, Payouts.
+- **Typed during play:** Scores only (one row per golfer per hole; scramble per team; playoff holes flagged, numbered 19+). Gross only.
+- **Worked out by the site code, never typed:** Hole Results, Round Results (the one tab every stat reads; old years stored as Source = imported), Team Results, Matches (incl. 4-ball pairings with holes won), Round Points, Final Results.
+- Handicap and rookie change every year, so they live in Entries. Buy-in paid is not tracked. Rookie checkbox is NOT added to the setup page (owner said no).
+- History check: all 9 golfers' years, averages and titles match the dashboard (Brown avg net to par 5.1 vs 5.0, rounding, not yet traced).
+- Not built yet: "Finish tournament" button and the Sheet connection (Apps Script). Nothing has been written to the real Sheet other than the earlier Gurk to Gurgee rename and the TEST_Simulated_Year tab.
