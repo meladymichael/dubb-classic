@@ -243,7 +243,7 @@
     const flag = i => st[i] && i <= furthest && st[i].state !== "done" && st[i].state !== "na";
     $("holeStrip").innerHTML = st.map((x, i) => !x ? "" : (() => {
       const cls = x.state === "na" ? "na" : (isR3() && state.match <= 4 && i > 8) ? (x.state === "done" ? "done sd" : "partial sd") : x.state === "done" ? "done" : flag(i) ? (x.state === "partial" ? "partial" : "skipped") : "todo";
-      const label = `Hole ${i+1}: ` + (x.state === "na" ? "not needed, match is over" : x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
+      const label = `Hole ${i+1}: ` + (x.state === "na" ? "match is over, enter it only if the golfers play it out (counts toward their round score)" : x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
       return `<button type="button" class="hs ${cls}${i===state.hole?" cur":""}" data-h="${i}" aria-label="${esc(label)}" ${i===state.hole?'aria-current="true"':""}>${i+1}</button>`;
     })()).join("");
     $("holeStrip").classList.toggle("nine", isR3());

@@ -36,3 +36,9 @@ Update (append only, by the scoring endpoint, never by hand-editing formulas):
 
 Do not touch:
 - `Dashboard` (the site link only), `2024`, `2025` (past years), earlier years' rows in `Raw Data`, `Supplementary by Year` and `Match Results`, any formulas, and the `2027` template other than its roster.
+
+## Owner decisions (after the check)
+1. Handicap stays the same for the whole tournament (one number per golfer). The record-book net will use it for every round.
+2. Round 3 record score = the golfer's front 9 (front match) and back 9 (back match) scores joined into one 18-hole score. They are already stored on one 18-hole line per golfer. A golfer whose match closed out early has the later holes empty unless they are entered anyway, so the scoring page now says so on those holes.
+3. Course rating, slope, yards and tee: later.
+4. Spelling is Gurgee everywhere. The dashboard code already uses Gurgee and treats "Gurk" as his nickname. Only the 2026 year tab on the Sheet still says "Gurk" (not changed, needs OK before any Sheet edit).
