@@ -22,8 +22,8 @@ window.DUBB_DEMO = {
   r1Groups: {A:[0,2], B:[1,3]}, // indexes into the scramble teams (best+worst handicap, 2nd best+2nd worst, ...)
   // Saturday morning: random foursomes (fake draw)
   r2Groups: {A:["Melady","Brown","Homza","Metzger"], B:["Ange","Wicker","Gurgee","Greg"]},
-  // Sunday groups by Moving Day seed (assumed: the top four seeds play together, last out). Change here if the draw works differently.
-  r4GroupSeeds: {A:[5,6,7,8], B:[1,2,3,4]},
+  // Sunday groups by Moving Day seed (Final pairings = seeds 1-4, Others = seeds 5-8). Change here if the draw works differently.
+  r4GroupSeeds: {A:[1,2,3,4], B:[5,6,7,8]},   // A = Final pairings, B = Others
   placementTable: [15,10,5,3],
   placementTableR2: [40,35,30,25,20,15,10,5]
 };

@@ -111,6 +111,7 @@
     const mk = seed => ({name: sd[seed], seed, handicap: hcap[sd[seed]], start: E.SUNDAY_START[seed]});
     return {A: D.r4GroupSeeds.A.map(mk), B: D.r4GroupSeeds.B.map(mk)};
   }
+  const R4_NAME = {A:"Final pairings", B:"Others"};
   const r4Ready = () => !!r4Roster();
   const r4Players = g => { const r = r4Roster(); return r ? r[g] : []; };
   function r4Data(){
@@ -223,7 +224,7 @@
     const wait = isR4() && !r4Ready();
     $("entry").hidden = wait; if(wait) return renderBoard();
     const ro = isR4() ? r4Roster() : null;
-    [...$("groupSel").options].forEach(o => { o.textContent = ro ? `Group ${o.value} · seeds ${D.r4GroupSeeds[o.value].join(", ")}` : `Group ${o.value}`; });
+    [...$("groupSel").options].forEach(o => { o.textContent = isR4() ? `${R4_NAME[o.value]}${ro ? " · seeds " + D.r4GroupSeeds[o.value].join(", ") : ""}` : `Group ${o.value}`; });
     $("groupSel").value = state.group;
     $("groupSel").closest("label").hidden = isR3();
     $("matchSel").hidden = !isR3(); $("matchStatus").hidden = !isR3();
@@ -448,7 +449,7 @@
     const done = d.all.every(p => p.thru === 18);
     $("boardBody").innerHTML = `<div class="bd-card"><h3>${done ? "Final" : "Leaderboard"}</h3><p class="fig-sub">Total = net strokes to par on the holes played, plus the starting strokes from Moving Day seeding. ${done ? "" : "Provisional until everyone has finished."}</p>
       <div class="tbl-scroll"><table><thead><tr><th class="num">Pos</th><th>Golfer</th><th class="num">Seed</th><th class="num">Start</th><th class="num">Thru</th><th class="num">Net</th><th class="num">Total</th></tr></thead><tbody>` +
-      d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)} <span class="seedtag">Grp ${p.grp}</span></td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
+      d.all.map(p => `<tr class="${p.pos===1&&p.thru?'top':''}"><td class="num">${p.thru ? (p.tie?"T":"") + p.pos : "–"}</td><td>${esc(p.name)} <span class="seedtag">${R4_NAME[p.grp]}</span></td><td class="num">${p.seed}</td><td class="num">${signed(p.start)}</td><td class="num">${p.thru === 18 ? "F" : p.thru}</td><td class="num">${p.thru ? signed(p.toPar) : "–"}</td><td class="num"><strong>${signed(p.total)}</strong></td></tr>`).join("") +
       `</tbody></table></div>${done && d.all.filter(p => p.pos === 1).length > 1 ? '<p class="fig-sub">Tied for first. Tiebreaker still to be decided.</p>' : ""}</div>`;
   }
   function renderBoard(){
