@@ -46,7 +46,31 @@
     const all = rows.every(r => realVal(r) != null);
     return gl.map((g, i) => ({net: fb.net[i][0], pts: all ? fb.perHole[0][i] : null}));
   }
+  // ---- hole strip: which holes are complete / missing a team ----
+  function holeStatus(g, i){
+    const keys = i < 9 ? groups[g].map(t => "team:"+t.name) : groupPlayers(g).map(p => "player:"+p.name);
+    const have = keys.filter(k => S.get(ROUND.id, k)[i] != null).length;
+    const missing = i < 9 ? groups[g].filter(t => S.get(ROUND.id, "team:"+t.name)[i] == null).map(t => t.name)
+      : groups[g].filter(t => t.members.some(m => S.get(ROUND.id, "player:"+m)[i] == null)).map(t => t.name);
+    return {state: have === keys.length ? "done" : have === 0 ? "empty" : "partial", missing};
+  }
+  function renderStrip(){
+    const g = state.group, st = holes.map((h, i) => holeStatus(g, i));
+    const furthest = st.reduce((m, x, i) => x.state !== "empty" ? i : m, -1);
+    const flag = i => i <= furthest && st[i].state !== "done";
+    $("holeStrip").innerHTML = st.map((x, i) => {
+      const cls = x.state === "done" ? "done" : flag(i) ? (x.state === "partial" ? "partial" : "skipped") : "todo";
+      const label = `Hole ${i+1}: ` + (x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
+      return `<button type="button" class="hs ${cls}${i===state.hole?" cur":""}" data-h="${i}" aria-label="${esc(label)}" ${i===state.hole?'aria-current="true"':""}>${i+1}</button>`;
+    }).join("");
+    const bad = st.map((x, i) => flag(i) ? {i, x} : null).filter(Boolean);
+    $("missingNote").innerHTML = bad.length
+      ? `<strong>Needs a score:</strong> ` + bad.map(b => `<button type="button" class="miss-link" data-h="${b.i}">Hole ${b.i+1}${b.x.state==="partial" ? " (" + esc(b.x.missing.join(" & ")) + ")" : ""}</button>`).join(" ")
+      : "";
+    $("missingNote").hidden = bad.length === 0;
+  }
   function renderEntry(){
+    renderStrip();
     const h = holes[state.hole];
     $("holeNum").textContent = "Hole " + (state.hole+1);
     $("holeMeta").textContent = `Par ${h.par} · Stroke index ${h.si} · ${state.hole<9 ? "Scramble (team score)" : "Four-ball (each golfer)"}`;
@@ -91,6 +115,8 @@
   });
   $("prevHole").addEventListener("click", () => { state.hole = Math.max(0, state.hole-1); $("savedNote").textContent=""; renderEntry(); });
   $("nextHole").addEventListener("click", () => { state.hole = Math.min(17, state.hole+1); $("savedNote").textContent=""; renderEntry(); });
+  const jump = e => { const b = e.target.closest("[data-h]"); if(!b) return; state.hole = +b.dataset.h; $("savedNote").textContent=""; renderEntry(); };
+  $("holeStrip").addEventListener("click", jump); $("missingNote").addEventListener("click", jump);
   $("groupSel").addEventListener("change", e => { state.group = e.target.value; $("savedNote").textContent=""; renderEntry(); });
 
   // ---------- board ----------

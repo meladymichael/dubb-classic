@@ -90,3 +90,12 @@
 .srow.is-touched .state-tag{color:var(--gold-ink)}
 .srow.is-saved .state-tag{color:var(--green)}
 .save:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+
+.hole-strip{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:14px}
+.hs{appearance:none;font:inherit;font-weight:800;font-size:var(--t-sm);min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;padding:0;transition:background-color .15s var(--ease-out),border-color .15s var(--ease-out)}
+.hs.done{background:var(--green);border-color:var(--green);color:#fff}
+.hs.partial{background:var(--gold);border-color:var(--gold);color:#0D1A14}
+.hs.skipped{background:var(--surface);border-color:var(--pin);border-style:dashed;color:var(--pin)}
+.hs.cur{outline:3px solid var(--navy);outline-offset:1px}
+.missing-note{margin:10px 0 0;padding:8px 12px;border-radius:var(--r);background:var(--gold-soft);font-size:var(--t-sm)}
+.miss-link{appearance:none;font:inherit;font-weight:800;background:none;border:0;border-bottom:2px solid var(--gold-ink);color:var(--gold-ink);cursor:pointer;padding:6px 2px;min-height:32px}
