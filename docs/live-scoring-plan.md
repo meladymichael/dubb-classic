@@ -72,3 +72,8 @@ Built: `js/live/export.js` (tables from the scores), `docs/apps-script/Code.gs` 
 ## Done: new database tabs added to the ORIGINAL Sheet (owner OK: "lets add them to the main sheet")
 Copied from the history-imported database file: DB README, Golfers, Tournaments, Entries, Courses, Course Tees, Holes, Rounds, Groups, Teams, Payouts, Scores, Hole Results, Round Results, Team Results, Matches, Round Points, Final Results, Compare to Dashboard, Import Summary, Yearly Checklist. Clean 2022-2026 imported history, no test rows. Existing tabs (Dashboard, 2024-2027, APP_*, Raw Data, Supplementary by Year, Match Results) NOT touched; the dashboard still reads them.
 Next: paste docs/apps-script/Code.gs into the ORIGINAL Sheet's Apps Script (owner does the Google sign-in), set DUBB_KEY=1997, deploy, put the Web app URL in js/live/config.js. Then switch the dashboard to the new tabs one section at a time.
+
+## Done: old tabs archived (owner: "archive any no longer needed sheets besides 2027")
+Deleted the TEST_Simulated_Year tab. Archived (exact copies, year tabs un-hidden) into the Drive file "DUBB Classic - ARCHIVE of old tabs (2026-12-20)" (1V1uVZ373UZ6aRtnjaeyAO3PT_oGS8lCBRS6Y-Y1Y9xo), then removed from the main Sheet: 2024, 2025, 2026, Raw Data, Supplementary by Year, Match Results.
+Kept in the main Sheet: Dashboard (URL note), 2027 (live entry tab), APP_R1and2 and APP_Matchplay (the website's live leaderboard reads these, fed by 2027), plus all new database tabs.
+Found in the archive: the 2024-2026 year tabs hold each golfer's real DECIMAL handicap for that year (e.g. 2026 Melady 11.9). Entries.Handicap is blank for history; these can fill it.
