@@ -228,3 +228,6 @@
 .sync-bar input{font:inherit;min-height:44px;width:7.5ch;padding:0 12px;border:1.5px solid var(--navy-soft);border-radius:999px;background:#fff;color:#14231b}
 .sync-bar button{appearance:none;font:inherit;font-weight:800;min-height:44px;padding:0 18px;border:none;border-radius:999px;background:var(--navy);color:#fff;cursor:pointer}
 .sync-bar button:focus-visible,.sync-bar input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.clear-score{appearance:none;font:inherit;font-weight:700;font-size:inherit;padding:10px 8px;margin:-10px -4px;border:none;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.clear-score:hover{color:var(--navy)}

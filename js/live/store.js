@@ -9,10 +9,15 @@
   const tsAll = () => { try { return JSON.parse(localStorage.getItem(TSK)) || {}; } catch(e){ return {}; } };
   const touch = (k, at) => { const t = tsAll(); t[k] = at || Date.now(); localStorage.setItem(TSK, JSON.stringify(t)); window.dispatchEvent(new CustomEvent("dubb-local-change", {detail: k})); };
   const setTs = (k, at) => { const t = tsAll(); t[k] = at; localStorage.setItem(TSK, JSON.stringify(t)); };
+  // A cleared score is kept as 0 inside the saved copy (never a real score), so the clear spreads to the other phones
+  // instead of the old number coming back. Everything outside this file sees it as blank (null).
+  const open = a => a.map(v => v === 0 ? null : v);
   window.DubbStore = {
-    get(round, key){ const d = load(); return (d[round] && d[round][key]) || Array(18).fill(null); },
-    set(round, key, hole, value){ const d = load(); d[round] = d[round] || {}; const a = d[round][key] || Array(18).fill(null); a[hole] = value; d[round][key] = a; save(d); touch("s|"+round+"|"+key); window.dispatchEvent(new Event("dubb-scores")); },
-    all(round){ const d = load(); return d[round] || {}; },
+    get(round, key){ const d = load(); return d[round] && d[round][key] ? open(d[round][key]) : Array(18).fill(null); },
+    set(round, key, hole, value){ const d = load(); d[round] = d[round] || {}; const a = d[round][key] || Array(18).fill(null);
+      if(value == null){ if(a[hole] == null || a[hole] === 0) return; value = 0; }   // clearing a score that was entered
+      a[hole] = value; d[round][key] = a; save(d); touch("s|"+round+"|"+key); window.dispatchEvent(new Event("dubb-scores")); },
+    all(round){ const d = load(), o = {}; Object.keys(d[round] || {}).forEach(k => { o[k] = open(d[round][k]); }); return o; },
     meta(k){ return metaAll()[k]; },
     setMeta(k, v){ const m = metaAll(); m[k] = v; localStorage.setItem(KEY+"-meta", JSON.stringify(m)); touch("m|"+k); window.dispatchEvent(new Event("dubb-scores")); },
     // Tournament setup (golfers, handicaps, groups). Kept apart from scores so clearing demo scores never wipes it.

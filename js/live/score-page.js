@@ -295,7 +295,7 @@
       const st = rowState(r), v = valueFor(r);
       return `
       <div class="srow is-${st}" data-i="${i}">
-        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span><span class="state-tag">${STATE_TXT[st]}</span></div>
+        <div class="who">${esc(r.label)}<span class="sub">${r.dots>0?'<span class="dots" aria-hidden="true">'+"●".repeat(r.dots)+" </span>":""}${esc(r.sub)}</span><span class="state-tag">${STATE_TXT[st]}${st === "default" ? "" : ` · <button type="button" class="clear-score" data-clear aria-label="Clear ${esc(r.label)}'s score for this hole">Clear</button>`}</span></div>
         <div class="entry-right">
           <div class="counter">
             <button type="button" class="step" data-d="-1" aria-label="One fewer stroke for ${esc(r.label)}">−</button>
@@ -333,6 +333,14 @@
   }
   $("matchSel").addEventListener("change", e => { if(e.target.id !== "matchPick") return; state.match = +e.target.value; state.hole = nineOf(state.match); $("savedNote").textContent = ""; renderEntry(); });
   $("rows").addEventListener("click", e => {
+    const c = e.target.closest("button[data-clear]");
+    if(c){   // clear a score: drop any unsaved tap, and blank the saved one so it clears on every phone
+      const row = currentRows()[+c.closest(".srow").dataset.i], had = savedVal(row) != null;
+      if(state.draft[draftKey()]) delete state.draft[draftKey()][row.key];
+      if(had) S.set(ROUND.id, row.key, state.hole, null);
+      $("savedNote").textContent = had ? `${row.label}: hole ${state.hole+1} cleared.` : "";
+      renderEntry(); return;
+    }
     const b = e.target.closest("button[data-d]"); if(!b) return;
     const row = currentRows()[+b.closest(".srow").dataset.i];
     const next = Math.max(1, Math.min(12, valueFor(row) + (+b.dataset.d)));
