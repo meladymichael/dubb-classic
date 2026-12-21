@@ -526,3 +526,16 @@ details.stage>summary:focus-visible{outline-offset:0}
 .today-table.grid tr:has(td.teamcell.lead) td:nth-child(2){background:var(--gold-soft,#F7E8A8)}
 .today-table.grid tr.par-row td:nth-child(2){background:var(--surface)}
 .today-table td.teamcell .pos{display:inline-block;width:1.9em;min-width:1.9em;margin-right:6px;text-align:left}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.today .tbl-scroll:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.today .legend{row-gap:8px}
+.today .legend .lg{white-space:nowrap;display:inline-flex;align-items:center}
+/* long names wrap inside their slot instead of collapsing to an ellipsis */
+.today-table.grid td:first-child{overflow:visible;text-overflow:clip;white-space:normal}
+.today-table td.teamcell{white-space:normal}
+.today-table td.teamcell .tn{max-width:calc(7.6rem - 2.9rem);overflow-wrap:anywhere}
+.today .tbl-scroll{position:relative}
+
+/* Hole columns: number, par and score share one fixed width and one center line */
+.today-table.grid th:nth-child(n+3),.today-table.grid td:nth-child(n+3){box-sizing:border-box;width:2.75rem;min-width:2.75rem;max-width:2.75rem;padding-left:0;padding-right:0;text-align:center}
+.today-table.grid td:nth-child(n+3) .mk{margin:0 auto}
