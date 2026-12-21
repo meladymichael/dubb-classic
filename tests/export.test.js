@@ -16,7 +16,7 @@ test("tables have the right shape and counts", () => {
   Object.keys(X.HEADERS).forEach(n => { assert.ok(T[n], n); T[n].forEach(r => assert.equal(r.length, X.HEADERS[n].length, n)); });
   assert.equal(T["Round Results"].length, 32);                 // 8 golfers x 4 rounds
   assert.equal(T["Round Results"].filter(r => r[1] === "R1")[0][3], 9);   // Friday individual = back 9
-  assert.equal(T["Matches"].filter(m => m[2].startsWith("R1 4-Ball")).length, 12);   // 6 pairings x 2 groups
+  assert.equal(T["Matches"].length, 1);                                   // Moving Day only; Friday 4-ball lives in Round Points   // 6 pairings x 2 groups
   assert.equal(T["Scores"].filter(r => r[6] === "Y")[0][4], 19);          // playoff hole numbered 19
   assert.equal(T["Entries"].length, 8);
   assert.equal(T["Groups"].filter(r => r[1] === "R1" && r[4] === "T1").map(r => r[3]).sort().join(), "A1,H8");   // scramble partners live in Groups

@@ -30,9 +30,9 @@
     T["Rounds"] = s.rounds.map(r => [Y, r.id, r.date || "", cid(r.course)]);
     const teamOf = n => { const t = (s.teams || []).find(t => t.members.includes(n)); return t ? t.name : ""; };   // Friday scramble partners
     T["Groups"] = [
-      ...["A", "B"].flatMap(g => (s.r1Groups[g] || []).map(n => [Y, "R1", "Group " + g, n, teamOf(n)])),
-      ...["A", "B"].flatMap(g => (s.r2Groups[g] || []).map(n => [Y, "R2", "Group " + g, n, ""])),
-      ...Object.entries(s.r4Groups || {}).flatMap(([g, list]) => list.map(n => [Y, "R4", g, n, ""]))];
+      ...["A", "B"].flatMap(g => (s.r1Groups[g] || []).map(n => [Y, "R1", g === "A" ? 1 : 2, n, teamOf(n)])),
+      ...["A", "B"].flatMap(g => (s.r2Groups[g] || []).map(n => [Y, "R2", g === "A" ? 1 : 2, n, ""])),
+      ...Object.entries(s.r4Groups || {}).flatMap(([g, list], k) => list.map(n => [Y, "R4", k + 1, n, ""]))];   // R4 group 1 = final pairing
 
     // Scores: only holes that were entered
     const SC = [];
@@ -64,22 +64,8 @@
     });
     T["Round Results"] = RR;
 
-    // Matches: Moving Day (given) + Friday 4-ball pairings (worked out here)
+    // Matches: Moving Day only. Friday 4-ball places are in Round Points and the holes are in Scores.
     const M = (s.matches || []).map(m => [Y, m.round, m.stage, m.p1, m.p2, m.winner || "", m.p1holes == null ? "" : m.p1holes, m.p2holes == null ? "" : m.p2holes, m.how || "", m.margin || ""]);
-    const back = holesOf("R1").slice(9);
-    ["A", "B"].forEach(g => {
-      const pl = (s.r1Groups[g] || []);
-      for (let x = 0; x < pl.length; x++) for (let y = x + 1; y < pl.length; y++) {
-        let wx = 0, wy = 0, played = 0;
-        back.forEach((h, k) => {
-          const ga = sc("R1", "player:" + pl[x])[9 + k], gb = sc("R1", "player:" + pl[y])[9 + k];
-          if (ga == null || gb == null) return; played++;
-          const na = E.netOnHole(ga, hc[pl[x]], h.si, h.par), nb = E.netOnHole(gb, hc[pl[y]], h.si, h.par);
-          if (na < nb) wx++; else if (nb < na) wy++;
-        });
-        if (played) M.push([Y, "R1", "R1 4-Ball (Group " + g + ")", pl[x], pl[y], wx === wy ? "" : wx > wy ? pl[x] : pl[y], wx, wy, wx === wy ? "Halved" : "Won on holes", wx === wy ? "Halved" : Math.abs(wx - wy) + " up"]);
-      }
-    });
     T["Matches"] = M;
     T["Round Points"] = (s.roundPoints || []).map(p => [Y, p.round, p.golfer, p.place == null ? "" : p.place, p.points == null ? "" : p.points]);
     T["Final Results"] = (s.final || []).map(f => [Y, f.golfer, f.mdSeed, f.seedPts, f.sunSeed, f.sunSeed ? SUN_START[f.sunSeed] : "", f.finish, f.total, f.champion ? "Y" : ""]);
