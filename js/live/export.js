@@ -38,8 +38,8 @@
     }));
     T["Scores"] = SC;
 
-    // Hole Results + Round Results (individual rounds; R1 individual = back nine only)
-    const HR = [], RR = [];
+    // Round Results (individual rounds; R1 individual = back nine only). Per-hole net is never stored: it is worked out from Scores + Holes + the handicap.
+    const RR = [];
     s.rounds.forEach(r => {
       const hs = holesOf(r.id);
       s.golfers.forEach(g => {
@@ -47,14 +47,13 @@
         for (let i = lo; i < 18; i++) {
           if (arr[i] == null) continue;
           const h = hs[i], gr = arr[i], st = E.strokesOnHole(g.handicap, h.si), net = gr - st, nm = nameOf(gr, h.par);
-          HR.push([Y, r.id, g.name, i + 1, h.par, gr, st, net, gr - h.par, net - h.par, nm, r.id === "R2" ? E.netPoints(gr, h.par, g.handicap, h.si) : ""]);
           a.par += h.par; a.g += gr; a.n += net; a.h++;
           if (nm === "Hole in one") a.ace++; else if (nm === "Eagle or better") a.eag++; else if (nm === "Birdie") a.bir++; else if (nm === "Par") a.par_++;
         }
         if (a.h) RR.push([Y, r.id, g.name, r.course, a.h, a.par, a.g, a.n, a.g - a.par, a.n - a.par, a.ace || "", a.eag || "", a.bir || "", a.par_ || "", a.ace + a.eag + a.bir + a.par_, "scores"]);
       });
     });
-    T["Hole Results"] = HR; T["Round Results"] = RR;
+    T["Round Results"] = RR;
     T["Team Results"] = (s.teamResults || []).map(t => [Y, "R1", t.team, t.members, t.gross, t.score, t.toPar, t.birdies, t.place, t.points]);
 
     // Matches: Moving Day (given) + Friday 4-ball pairings (worked out here)
@@ -88,7 +87,6 @@
     "Groups": ["Tournament", "Round", "Group", "Golfer"],
     "Teams": ["Tournament", "Round", "Team", "Golfer"],
     "Scores": ["Tournament", "Round", "Golfer", "Team", "Hole", "Gross score", "Playoff hole"],
-    "Hole Results": ["Tournament", "Round", "Golfer", "Hole", "Par", "Gross", "Strokes received", "Net", "Gross to par", "Net to par", "Score name", "R2 points"],
     "Round Results": ["Tournament", "Round", "Golfer", "Course", "Holes played", "Par", "Gross", "Net", "Gross to par", "Net to par", "Aces", "Eagles", "Birdies", "Pars", "Pars or better", "Source"],
     "Team Results": ["Tournament", "Round", "Team", "Members", "Gross", "Score (after team stroke)", "To par", "Birdies", "Place", "Points each"],
     "Matches": ["Tournament", "Round", "Stage", "Match", "Player 1", "Player 2", "Winner", "Holes won P1", "Holes won P2", "How decided"],
@@ -96,6 +94,6 @@
     "Final Results": ["Tournament", "Golfer", "Moving Day seed", "Seeding points", "Sunday seed", "Starting strokes", "Sunday finish", "Sunday total (net to par)", "Champion"]
   };
   // Tabs whose rows belong to a tournament (replaced each time Finish is pressed). Courses and Holes are shared, matched on course name.
-  const BY_TOURNAMENT = ["Tournaments", "Entries", "Rounds", "Groups", "Teams", "Scores", "Hole Results", "Round Results", "Team Results", "Matches", "Round Points", "Final Results"];
+  const BY_TOURNAMENT = ["Tournaments", "Entries", "Rounds", "Groups", "Teams", "Scores", "Round Results", "Team Results", "Matches", "Round Points", "Final Results"];
   return { buildTables, HEADERS, BY_TOURNAMENT };
 });

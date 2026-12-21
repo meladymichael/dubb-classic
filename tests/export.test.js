@@ -20,9 +20,10 @@ test("tables have the right shape and counts", () => {
   assert.equal(T["Scores"].filter(r => r[6] === "Y")[0][4], 19);          // playoff hole numbered 19
   assert.equal(T["Entries"].filter(r => r[3] === "Y").length, 1);
 });
-test("round results net equals the sum of that golfer's hole results", () => {
+test("per-hole results are not stored: Scores is the one record of each hole", () => {
   const T = X.buildTables(snap());
-  T["Round Results"].forEach(r => assert.equal(T["Hole Results"].filter(h => h[1] === r[1] && h[2] === r[2]).reduce((s, h) => s + h[7], 0), r[7]));
+  assert.equal(T["Hole Results"], undefined);
+  assert.equal(X.HEADERS["Hole Results"], undefined);
 });
 test("tournament-keyed tabs all start with the tournament id", () => {
   const T = X.buildTables(snap());

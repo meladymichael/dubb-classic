@@ -9,8 +9,8 @@
  * Security: it only accepts a request that carries the PIN stored in Script properties as DUBB_KEY (set it to 1997).
  * It locks for an hour after 5 wrong PINs. It is a stop for accidents, not bank-grade security; the 18Birdies card stays the official record.
  */
-var ALLOWED = ["Tournaments","Entries","Courses","Holes","Rounds","Groups","Teams","Scores","Hole Results","Round Results","Team Results","Matches","Round Points","Final Results"];
-var BY_TOURNAMENT = ["Tournaments","Entries","Rounds","Groups","Teams","Scores","Hole Results","Round Results","Team Results","Matches","Round Points","Final Results"];
+var ALLOWED = ["Tournaments","Entries","Courses","Holes","Rounds","Groups","Teams","Scores","Round Results","Team Results","Matches","Round Points","Final Results"];
+var BY_TOURNAMENT = ["Tournaments","Entries","Rounds","Groups","Teams","Scores","Round Results","Team Results","Matches","Round Points","Final Results"];
 
 function doPost(e) {
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };

@@ -58,9 +58,9 @@ Next tournament date; course names; par and stroke index per hole for each cours
 
 ## Decision: the database structure (owner: "Let's use this structure")
 Adopted the structure in "DUBB Classic - DATABASE with history imported (2022-2026)" (Drive file 1CSXiEsTsRcaOckcO-OgD4othQFK7vKetOfbhYl7iUtU), built by `tools/import-history.py` (history) and `tools/build-database.py` (simulated year).
-- **Typed once (setup):** Golfers, Tournaments, Entries (handicap + rookie, per year), Courses, Course Tees, Holes, Rounds, Groups, Teams, Payouts.
+- **Typed once (setup):** Golfers, Tournaments, Entries (handicap + rookie, per year), Courses, Holes, Rounds, Groups, Teams, Payouts.
 - **Typed during play:** Scores only (one row per golfer per hole; scramble per team; playoff holes flagged, numbered 19+). Gross only.
-- **Worked out by the site code, never typed:** Hole Results, Round Results (the one tab every stat reads; old years stored as Source = imported), Team Results, Matches (incl. 4-ball pairings with holes won), Round Points, Final Results.
+- **Worked out by the site code, never typed:** Round Results (the one tab every stat reads; old years stored as Source = imported), Team Results, Matches (incl. 4-ball pairings with holes won), Round Points, Final Results.
 - Handicap and rookie change every year, so they live in Entries. Buy-in paid is not tracked. Rookie checkbox is NOT added to the setup page (owner said no).
 - History check: all 9 golfers' years, averages and titles match the dashboard (Brown avg net to par 5.1 vs 5.0, rounding, not yet traced).
 - Not built yet: "Finish tournament" button and the Sheet connection (Apps Script). Nothing has been written to the real Sheet other than the earlier Gurk to Gurgee rename and the TEST_Simulated_Year tab.
@@ -70,7 +70,7 @@ End goal (owner): keep using the ORIGINAL DUBB Classic Sheet link (friends alrea
 Built: `js/live/export.js` (tables from the scores), `docs/apps-script/Code.gs` + `README.md` (receiver; secret key in Script Properties, never in the site), the "Finish tournament" panel on score.html (URL + key saved in that browser only; also "Download a copy").
 
 ## Done: new database tabs added to the ORIGINAL Sheet (owner OK: "lets add them to the main sheet")
-Copied from the history-imported database file: DB README, Golfers, Tournaments, Entries, Courses, Course Tees, Holes, Rounds, Groups, Teams, Payouts, Scores, Hole Results, Round Results, Team Results, Matches, Round Points, Final Results, Compare to Dashboard, Import Summary, Yearly Checklist. Clean 2022-2026 imported history, no test rows. Existing tabs (Dashboard, 2024-2027, APP_*, Raw Data, Supplementary by Year, Match Results) NOT touched; the dashboard still reads them.
+Copied from the history-imported database file: DB README, Golfers, Tournaments, Entries, Courses, Holes, Rounds, Groups, Teams, Payouts, Scores, Round Results, Team Results, Matches, Round Points, Final Results, Compare to Dashboard, Import Summary, Yearly Checklist. Clean 2022-2026 imported history, no test rows. Existing tabs (Dashboard, 2024-2027, APP_*, Raw Data, Supplementary by Year, Match Results) NOT touched; the dashboard still reads them.
 Next: paste docs/apps-script/Code.gs into the ORIGINAL Sheet's Apps Script (owner does the Google sign-in), set DUBB_KEY=1997, deploy, put the Web app URL in js/live/config.js. Then switch the dashboard to the new tabs one section at a time.
 
 ## Done: old tabs archived (owner: "archive any no longer needed sheets besides 2027")
@@ -100,3 +100,6 @@ Tournaments.Start/End date and Rounds.Day/Date written from My Golf/Data and Ana
 - A scorer phone also publishes the display-ready Live Board (stage, standings, matches, Sunday leaderboard). `js/app.js` reads `Live Board` every ~15s and shows it when the tournament is this year (or `?tournament=TEST-...`); otherwise it falls back to history (`Round Points`, `Matches`).
 - Sample-score buttons only appear on a test name (`score.html?tournament=TEST-...`).
 - Requires re-pasting `docs/apps-script/Code.gs` into the Sheet's Apps Script and deploying a new version.
+
+
+2026-12-21: Hole Results tab dropped. Scores is the one record of each hole; par, strokes received, net and points are worked out from Scores + Holes + the handicap. Course Tees was merged into Courses (course, city, state, tee, par, rating, slope, yards).
