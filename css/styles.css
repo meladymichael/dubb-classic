@@ -605,3 +605,7 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .today .legend .mk{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.grid2 *{transition:none}}
 .grid2 td.who .mt:first-of-type{font-weight:800;color:var(--ink);font-size:var(--t-base,1rem)}
+/* four-ball points per hole: a small chip under the net score; holes won nothing stay faded */
+.grid2 tr.g-net td.hole .hp{display:block;width:max-content;min-width:1.9em;margin:3px auto 0;padding:2px 6px;border-radius:999px;font-size:var(--t-sm);line-height:1.1;font-weight:800;color:var(--ink2);opacity:.5}
+.grid2 tr.g-net td.hole .hp.on{opacity:1;color:#0E3A2A;background:#D7E7DD}
+.grid2 tr.lead.g-net td.hole .hp.on{background:#fff}
