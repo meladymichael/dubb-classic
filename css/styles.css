@@ -615,3 +615,7 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .standings.live-cols td.col-r,.standings.live-cols th.col-r{padding-left:6px;padding-right:6px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .standings.live-cols th{white-space:nowrap}
 .standings.live-cols td.total{text-align:right}
+/* Match play: the net score that wins a hole sits in a small dark pill */
+.grid2 .wn,.legend .wn{display:inline-block;min-width:1.9em;padding:2px 6px;border-radius:999px;background:var(--navy);color:#fff;font-weight:800;line-height:1.2;text-align:center}
+.legend .wn{min-width:1.7em}
+.grid2 tr.g-net td.tot{font-weight:800}

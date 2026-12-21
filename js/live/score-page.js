@@ -732,6 +732,30 @@
           const sc = S.get("R2", "player:" + x.name);
           return {pos: pos ? (tie ? "T" : "") + pos : "–", name: x.name, metric: x.started ? x.pts + " pts" : "Not started", meta: ["HCP " + Math.round(hcap[x.name])], lead: pos === 1,
             cells: sc.map((v, i) => ({v, s: E.strokesOnHole(hcap[x.name], hs[i].si)})), pts: x.per.map(v => v == null ? null : v)}; })}]};
+    } else if(stage === "R3"){
+      // Moving Day: one section per match. Each golfer gets a Gross and a Net row; the net score that wins a hole is marked.
+      const H = holesOf("R3"), secs = list.map(m => {
+        if(m.tbd) return {head: "Match " + m.no + ": waiting", open: false, empty: true, sum: "Waiting for the front 9 matches"};
+        if(m.partial) return {head: "Match " + m.no + ": " + (m.known) + " v TBD", open: false, empty: true, sum: matchLine(m)};
+        const extra = m.sd ? (m.sd.decidedAt != null ? m.sd.decidedAt : m.sd.next) - 8 : 0;       // sudden-death holes after the front 9
+        const n = 9 + Math.max(0, extra), res = m.res.concat(m.sd ? m.sd.res : []);
+        const diff = E.strokeDiff(hcap[m.a], hcap[m.b]);
+        const row = (who, sideKey, dsgn) => {
+          const sc = S.get("R3", "player:" + who);
+          const cells = Array.from({length: n}, (_, i) => { const hi = m.lo + i, v = sc[hi];
+            return {v, s: dsgn > 0 ? E.matchStrokesOnHole(dsgn, H[hi].si) : 0, w: res[i] === sideKey ? 1 : 0}; });
+          return {who, cells, won: res.filter(r => r === sideKey).length};
+        };
+        const A = row(m.a, "A", diff), B = row(m.b, "B", -diff);
+        const status = side => m.winner ? (m.winner === side.who ? "Won" + (m.margin ? " " + m.margin : "") : "Lost") : m.thru === 0 ? "Not started"
+          : m.up === 0 ? "All square" : (m.up > 0) === (side === A) ? Math.abs(m.up) + " up" : Math.abs(m.up) + " down";
+        const lead = side => m.winner ? m.winner === side.who : m.up !== 0 && (m.up > 0) === (side === A);
+        const seedOf = {}; sd.ranked.forEach(r => seedOf[r.name] = r.seed);
+        return {head: "Match " + m.no + ": " + m.a + " v " + m.b, open: !m.winner && m.thru > 0, sum: matchLine(m), grid: true, mp: true, totalLabel: "Won",
+          holes: Array.from({length: n}, (_, i) => ({n: m.lo + i + 1, par: H[m.lo + i].par, si: H[m.lo + i].si})),
+          players: [A, B].map(x => ({pos: String(seedOf[x.who] || ""), name: x.who, metric: status(x), meta: ["HCP " + Math.round(hcap[x.who])], lead: lead(x), cells: x.cells, tot: ["", x.won]}))};
+      });
+      scoring = {title: "Saturday afternoon scoring", sections: secs};
     }
     return {tournament: DubbSync.tournament, updated: Date.now(), stage, scoring, standings,
       matches: list.map(m => ({no: m.no, a: m.a || null, b: m.b || null, winner: m.winner || null, thru: m.thru || 0, line: matchLine(m)})),
