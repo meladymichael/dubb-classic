@@ -15,10 +15,12 @@ test("tables have the right shape and counts", () => {
   const T = X.buildTables(snap());
   Object.keys(X.HEADERS).forEach(n => { assert.ok(T[n], n); T[n].forEach(r => assert.equal(r.length, X.HEADERS[n].length, n)); });
   assert.equal(T["Round Results"].length, 32);                 // 8 golfers x 4 rounds
-  assert.equal(T["Round Results"].filter(r => r[1] === "R1")[0][4], 9);   // Friday individual = back 9
-  assert.equal(T["Matches"].filter(m => m[3] === "4-ball").length, 12);   // 6 pairings x 2 groups
+  assert.equal(T["Round Results"].filter(r => r[1] === "R1")[0][3], 9);   // Friday individual = back 9
+  assert.equal(T["Matches"].filter(m => m[2].startsWith("R1 4-Ball")).length, 12);   // 6 pairings x 2 groups
   assert.equal(T["Scores"].filter(r => r[6] === "Y")[0][4], 19);          // playoff hole numbered 19
-  assert.equal(T["Entries"].filter(r => r[3] === "Y").length, 1);
+  assert.equal(T["Entries"].length, 8);
+  assert.equal(T["Groups"].filter(r => r[1] === "R1" && r[4] === "T1").map(r => r[3]).sort().join(), "A1,H8");   // scramble partners live in Groups
+  assert.equal(T["Team Results"], undefined);   // place and points are in Round Points, the score is in Scores
 });
 test("per-hole results are not stored: Scores is the one record of each hole", () => {
   const T = X.buildTables(snap());

@@ -8,13 +8,13 @@ Google Sheet `1TkmJ3fWUI5G_2M5MVg6dG-jldJ6HTPD6iTMNNRxtiGc`. The dashboard and t
 | Tab | One row is | Notes |
 |---|---|---|
 | Scores | one golfer, one hole | The hole-by-hole record. Everything else can be worked out from it. Scramble rows have Golfer blank and Team "A & B". |
-| Round Results | one golfer, one round | Course ID, par, gross, net (18Birdies card net), gross/net to par, aces/eagles/birdies/pars, **Course handicap** (col Q), **Net (max score applied)** (col R). 9-hole rows are the Friday back nine. |
-| Team Results | one Friday scramble team | Gross, to par, birdies, place, points each. 2024 and 2025 have places only (hole scores were never recorded). |
+| Round Results | one golfer, one round | Holes played, par, gross, net (18Birdies card net), aces/eagles/birdies/pars, **Course handicap**, **Net (max score applied)**. To-par figures are not stored: gross or net minus par. Course comes from Rounds. 9-hole rows are the Friday back nine. |
+| *(Team Results is gone)* | | Scramble partners are the **Team** column in Groups (Friday rows). Scramble place and points are in Round Points. Scramble gross, to par and birdies are worked out from the Team rows in Scores (2026 only; 2024 and 2025 have places only). |
 | Matches | one Moving Day match | Winner, holes won, margin (4&3, 2 up, sudden death), how decided. |
 | Round Points | one golfer, one scoring round | Places and placement points for R1 scramble, R1 4-ball, R2. |
 | Final Results | one golfer, one year | Moving Day seed, seeding points, Sunday seed, starting strokes, Sunday finish and total, champion. |
 | Courses / Holes | course / hole | Keyed by a short **Course ID** (e.g. `southmoore`). Holes: par and stroke index. Saddlebrook has only the nine that was played (stored as holes 10-18): the resort has more than two nines, and 18Birdies' course page for "Saddlebrook Resort (Oak to Cypress)" shows a different 18 (its holes 10-12 are par 4/SI 6, par 4/SI 8, par 3/SI 16, not our 4/11, 4/7, 3/17). Do not fill a front nine from that page. |
-| Entries, Rounds, Groups, Tournaments, Golfers | | Handicap index per year, round list, who played with whom, year info. |
+| Entries, Rounds, Groups, Tournaments | | Entries: handicap index per year and Eligible (rookie = first year listed; rounds missed = rounds with no Round Results row). Rounds: date and Course ID, in date order (day of week and format are not stored; the format is the same every year from 2024). Groups: who played with whom, plus Team for Friday. Tournaments: Location, and **Locked = Y** marks history the Apps Script will refuse to overwrite. The year is a number in every tab. |
 
 ## Format of the four rounds
 - **R1 Friday:** front 9 = two-person scramble, **scored GROSS, no handicap strokes**. Back 9 = four-ball in two groups of four. Placement points 15 / 10 / 5 / 3, ties split. Each scramble member gets the team's points.
@@ -28,7 +28,7 @@ Google Sheet `1TkmJ3fWUI5G_2M5MVg6dG-jldJ6HTPD6iTMNNRxtiGc`. The dashboard and t
 - **Max score = double par per hole, from 2026 only.** A hole counts at most 2 x par (8 on a par 4), then strokes come off. The real gross is kept. Round Results col R holds the counted net (equals Net before 2026). 2026 Sunday totals only tie out with the cap; 2025 only without it.
 - **2022:** two rounds only (R1 Ted Rhodes, R4 McCabe), 3 golfers, older formats. **2023:** three rounds (R1, R2, R4), no R3, no Friday scramble.
 - **2024:** only **7 golfers on Sunday** (Metzger left after R2). Sunday starts were 5, 3, 2, 2, 1, 1, E under par. Moving Day: seeds 1-4 played match play; **seeds 5-7 played a three-ball** (winner started Sunday 4th, 2nd place 6th, last 7th). Sunday seeds: Brown 1, Ange 2, Gurgee 3, Melady 4, Wicker 5, Homza 6, Greg 7. The three-ball is not in the Matches tab and its scoring/tiebreak is unrecorded.
-- **2024 and 2025 Friday scramble:** places are known (Team Results, Round Points) but hole-by-hole and to-par are not recorded. 2026 scramble has full hole scores.
+- **2024 and 2025 Friday scramble:** places are known (Round Points, partners in Groups) but hole-by-hole and to-par are not recorded. 2026 scramble has full hole scores.
 - **Friday back nine** (all years) is a 9-hole round: nets use the card handicap on holes 10-18 only.
 
 ## Data trust rules
@@ -47,3 +47,7 @@ Google Sheet `1TkmJ3fWUI5G_2M5MVg6dG-jldJ6HTPD6iTMNNRxtiGc`. The dashboard and t
 
 ## Open items
 See `docs/todo.md` and `docs/history-import-log.md`. Main ones: round dates and 2022-23 formats in Rounds, the 7-golfer table and three-ball in the live code, one-stroke handicap differences, re-paste `docs/apps-script/Code.gs`.
+
+## 2024 three-ball and Friday scramble: where they live (added 2026-12-21)
+- The 2024 Moving Day three-ball (seeds 5-7: Melady, Homza, Greg) is in the Matches tab, stage "Three-ball (seeds 5-7)", one row per golfer with the finish in Margin. Tiebreak: lowest net score, then the higher seed starts Sunday ahead. Melady 73 won (Sunday seed 4); Homza and Greg both 83, Homza has the higher seed (6 v 7), so Homza 2nd (Sunday seed 6), Greg 3rd (7). The dashboard's bracket ignores this stage (it only reads "Moving Day" front/back).
+- Friday scramble 2024 and 2025: team places and points are in Round Points and the partners are the Team column in Groups (gross and to par not recorded). That is enough to tell the story; hole scores are not needed.

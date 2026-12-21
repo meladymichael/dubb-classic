@@ -9,8 +9,8 @@
  * Security: it only accepts a request that carries the PIN stored in Script properties as DUBB_KEY (set it to 1997).
  * It locks for an hour after 5 wrong PINs. It is a stop for accidents, not bank-grade security; the 18Birdies card stays the official record.
  */
-var ALLOWED = ["Tournaments","Entries","Courses","Holes","Rounds","Groups","Scores","Round Results","Team Results","Matches","Round Points","Final Results"];
-var BY_TOURNAMENT = ["Tournaments","Entries","Rounds","Groups","Scores","Round Results","Team Results","Matches","Round Points","Final Results"];
+var ALLOWED = ["Tournaments","Entries","Courses","Holes","Rounds","Groups","Scores","Round Results","Matches","Round Points","Final Results"];
+var BY_TOURNAMENT = ["Tournaments","Entries","Rounds","Groups","Scores","Round Results","Matches","Round Points","Final Results"];
 
 function doPost(e) {
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
@@ -25,11 +25,11 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (body.action === "ping") return out({ ok: true, sheet: ss.getName() });
     if (body.action !== "finish" || !body.tournament || !body.tables) return out({ ok: false, error: "Bad request" });
-    // never overwrite imported history: refuse a year that already has imported Round Results
-    var rrSheet = ss.getSheetByName("Round Results");
-    if (rrSheet && rrSheet.getLastRow() > 1) {
-      var rrv = rrSheet.getRange(2, 1, rrSheet.getLastRow() - 1, 16).getValues();
-      for (var q = 0; q < rrv.length; q++) if (String(rrv[q][0]) === String(body.tournament) && rrv[q][15] === "imported") return out({ ok: false, error: "That year is imported history and is protected." });
+    // never overwrite history: refuse a year marked Locked = Y on the Tournaments tab
+    var tSheet = ss.getSheetByName("Tournaments");
+    if (tSheet && tSheet.getLastRow() > 1) {
+      var tv = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 3).getValues();
+      for (var q = 0; q < tv.length; q++) if (String(tv[q][0]) === String(body.tournament) && String(tv[q][2]).toUpperCase() === "Y") return out({ ok: false, error: "That year is locked history and is protected." });
     }
     var lock = LockService.getScriptLock(); lock.waitLock(30000);
     var written = {};

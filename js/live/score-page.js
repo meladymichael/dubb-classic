@@ -640,9 +640,9 @@
       const r = E.scrambleTeam(front, sc), par = front.reduce((a, h) => a + h.par, 0);
       return {team: tm.name, members: tm.name, gross: sc.reduce((a, v) => a + v, 0), score: r.total, toPar: r.total - par, birdies: sc.filter((v, k) => v < front[k].par).length, place: bd.t[i].place, points: bd.t[i].points}; }).filter(Boolean);
     const roundPoints = [];
-    bd.t.forEach(x => x.team.members.forEach(n => roundPoints.push({round: "R1 front 9", golfer: n, place: x.place, points: x.points})));
-    ["A", "B"].forEach(g => bd.byGroup[g].players.forEach((p, i) => roundPoints.push({round: "R1 back 9", golfer: p.name, place: bd.byGroup[g].pl[i].place, points: bd.byGroup[g].pl[i].points})));
-    r2Data().forEach(x => roundPoints.push({round: "R2", golfer: x.name, place: x.place, points: x.pp}));
+    bd.t.forEach(x => x.team.members.forEach(n => roundPoints.push({round: "R1 scramble", golfer: n, place: x.place, points: x.points})));
+    ["A", "B"].forEach(g => bd.byGroup[g].players.forEach((p, i) => roundPoints.push({round: "R1 4-ball", golfer: p.name, place: bd.byGroup[g].pl[i].place, points: bd.byGroup[g].pl[i].points})));
+    r2Data().forEach(x => roundPoints.push({round: "R2 points", golfer: x.name, place: x.place, points: x.pp}));
     const matches = matchupList().filter(m => m.a && m.b && !m.partial && !m.tbd && m.winner).map(m => {
       const wins = k => m.res.filter(v => v === k).length;
       return {round: "R3", stage: "Moving Day " + (m.no <= 4 ? "front 9" : "back 9"), match: "Match " + m.no, p1: m.a, p2: m.b, winner: m.winner, p1holes: wins("A"), p2holes: wins("B"), margin: m.margin || (m.sd ? "Sudden death" : m.up ? Math.abs(m.up) + " up" : ""),

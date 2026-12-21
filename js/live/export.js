@@ -18,20 +18,21 @@
 
   // snapshot: see docs/apps-script/README.md. All names are golfer names (Gurgee, not Gurk).
   function buildTables(s) {
-    const Y = s.tournament, T = {};
+    const Y = /^\d+$/.test(String(s.tournament)) ? Number(s.tournament) : s.tournament, T = {};   // the year is a number in every tab
     const hc = Object.fromEntries(s.golfers.map(g => [g.name, g.handicap]));
     const holesOf = rid => s.courses[s.rounds.find(r => r.id === rid).course].holes;
     const sc = (rid, key) => ((s.scores[rid] || {})[key]) || Array(18).fill(null);
 
-    T["Tournaments"] = [[Y, s.year, s.location || "", s.startDate || "", s.endDate || "", s.notes || ""]];
-    T["Entries"] = s.golfers.map(g => [Y, g.name, g.handicap, g.rookie ? "Y" : "", "Y", 0]);
+    T["Tournaments"] = [[Y, s.location || "", ""]];   // Locked stays blank: a year is only locked once it is history
+    T["Entries"] = s.golfers.map(g => [Y, g.name, g.handicap, "Y"]);   // rookie = first year on the roster; rounds missed = rounds with no Round Results row
     T["Courses"] = Object.keys(s.courses).map(c => [cid(c), c, "", "", "", "", "", "", ""]);
     T["Holes"] = Object.entries(s.courses).flatMap(([c, o]) => o.holes.map((h, i) => [cid(c), i + 1, h.par, h.si]));
-    T["Rounds"] = s.rounds.map(r => [Y, r.id, r.day, "", cid(r.course), "", r.format || ""]);
+    T["Rounds"] = s.rounds.map(r => [Y, r.id, r.date || "", cid(r.course)]);
+    const teamOf = n => { const t = (s.teams || []).find(t => t.members.includes(n)); return t ? t.name : ""; };   // Friday scramble partners
     T["Groups"] = [
-      ...["A", "B"].flatMap(g => (s.r1Groups[g] || []).map(n => [Y, "R1", "Group " + g, n])),
-      ...["A", "B"].flatMap(g => (s.r2Groups[g] || []).map(n => [Y, "R2", "Group " + g, n])),
-      ...Object.entries(s.r4Groups || {}).flatMap(([g, list]) => list.map(n => [Y, "R4", g, n]))];
+      ...["A", "B"].flatMap(g => (s.r1Groups[g] || []).map(n => [Y, "R1", "Group " + g, n, teamOf(n)])),
+      ...["A", "B"].flatMap(g => (s.r2Groups[g] || []).map(n => [Y, "R2", "Group " + g, n, ""])),
+      ...Object.entries(s.r4Groups || {}).flatMap(([g, list]) => list.map(n => [Y, "R4", g, n, ""]))];
 
     // Scores: only holes that were entered
     const SC = [];
@@ -58,14 +59,13 @@
           a.par += h.par; a.g += gr; a.n += net; a.nc += E.netOnHole(gr, g.handicap, h.si, h.par); a.h++;
           if (nm === "Hole in one") a.ace++; else if (nm === "Eagle or better") a.eag++; else if (nm === "Birdie") a.bir++; else if (nm === "Par") a.par_++;
         }
-        if (a.h) RR.push([Y, r.id, g.name, cid(r.course), a.h, a.par, a.g, a.n, a.g - a.par, a.n - a.par, a.ace || "", a.eag || "", a.bir || "", a.par_ || "", a.ace + a.eag + a.bir + a.par_, "scores", Math.round(g.handicap), a.nc]);
+        if (a.h) RR.push([Y, r.id, g.name, a.h, a.par, a.g, a.n, a.ace || "", a.eag || "", a.bir || "", a.par_ || "", Math.round(g.handicap), a.nc]);
       });
     });
     T["Round Results"] = RR;
-    T["Team Results"] = (s.teamResults || []).map(t => [Y, "R1", t.team, t.gross, t.toPar, t.birdies, t.place, t.points]);
 
     // Matches: Moving Day (given) + Friday 4-ball pairings (worked out here)
-    const M = (s.matches || []).map(m => [Y, m.round, m.stage, m.match, m.p1, m.p2, m.winner || "", m.p1holes == null ? "" : m.p1holes, m.p2holes == null ? "" : m.p2holes, m.how || "", m.margin || ""]);
+    const M = (s.matches || []).map(m => [Y, m.round, m.stage, m.p1, m.p2, m.winner || "", m.p1holes == null ? "" : m.p1holes, m.p2holes == null ? "" : m.p2holes, m.how || "", m.margin || ""]);
     const back = holesOf("R1").slice(9);
     ["A", "B"].forEach(g => {
       const pl = (s.r1Groups[g] || []);
@@ -77,7 +77,7 @@
           const na = E.netOnHole(ga, hc[pl[x]], h.si, h.par), nb = E.netOnHole(gb, hc[pl[y]], h.si, h.par);
           if (na < nb) wx++; else if (nb < na) wy++;
         });
-        if (played) M.push([Y, "R1", "R1 4-Ball (Group " + g + ")", "4-ball", pl[x], pl[y], wx === wy ? "" : wx > wy ? pl[x] : pl[y], wx, wy, wx === wy ? "Halved" : "Won on holes", wx === wy ? "Halved" : Math.abs(wx - wy) + " up"]);
+        if (played) M.push([Y, "R1", "R1 4-Ball (Group " + g + ")", pl[x], pl[y], wx === wy ? "" : wx > wy ? pl[x] : pl[y], wx, wy, wx === wy ? "Halved" : "Won on holes", wx === wy ? "Halved" : Math.abs(wx - wy) + " up"]);
       }
     });
     T["Matches"] = M;
@@ -87,20 +87,19 @@
   }
 
   const HEADERS = {
-    "Tournaments": ["Tournament", "Year", "Location", "Start date", "End date", "Notes"],
-    "Entries": ["Tournament", "Golfer", "Handicap", "Rookie", "Eligible", "Rounds missed"],
+    "Tournaments": ["Tournament", "Location", "Locked"],
+    "Entries": ["Tournament", "Golfer", "Handicap", "Eligible"],
     "Courses": ["Course ID", "Course", "City", "State", "Tee", "Par", "Rating", "Slope", "Yards"],
     "Holes": ["Course ID", "Hole", "Par", "Stroke index"],
-    "Rounds": ["Tournament", "Round", "Day", "Date", "Course ID", "Tee", "Format"],
-    "Groups": ["Tournament", "Round", "Group", "Golfer"],
+    "Rounds": ["Tournament", "Round", "Date", "Course ID"],
+    "Groups": ["Tournament", "Round", "Group", "Golfer", "Team"],
     "Scores": ["Tournament", "Round", "Golfer", "Team", "Hole", "Gross score", "Playoff hole"],
-    "Round Results": ["Tournament", "Round", "Golfer", "Course ID", "Holes played", "Par", "Gross", "Net", "Gross to par", "Net to par", "Aces", "Eagles", "Birdies", "Pars", "Pars or better", "Source", "Course handicap", "Net (max score applied)"],
-    "Team Results": ["Tournament", "Round", "Team", "Gross", "To par", "Birdies", "Place", "Points each"],
-    "Matches": ["Tournament", "Round", "Stage", "Match", "Player 1", "Player 2", "Winner", "Holes won P1", "Holes won P2", "How decided", "Margin"],
+    "Round Results": ["Tournament", "Round", "Golfer", "Holes played", "Par", "Gross", "Net", "Aces", "Eagles", "Birdies", "Pars", "Course handicap", "Net (max score applied)"],
+    "Matches": ["Tournament", "Round", "Stage", "Player 1", "Player 2", "Winner", "Holes won P1", "Holes won P2", "How decided", "Margin"],
     "Round Points": ["Tournament", "Round", "Golfer", "Place", "Points"],
     "Final Results": ["Tournament", "Golfer", "Moving Day seed", "Seeding points", "Sunday seed", "Starting strokes", "Sunday finish", "Sunday total (net to par)", "Champion"]
   };
   // Tabs whose rows belong to a tournament (replaced each time Finish is pressed). Courses and Holes are shared, matched on course ID.
-  const BY_TOURNAMENT = ["Tournaments", "Entries", "Rounds", "Groups", "Scores", "Round Results", "Team Results", "Matches", "Round Points", "Final Results"];
+  const BY_TOURNAMENT = ["Tournaments", "Entries", "Rounds", "Groups", "Scores", "Round Results", "Matches", "Round Points", "Final Results"];
   return { buildTables, HEADERS, BY_TOURNAMENT };
 });
