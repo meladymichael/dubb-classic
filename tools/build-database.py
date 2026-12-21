@@ -62,7 +62,7 @@ RR = []
 for (tt, rd, gl), a in agg.items():
     RR.append([tt, rd, gl, cinfo[rd]["Course"], a["h"], a["par"], a["g"], a["n"], a["g"] - a["par"], a["n"] - a["par"], a["a"], a["e"], a["b"], a["p"], a["a"] + a["e"] + a["b"] + a["p"], "scores"])
 # one imported (legacy-style) row to prove old years fit: totals only, no holes
-RR.append(["LEGACY-2022", "R1", "Melady", "Ted Rhodes", 18, 72, 113, 97, 41, 25, "", "", "", "", "", "imported"])
+RR.append(["LEGACY-2022", "R1", "Melady", "Ted Rhodes Golf Course", 18, 72, 113, 97, 41, 25, "", "", "", "", "", "imported"])
 RRh = ["Tournament", "Round", "Golfer", "Course", "Holes played", "Par", "Gross", "Net", "Gross to par", "Net to par", "Aces", "Eagles", "Birdies", "Pars", "Pars or better", "Source"]
 add("Round Results", RRh, RR, "derived")
 # team results (scramble front 9)

@@ -11,7 +11,7 @@ test("an 18-hole round produces every Raw Data column with the sheet's arithmeti
   gross[2] = 3; gross[3] = 2; extra = 0;                             // two birdies...
   const tot = gross.reduce((a, b) => a + b, 0);                      // ...then rebalance to exactly 89
   gross[17] += 89 - tot;
-  const row = R.individualRow({year: 2026, round: "R2", course: "Pembroke Lakes", holes: H, golfer: "Melady", gross, handicap: 11});
+  const row = R.individualRow({year: 2026, round: "R2", course: "Pembroke Lakes Golf & Country Club", holes: H, golfer: "Melady", gross, handicap: 11});
   assert.deepEqual(Object.keys(row), RAW_COLS);
   assert.equal(row.Score, 89); assert.equal(row["Net Score"], 78); assert.equal(row["Gross to Par"], 17); assert.equal(row["Net to Par"], 6);
   assert.equal(row.Par, 72);
@@ -32,7 +32,7 @@ test("an unfinished round gives no record row yet", () => {
 test("scramble row: par 36, net equals score, team names joined like the sheet", () => {
   const holes9 = H.slice(0, 9).map((h, i) => ({par: [4,4,4,4,4,4,4,4,4][i], si: h.si}));
   const g = [4,3,4,4,5,4,3,4,5];
-  const row = R.scrambleRow({year: 2026, course: "Plantation Preserve", holes: holes9, members: ["Melady", "Brown"], gross: g});
+  const row = R.scrambleRow({year: 2026, course: "Plantation Preserve Golf Course & Club", holes: holes9, members: ["Melady", "Brown"], gross: g});
   assert.equal(row.Par, 36); assert.equal(row.Golfer, "Melady, Brown"); assert.equal(row.Score, 36); assert.equal(row["Net Score"], 36); assert.equal(row["Gross to Par"], 0);
   assert.equal(row.Birdies, 2); assert.equal(row.Pars, 5);
 });

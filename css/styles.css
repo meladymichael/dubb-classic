@@ -209,6 +209,9 @@ button.stat-tile::after{content:"";position:absolute;right:14px;top:50%;width:8p
 .course-chart-label{cursor:pointer}
 .course-chart-label:hover,.course-chart-label:focus-visible{text-decoration:underline}
 .course-chart-bar{cursor:pointer}
+/* longer course names (e.g. "Pembroke Lakes Golf & Country Club") wrap inside table cells instead of pushing columns off a phone */
+.course-link{white-space:normal;text-align:left}
+td:has(>.course-link){white-space:normal;min-width:10.5em}
 .golfer-link:hover,.golfer-link:focus-visible,.year-link:hover,.year-link:focus-visible,.course-link:hover,.course-link:focus-visible{text-decoration-color:currentColor}
 
 /* ---------- profile ---------- */
