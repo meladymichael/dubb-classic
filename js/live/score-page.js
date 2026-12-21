@@ -757,6 +757,18 @@
           players: [A, B].map(x => ({pos: String(seedOf[x.who] || ""), name: x.who, metric: status(x), meta: ["HCP " + Math.round(hcap[x.who])], lead: lead(x), cells: x.cells, tot: ["", x.won]}))};
       });
       scoring = {title: "Saturday afternoon scoring", sections: secs};
+    } else if(stage === "R4" && r4){
+      // Championship Sunday: net stroke play. Starting strokes by seed come off the total.
+      const H = holesOf("R4"), started = r4.all.some(p => p.thru > 0);
+      const lead4 = started ? r4.all[0] : null;
+      scoring = {title: "Sunday scoring", sections: [{head: "Championship round, net stroke play", open: true, grid: true, totalLabel: "Total",
+        sum: lead4 ? "Leader: " + lead4.name + " " + sgn(lead4.total) : "",
+        holes: H.map((h, i) => ({n: i + 1, par: h.par, si: h.si})),
+        players: r4.all.map(p => { const sc = S.get("R4", "player:" + p.name), played = sc.filter(v => v != null);
+          return {pos: p.thru ? (p.tie ? "T" : "") + p.pos : "–", name: p.name, metric: p.thru ? sgn(p.total) : "Not started",
+            meta: [...(p.thru ? ["thru " + p.thru] : []), "Start " + (p.start === 0 ? "E" : sgn(p.start)), "HCP " + Math.round(p.handicap)], lead: p.thru > 0 && p.pos === 1,
+            cells: sc.map((v, i) => ({v, s: E.strokesOnHole(p.handicap, H[i].si)})),
+            tot: [played.length ? played.reduce((t, v) => t + v, 0) : "–", p.thru ? p.netStrokes + p.start : "–"]}; })}]};
     }
     return {tournament: DubbSync.tournament, updated: Date.now(), stage, scoring, standings,
       matches: list.map(m => ({no: m.no, a: m.a || null, b: m.b || null, winner: m.winner || null, thru: m.thru || 0, line: matchLine(m)})),
