@@ -7,11 +7,14 @@
   const URL_ = window.DUBB_SHEET_URL, S = window.DubbStore;
   const onScoring = /score\.html/.test(location.pathname);
   const q = new URLSearchParams(location.search);
-  const TID = (q.get("tournament") || "").trim() || String(new Date().getFullYear());
+  const TID = (q.get("tournament") || "").trim() || "DUBB-" + new Date().getFullYear();   // the real tournament; test with ?tournament=TEST-...
   const PUSHED_KEY = "dubb-sync-pushed", SINCE_KEY = "dubb-sync-since-" + TID;
   const API = { enabled: !!URL_, tournament: TID, state: "off", active: () => false };
   window.DubbSync = API;
   if(!URL_ || !S) return;
+  // Safety: a page running on this computer (testing) only syncs when the address names a TEST- tournament,
+  // so test scores can never land in the real year's scores.
+  if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/^TEST-/i.test((q.get("tournament") || "").trim())){ API.enabled = false; return; }
 
   const pushed = () => { try { return JSON.parse(localStorage.getItem(PUSHED_KEY + "-" + TID)) || {}; } catch(e){ return {}; } };
   const setPushed = o => localStorage.setItem(PUSHED_KEY + "-" + TID, JSON.stringify(o));

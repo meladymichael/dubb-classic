@@ -632,7 +632,7 @@
   const X = window.DubbExport;
   const FIN_URL = "dubb-finish-url", FIN_KEY = "dubb-finish-key";
   function buildSnapshot(){
-    const year = new Date().getFullYear(), tid = (new URLSearchParams(location.search).get("tournament") || "").trim() || String(year);   // ?tournament=TEST-2026 sends a test without touching a real year
+    const year = new Date().getFullYear(), tid0 = DubbSync.tournament, tid = /^DUBB-\d{4}$/.test(tid0) ? tid0.slice(5) : tid0;   /* history tabs keep the plain year; DUBB-2026 -> 2026 */   // ?tournament=TEST-2026 sends a test without touching a real year
     const scores = {}; D.rounds.forEach(r => { scores[r.id] = S.all(r.id); });
     const courses = {}; D.rounds.forEach(r => { const c = D.courses[r.course]; courses[r.course] = {holes: c.par.map((p, i) => ({par: p, si: c.si[i]}))}; });
     const bd = boardData(), front = R1HOLES.slice(0, 9);

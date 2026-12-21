@@ -1432,20 +1432,28 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   // ---- live scores: the Live Board the scorers' phones keep up to date in the Sheet ----
   const signed = n => n===0 ? "E" : n>0 ? "+"+n : "−"+Math.abs(n);
   const TEST_NAME = (new URLSearchParams(location.search).get("tournament")||"").trim();
-  async function fetchLiveBoard(){
+  // A tournament's year: "DUBB-2026" and a plain "2026" both mean 2026; anything else (TEST-...) is a test name.
+  const liveYear = name => { const m = /^(?:DUBB-)?(\d{4})$/.exec(String(name||"").trim()); return m ? +m[1] : null; };
+  async function fetchLiveBoard(historyYear){
     try{
-      const rows = await fetchSheetRows("Live Board");
-      const r = rows[0];
-      if(!r || !r["JSON"]) return null;
+      const rows = (await fetchSheetRows("Live Board")).filter(r => r && r["JSON"]);
+      let r;
+      if(TEST_NAME) r = rows.find(x => String(x["Tournament"]) === TEST_NAME);                 // ?tournament=TEST-... shows that test's own board
+      else{                                                                                      // otherwise the newest real tournament (never a test)
+        const real = rows.filter(x => liveYear(x["Tournament"]) !== null && liveYear(x["Tournament"]) >= (historyYear||0));
+        real.sort((a,b) => liveYear(b["Tournament"]) - liveYear(a["Tournament"]));
+        r = real[0];
+      }
+      if(!r) return null;
       const board = JSON.parse(r["JSON"]);
       board._updated = num(r["Updated"]);
       return board;
     }catch(e){ return null; }
   }
-  // Show the live board when it is for this year's tournament (or newer than the history), or for a test name given in the address.
+  // Show the live board when it is for this year's tournament (or newer than the history), or for the test name given in the address.
   function liveWanted(board, historyYear){
     if(!board || !board.tournament) return false;
-    const y = num(board.tournament);
+    const y = liveYear(board.tournament);
     if(y===null) return !!TEST_NAME && TEST_NAME===String(board.tournament);
     return y >= (historyYear||0);
   }
@@ -1553,7 +1561,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       let t = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
       if(live){
         forcedStage = board.stage==="R4" ? "seeding" : board.stage==="R3" ? "bracket" : "standings";
-        if(yEl) yEl.textContent = board.tournament+" tournament";
+        if(yEl) yEl.textContent = (liveYear(board.tournament)||board.tournament)+" tournament";
         renderAll(liveStandings(board), liveMatchRows(board));
         renderMatchLines(board); renderSundayLive(board); renderToday(board);
         if(board.stage==="R1"||board.stage==="R2"){

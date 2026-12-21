@@ -67,7 +67,7 @@ function doPost(e) {
  * phones changed, and (from a scorer's phone) refreshes the "Live Board" the website reads.
  * It only touches two tabs it creates itself: "Live State" and "Live Board". Never any history tab.
  *   Live State: one row per thing being scored. Key = tournament|kind|round|golfer, Value = JSON, Updated = milliseconds.
- *   Live Board: one row the website reads: Tournament | Updated | JSON.
+ *   Live Board: one row per tournament, which the website reads: Tournament | Updated | JSON.
  */
 function liveSync(ss, body) {
   var t = String(body.tournament || "");
@@ -101,7 +101,11 @@ function liveSync(ss, body) {
     if (body.board) {
       var lb = ss.getSheetByName("Live Board");
       if (!lb) { lb = ss.insertSheet("Live Board"); lb.getRange(1, 1, 1, 3).setValues([["Tournament", "Updated", "JSON"]]).setFontWeight("bold"); lb.setFrozenRows(1); }
-      lb.getRange(2, 1, 1, 3).setValues([[t, Date.now(), String(body.board).substring(0, 45000)]]);
+      // one row per tournament, so a test never replaces the real board
+      var lastLb = lb.getLastRow(), rowNo = 0;
+      if (lastLb > 1) { var names = lb.getRange(2, 1, lastLb - 1, 1).getValues(); for (var n = 0; n < names.length; n++) if (String(names[n][0]) === t) { rowNo = n + 2; break; } }
+      if (!rowNo) rowNo = lastLb + 1;
+      lb.getRange(rowNo, 1, 1, 3).setValues([[t, Date.now(), String(body.board).substring(0, 45000)]]);
     }
     return { ok: true, now: Date.now(), rows: rows };
   } finally { lock.releaseLock(); }
