@@ -319,6 +319,7 @@
 
     <details class="stage fig" id="stage-bracket">
       <summary><h3>Round 3 — Match Play Bracket</h3><span class="now-tag">Now</span></summary>
+      <ul class="match-lines" id="matchLines" hidden></ul>
       <div class="scroll-hint">Swipe left for the full bracket →</div>
       <div class="bracket-outer">
         <div class="bracket-cols-head">
@@ -406,8 +407,9 @@
     </details>
 
     <details class="stage panel" id="stage-seeding">
-      <summary><h3>Championship Round Seeding</h3><span class="now-tag">Now</span></summary>
-      <div class="tbl-scroll">
+      <summary><h3 id="sundayTitle">Championship Round Seeding</h3><span class="now-tag">Now</span></summary>
+      <div id="sundayLive" hidden></div>
+      <div class="tbl-scroll" id="champWrap">
         <table>
           <thead><tr><th style="text-align:left">Seed</th><th style="text-align:left">Golfer</th><th>Starting Strokes</th></tr></thead>
           <tbody id="champBody">

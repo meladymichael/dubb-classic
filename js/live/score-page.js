@@ -680,5 +680,28 @@
   $("finishDownload").addEventListener("click", () => { const snap = buildSnapshot(), blob = new Blob([JSON.stringify({tournament: snap.tournament, headers: X.HEADERS, tables: X.buildTables(snap)}, null, 1)], {type: "application/json"});
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "dubb-" + snap.tournament + ".json"; a.click(); finMsg("Downloaded a copy."); });
 
+  // ---------- Live Board: what the website's Live Leaderboard shows, kept up to date from this phone ----------
+  // Every scorer's phone works this out from the same shared scores, so they all publish the same thing.
+  function buildLiveBoard(){
+    const sd = seedingData(), r2 = Object.fromEntries(r2Data().map(x => [x.name, x]));
+    const list = matchupList(), seeds = sundaySeeds(list), r4 = r4Data(), po = playoff();
+    const standings = sd.ranked.map(r => ({name: r.name, seed: r.seed, fri: r.fri, r2: r.r2pp, pts: r.pts, r2thru: r2[r.name].thru}));
+    const sunday = r4 ? r4.all.map(p => ({name: p.name, seed: p.seed, start: p.start, thru: p.thru, total: p.total, pos: p.pos, tie: p.tie, grp: p.grp === "A" ? "Final pairings" : "Others"})) : null;
+    const anyR4 = !!(r4 && r4.all.some(p => p.thru > 0));
+    const anyR3 = list.some(m => (m.thru || 0) > 0 || m.winner);
+    const anyR2 = Object.values(r2).some(x => x.thru > 0);
+    const stage = anyR4 || (r4 && !anyR3) ? "R4" : anyR3 ? "R3" : anyR2 ? "R2" : "R1";
+    const done = !!(r4 && r4.all.every(p => p.thru === 18));
+    const champ = po && po.winner ? po.winner.name : (done && r4.all.filter(p => p.pos === 1).length === 1 ? r4.all.find(p => p.pos === 1).name : null);
+    return {tournament: DubbSync.tournament, updated: Date.now(), stage, standings,
+      matches: list.map(m => ({no: m.no, a: m.a || null, b: m.b || null, winner: m.winner || null, thru: m.thru || 0, line: matchLine(m)})),
+      seeds, sunday, playoff: po ? {leaders: po.lead.map(p => p.name), winner: po.winner ? po.winner.name : null, bySeed: !!po.bySeed} : null,
+      champion: champ, finished: done && !!champ};
+  }
+  if(window.DubbSync && DubbSync.enabled){
+    DubbSync.setBoard(() => { const b = buildLiveBoard(); b.updated = 0; return b; });   // "updated" is stamped by the Sheet, so identical boards don't re-send
+    // The sample-score buttons would write fake scores into the real tournament, so they only show on a test name (?tournament=TEST-...).
+    if(!(new URLSearchParams(location.search).get("tournament"))){ $("simBtn").hidden = true; $("resetBtn").hidden = true; }
+  }
   renderAll();
 })();

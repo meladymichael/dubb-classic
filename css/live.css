@@ -217,3 +217,14 @@
 .finish-panel input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font:inherit;border:1px solid #bdb9a8;border-radius:8px;background:#fff;color:#14231b}
 .finish-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #finishMsg{min-height:1.4em;margin:10px 0 0;font-size:.9rem}
+
+/* Live sync status bar (top of the scoring page) */
+.sync-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px;margin:0 0 14px;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink2);font-size:var(--t-sm)}
+.sync-bar .sync-dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.sync-bar[data-state="live"] .sync-dot{background:#1B7A4B}
+.sync-bar[data-state="offline"] .sync-dot,.sync-bar[data-state="badpin"] .sync-dot{background:#B3261E}
+.sync-bar[data-state="needpin"] .sync-dot{background:var(--gold)}
+.sync-bar label{font-weight:700;color:var(--ink)}
+.sync-bar input{font:inherit;min-height:44px;width:7.5ch;padding:0 12px;border:1.5px solid var(--navy-soft);border-radius:999px;background:#fff;color:#14231b}
+.sync-bar button{appearance:none;font:inherit;font-weight:800;min-height:44px;padding:0 18px;border:none;border-radius:999px;background:var(--navy);color:#fff;cursor:pointer}
+.sync-bar button:focus-visible,.sync-bar input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}

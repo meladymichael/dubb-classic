@@ -1273,7 +1273,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     if(head) head.textContent = hasTotals ? "Seed" : "Rank";
     tbody.innerHTML = ranked.map((g,idx)=>{
       const seed = idx+1;
-      const plc = v => (v===null||v===undefined) ? "–" : String(v).split("/").map(x=>ordinal(x)).join(" / ");
+      const plc = v => (v===null||v===undefined) ? "–" : /^\d+(\/\d+)*$/.test(String(v)) ? String(v).split("/").map(x=>ordinal(x)).join(" / ") : String(v);
       const detail = `R1 ${plc(g.r1)} · R2 ${plc(g.r2)}`;
       const key = esc(g.name);
       return `<tr${seed===1?' class="lead"':''} data-who="${key}"><td class="pos">${seed}</td>`
@@ -1335,7 +1335,9 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
 
   // Stages stay in tournament order. The current one is open and marked; the others are collapsed for reference.
   let lastStage = null;
+  let forcedStage = null;
   function applyStage(stage){
+    if(forcedStage) stage = forcedStage;
     const ids = ["standings","bracket","seeding"];          // tournament order; only the current stage is open
     const order = ids;
     const changed = stage !== lastStage;
@@ -1413,23 +1415,98 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   let wasOnline = null, inFlight = false;
   function announce(msg){ const a = document.getElementById("liveAnnounce"); if(a) a.textContent = msg; }
 
-  async function refreshLive(){
+  // ---- live scores: the Live Board the scorers' phones keep up to date in the Sheet ----
+  const signed = n => n===0 ? "E" : n>0 ? "+"+n : "−"+Math.abs(n);
+  const TEST_NAME = (new URLSearchParams(location.search).get("tournament")||"").trim();
+  async function fetchLiveBoard(){
+    try{
+      const rows = await fetchSheetRows("Live Board");
+      const r = rows[0];
+      if(!r || !r["JSON"]) return null;
+      const board = JSON.parse(r["JSON"]);
+      board._updated = num(r["Updated"]);
+      return board;
+    }catch(e){ return null; }
+  }
+  // Show the live board when it is for this year's tournament (or newer than the history), or for a test name given in the address.
+  function liveWanted(board, historyYear){
+    if(!board || !board.tournament) return false;
+    const y = num(board.tournament);
+    if(y===null) return !!TEST_NAME && TEST_NAME===String(board.tournament);
+    return y >= (historyYear||0);
+  }
+  function liveStandings(board){
+    return board.standings.map((g,i)=>({name:canon(g.name), r1:g.fri+" pts",
+      r2:g.r2+" pts"+(g.r2thru>0&&g.r2thru<18?" · thru "+g.r2thru:""), total:g.pts, _i:i}));
+  }
+  function liveMatchRows(board){
+    return board.matches.slice(0,8).map(m=>({"Match":"Match "+m.no,"Player 1":canon(m.a),"Player 2":canon(m.b),"Winner":canon(m.winner)}));
+  }
+  function renderMatchLines(board){
+    const ul = document.getElementById("matchLines"); if(!ul) return;
+    const rows = board.matches.filter(m=>m.a||m.b);
+    ul.hidden = !rows.length;
+    ul.innerHTML = rows.map(m=>{
+      const who = (m.a?esc(canon(m.a)):"TBD")+" v "+(m.b?esc(canon(m.b)):"TBD");
+      return `<li><span class="ml-no">Match ${m.no}</span><span class="ml-who">${who}</span><span class="ml-line${m.winner?" done":""}">${esc(m.line)}</span></li>`;
+    }).join("");
+  }
+  function renderSundayLive(board){
+    const box = document.getElementById("sundayLive"), wrap = document.getElementById("champWrap"), title = document.getElementById("sundayTitle");
+    if(!box) return;
+    if(!board.sunday){ box.hidden = true; if(wrap) wrap.hidden = false; if(title) title.textContent = "Championship Round Seeding"; return; }
+    if(wrap) wrap.hidden = true;
+    if(title) title.textContent = "Championship Sunday";
+    const rows = board.sunday;
+    let banner = "";
+    if(board.champion) banner = `<div class="sun-banner champ"><b>${esc(canon(board.champion))}</b> is the champion${board.playoff&&board.playoff.bySeed?" (higher seed)":""}</div>`;
+    else if(board.playoff && board.playoff.leaders && board.playoff.leaders.length) banner = `<div class="sun-banner">Tied for the lead after 18: ${board.playoff.leaders.map(n=>esc(canon(n))).join(", ")}. Playoff hole.</div>`;
+    else if(rows.every(p=>p.thru===0)) banner = `<div class="sun-banner">Seeds are set. Starting strokes are in.</div>`;
+    box.hidden = false;
+    box.innerHTML = banner + `<div class="tbl-scroll"><table class="sun-table"><thead><tr><th class="pos">Pos</th><th class="who">Golfer</th><th class="col-r">Thru</th><th class="col-r">Start</th><th class="col-r">Total</th></tr></thead><tbody>`
+      + rows.map(p=>`<tr${p.pos===1?' class="lead"':''}><td class="pos">${p.tie?"T":""}${p.pos}</td><td class="who">${KNOWN_GOLFERS.has(canon(p.name)) ? golferLinkHtml(canon(p.name)) : esc(p.name)}</td><td class="col-r">${p.thru===18?"F":(p.thru||"–")}</td><td class="col-r">${signed(p.start)}</td><td class="total">${p.thru?signed(p.total):"–"}</td></tr>`).join("")
+      + `</tbody></table></div>`;
+  }
+  let lastFetch = 0, gapMs = 60000;
+
+  async function refreshLive(force){
     if(inFlight) return;
+    if(force!==true && Date.now()-lastFetch < gapMs - 500) return;
+    lastFetch = Date.now();
+    inFlight = true;
     inFlight = true;
     const noteEl = document.getElementById("liveSyncNote");
     const textEl = document.getElementById("liveSyncText");
     const chip = document.getElementById("liveChip");
     const sub = document.getElementById("lcSub");
     try{
-      const [pointRows, allMatches] = await Promise.all([
+      const [pointRows, allMatches, board] = await Promise.all([
         fetchSheetRows("Round Points"),
-        fetchSheetRows("Matches")
+        fetchSheetRows("Matches"),
+        fetchLiveBoard()
       ]);
       const year = latestYear(pointRows) || latestYear(allMatches);
       const yEl = document.getElementById("liveYear");
-      if(yEl) yEl.textContent = year ? year+" tournament" : "";
-      renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
-      const t = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+      const live = liveWanted(board, year);
+      let t = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+      if(live){
+        forcedStage = board.stage==="R4" ? "seeding" : board.stage==="R3" ? "bracket" : "standings";
+        if(yEl) yEl.textContent = board.tournament+" tournament";
+        renderAll(liveStandings(board), liveMatchRows(board));
+        renderMatchLines(board); renderSundayLive(board);
+        if(board.sunday && board.sunday.some(p=>p.thru>0)){
+          const top = board.sunday[0], main = document.getElementById("lcMain");
+          if(main) main.innerHTML = board.champion ? `<b>Final · ${esc(canon(board.champion))} wins the DUBB Classic</b>`
+            : `<b>Championship Sunday</b> · ${esc(canon(top.name))} leads ${signed(top.total)} thru ${top.thru===18?"18":top.thru}`;
+        }
+        if(board._updated) t = new Date(board._updated).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+        gapMs = board.finished || (board._updated && Date.now()-board._updated > 3*3600*1000) ? 60000 : 15000;
+      } else {
+        forcedStage = null; gapMs = 60000;
+        if(yEl) yEl.textContent = year ? year+" tournament" : "";
+        renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
+        renderMatchLines({matches:[]}); renderSundayLive({sunday:null});
+      }
       if(noteEl) noteEl.classList.remove("offline");
       if(chip) chip.classList.remove("offline");
       if(textEl) textEl.textContent = "Live — synced "+t;
@@ -1455,14 +1532,14 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   }
 
   const retry = document.getElementById("liveRetry");
-  if(retry) retry.addEventListener("click", refreshLive);
+  if(retry) retry.addEventListener("click", ()=>refreshLive(true));
   const chipBtn = document.getElementById("liveChip");
   if(chipBtn) chipBtn.addEventListener("click", ()=>{ location.hash = "#live"; });
 
   refreshLive();
-  setInterval(refreshLive, REFRESH_MS);
+  setInterval(refreshLive, 5000);
   document.addEventListener("visibilitychange", ()=>{
-    if(document.visibilityState==="visible") refreshLive();
+    if(document.visibilityState==="visible") refreshLive(true);
   });
 })();
 

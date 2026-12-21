@@ -22,6 +22,7 @@ function doPost(e) {
     if (!key || body.key !== key) { cache.put("fails", String(fails + 1), 3600); return out({ ok: false, error: "Wrong PIN" }); }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (body.action === "ping") return out({ ok: true, sheet: ss.getName() });
+    if (body.action === "sync") return out(liveSync(ss, body));
     if (body.action !== "finish" || !body.tournament || !body.tables) return out({ ok: false, error: "Bad request" });
     // never overwrite imported history: refuse a year that already has imported Round Results
     var rrSheet = ss.getSheetByName("Round Results");
@@ -59,5 +60,49 @@ function doPost(e) {
     lock.releaseLock();
     return out({ ok: true, sheet: ss.getName(), written: written });
   } catch (err) { return out({ ok: false, error: String(err) }); }
+}
+/**
+ * LIVE SYNC. Phones scoring a round call this every few seconds: it saves what they changed, hands back what the other
+ * phones changed, and (from a scorer's phone) refreshes the "Live Board" the website reads.
+ * It only touches two tabs it creates itself: "Live State" and "Live Board". Never any history tab.
+ *   Live State: one row per thing being scored. Key = tournament|kind|round|golfer, Value = JSON, Updated = milliseconds.
+ *   Live Board: one row the website reads: Tournament | Updated | JSON.
+ */
+function liveSync(ss, body) {
+  var t = String(body.tournament || "");
+  if (!t) return { ok: false, error: "No tournament" };
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var st = ss.getSheetByName("Live State");
+    if (!st) { st = ss.insertSheet("Live State"); st.getRange(1, 1, 1, 3).setValues([["Key", "Value", "Updated"]]).setFontWeight("bold"); st.setFrozenRows(1); }
+    var last = st.getLastRow(), keys = [], vals = [], rowOf = {};
+    if (last > 1) {
+      var data = st.getRange(2, 1, last - 1, 3).getValues();
+      for (var i = 0; i < data.length; i++) { keys.push(String(data[i][0])); vals.push(data[i]); rowOf[String(data[i][0])] = i; }
+    }
+    var items = body.items || [], appended = [];
+    items.forEach(function (it) {
+      var k = t + "|" + it.k, ts = Number(it.ts) || 0;
+      var v = String(it.v);
+      if (v.length > 45000) return;
+      if (rowOf.hasOwnProperty(k)) {
+        var idx = rowOf[k];
+        if (idx >= vals.length) { appended[idx - vals.length] = [k, v, ts]; return; }
+        if (ts >= Number(vals[idx][2])) { st.getRange(idx + 2, 1, 1, 3).setValues([[k, v, ts]]); vals[idx] = [k, v, ts]; }
+      } else { appended.push([k, v, ts]); rowOf[k] = vals.length + appended.length - 1; }
+    });
+    if (appended.length) {
+      st.getRange(st.getLastRow() + 1, 1, appended.length, 3).setValues(appended);
+      appended.forEach(function (r) { vals.push(r); });
+    }
+    var since = Number(body.since) || 0, prefix = t + "|", rows = [];
+    vals.forEach(function (r) { if (String(r[0]).indexOf(prefix) === 0 && Number(r[2]) > since) rows.push({ k: String(r[0]).substring(prefix.length), v: String(r[1]), ts: Number(r[2]) }); });
+    if (body.board) {
+      var lb = ss.getSheetByName("Live Board");
+      if (!lb) { lb = ss.insertSheet("Live Board"); lb.getRange(1, 1, 1, 3).setValues([["Tournament", "Updated", "JSON"]]).setFontWeight("bold"); lb.setFrozenRows(1); }
+      lb.getRange(2, 1, 1, 3).setValues([[t, Date.now(), String(body.board).substring(0, 45000)]]);
+    }
+    return { ok: true, now: Date.now(), rows: rows };
+  } finally { lock.releaseLock(); }
 }
 function doGet() { return ContentService.createTextOutput("DUBB receiver is running."); }

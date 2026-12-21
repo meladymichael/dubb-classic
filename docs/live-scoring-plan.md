@@ -94,3 +94,9 @@ Courses.City/State replaced with each course's own town: Eagle Trace Coral Sprin
 
 ## Done: tournament and round dates (from the owner's 18Birdies rounds)
 Tournaments.Start/End date and Rounds.Day/Date written from My Golf/Data and Analysis/18Birdies/18Birdies Rounds (Official).xlsx. 2022 Apr 1-2 (2 rounds); 2023 Mar 30-Apr 1 (Thu-Sat); 2024 May 10-12 (the Mar 28-30 Poconos rounds were a separate earlier trip); 2025 Mar 14-16 (R2 Lake Jovita on Friday, owner confirmed); 2026 Apr 24-26. Dates are the owner's own round dates, so they're accurate for him only if the group played the same day.
+
+## Live sync (2026-12-20)
+- Scorer phones share raw scores through the Apps Script receiver (`sync` action, tabs `Live State` + `Live Board`, created automatically). Phones push changes and pull others' every ~6s; scores merge hole by hole (a score beats a blank; real conflicts go to the latest edit). Works offline and catches up.
+- A scorer phone also publishes the display-ready Live Board (stage, standings, matches, Sunday leaderboard). `js/app.js` reads `Live Board` every ~15s and shows it when the tournament is this year (or `?tournament=TEST-...`); otherwise it falls back to history (`Round Points`, `Matches`).
+- Sample-score buttons only appear on a test name (`score.html?tournament=TEST-...`).
+- Requires re-pasting `docs/apps-script/Code.gs` into the Sheet's Apps Script and deploying a new version.

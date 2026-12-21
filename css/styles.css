@@ -467,3 +467,18 @@ header.hero .score-link{align-self:flex-start;width:fit-content}
 #logistics .two-col{align-items:start}
 details.stage>summary{padding:0 6px;border-radius:8px}
 details.stage>summary:focus-visible{outline-offset:0}
+
+/* Live scores: running match lines and the Championship Sunday leaderboard */
+.match-lines{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.match-lines li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.match-lines .ml-no{font-weight:800;font-size:var(--t-sm);color:var(--ink2);min-width:4.5em}
+.match-lines .ml-who{font-weight:700}
+.match-lines .ml-line{grid-column:2;color:var(--ink2);font-size:var(--t-sm)}
+.match-lines .ml-line.done{color:var(--navy-soft);font-weight:700}
+.sun-banner{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:var(--surface-2,#EEF1EC);color:var(--ink);font-weight:700}
+.sun-banner.champ{background:var(--gold);color:var(--navy);font-size:var(--t-lg)}
+.sun-table th.pos,.sun-table td.pos{width:56px;text-align:center}
+.sun-table td.who{text-align:left;font-weight:700}
+.sun-table td.total{font-weight:800;font-size:var(--t-lg);text-align:right;font-variant-numeric:tabular-nums}
+.sun-table .col-r{text-align:right;font-variant-numeric:tabular-nums}
+.sun-table tr.lead td{background:var(--gold-soft,#F7E8A8)}
