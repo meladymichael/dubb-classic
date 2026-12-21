@@ -725,7 +725,8 @@
       ["A", "B"].forEach(g => { const d = bd.byGroup[g], started = d.fb.holesDone > 0;
         const items = rank(d.players.map((p, i) => ({p, i, started, pts: d.fb.totals[i], sc: S.get("R1", "player:" + p.name).slice(9)})), "pts", (a, b) => a > b);
         const ordered = started ? items.slice().sort((a, b) => b.pts - a.pts) : items;
-        sec.push({head: "Back 9 four-ball, group " + g + (started ? "" : " (not started)"), open: true, grid: true, totalLabel: "Total", holes: holeInfo(bk, 10),
+        const anyScore = d.players.some(p => S.get("R1", "player:" + p.name).slice(9).some(v => v != null));
+        sec.push({head: "Back 9 four-ball, group " + g + (started ? "" : " (not started)"), open: anyScore, grid: true, totalLabel: "Total", holes: holeInfo(bk, 10),
           players: ordered.map(o => ({pos: o.pos, name: o.p.name, metric: started ? o.pts + " pts" : "Not started", meta: ["HCP " + Math.round(o.p.handicap)], lead: o.lead,
             cells: o.sc.map((v, k) => ({v, s: E.strokesOnHole(o.p.handicap, bk[k].si), hp: v == null ? null : (d.fb.net.every(n => n[k] != null) ? d.fb.perHole[k][o.i] : null)}))}))}); });
       scoring = {title: "Friday scoring", sections: sec};

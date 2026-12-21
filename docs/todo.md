@@ -14,3 +14,4 @@ Also still open from this session:
 - Verify match-play stroke placement against a finished 18Birdies card; trace Brown's 5.1 vs 5.0 avg net rounding.
 - Setup page writing to the Sheet (Entries, Courses, etc.) is not built yet.
 - Dates are stored as plain text in Tournaments/Rounds.
+- Later (not now): combine the Sheet tabs "Course Tees" and "Courses" into one.

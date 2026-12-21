@@ -231,3 +231,5 @@
 
 .clear-score{appearance:none;font:inherit;font-weight:700;font-size:inherit;padding:10px 8px;margin:-10px -4px;border:none;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .clear-score:hover{color:var(--navy)}
+
+button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}

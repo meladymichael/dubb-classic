@@ -1277,7 +1277,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     if(live){
       tbody.innerHTML = ranked.map((g,idx)=>{
         const seed = idx+1, key = esc(g.name);
-        return `<tr${seed===1?' class="lead"':''} data-who="${key}"><td class="pos">${seed}</td>`
+        return `<tr data-who="${key}"><td class="pos">${seed}</td>`
           + `<td class="who">${KNOWN_GOLFERS.has(g.name) ? golferLinkHtml(g.name) : esc(g.name)}</td>`
           + `<td class="col-r">${g.f}</td><td class="col-r">${g.b}</td><td class="col-r">${g.r2}</td>`
           + `<td class="total" data-total="${esc(fmtNum(g.total))}">${fmtNum(g.total)}</td></tr>`;
@@ -1290,7 +1290,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       const plc = v => (v===null||v===undefined) ? "–" : /^\d+(\/\d+)*$/.test(String(v)) ? String(v).split("/").map(x=>ordinal(x)).join(" / ") : String(v);
       const detail = `R1 ${plc(g.r1)} · R2 ${plc(g.r2)}`;
       const key = esc(g.name);
-      return `<tr${seed===1?' class="lead"':''} data-who="${key}"><td class="pos">${seed}</td>`
+      return `<tr data-who="${key}"><td class="pos">${seed}</td>`
         + `<td class="who">${KNOWN_GOLFERS.has(g.name) ? golferLinkHtml(g.name) : esc(g.name)}<div class="st-detail">${esc(detail)}</div></td>`
         + `<td class="col-r">${plc(g.r1)}</td><td class="col-r">${plc(g.r2)}</td>`
         + `<td class="total" data-total="${esc(fmtNum(g.total))}">${fmtNum(g.total)}</td></tr>`;
@@ -1464,20 +1464,44 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   function liveMatchRows(board){
     return board.matches.slice(0,8).map(m=>({"Match":"Match "+m.no,"Player 1":canon(m.a),"Player 2":canon(m.b),"Winner":canon(m.winner)}));
   }
-  function renderMatchLines(board){
-    const ul = document.getElementById("matchLines"); if(!ul) return;
-    const rows = board.matches.filter(m=>m.a||m.b);
-    ul.hidden = !rows.length;
-    ul.innerHTML = rows.map(m=>{
-      const who = (m.a?esc(canon(m.a)):"TBD")+" v "+(m.b?esc(canon(m.b)):"TBD");
-      return `<li><span class="ml-no">Match ${m.no}</span><span class="ml-who">${who}</span><span class="ml-line${m.winner?" done":""}">${esc(m.line)}</span></li>`;
-    }).join("");
+  // The list of one-line matchups is retired: the bracket itself carries each match's score or winner.
+  function renderMatchLines(){ const ul = document.getElementById("matchLines"); if(ul){ ul.hidden = true; ul.innerHTML = ""; } }
+  function renderBracketStatus(board){
+    const rows = {};
+    if(board && board.scoring) board.scoring.sections.forEach(sec => { if(sec.mpRow) rows[sec.mpRow.no] = sec.mpRow; });
+    document.querySelectorAll(".bracket-card").forEach(card => {
+      const lab = card.querySelector(".bm-label"); if(!lab) return;
+      const no = +(/\d+/.exec(lab.textContent)||[])[0], r = rows[no];
+      let st = card.querySelector(".bm-stat");
+      if(!r || r.kind==="wait" || !r.tag){ if(st) st.remove(); return; }
+      if(!st){ st = document.createElement("span"); st.className = "bm-stat"; card.appendChild(st); }
+      st.classList.toggle("live", r.kind==="live");
+      st.textContent = r.winner ? canon(r.winner)+" "+r.tag : r.leader ? canon(r.leader)+" "+r.tag : r.tag;
+    });
+  }
+  // Championship Sunday leaderboard, Masters style: standing, golfer, thru, start, today, total. Under par is red.
+  function renderSundayBoard(board){
+    const el = document.getElementById("sundayBoard"); if(!el) return;
+    if(!board || !board.sunday){ el.hidden = true; el.innerHTML = ""; return; }
+    const rows = board.sunday, sc = n => n===0 ? "E" : n>0 ? "+"+n : "\u2212"+Math.abs(n), cls = n => n<0 ? " under" : "";
+    let banner = "";
+    if(board.champion) banner = `<p class="mb-banner champ"><b>${esc(canon(board.champion))}</b> is the champion${board.playoff&&board.playoff.bySeed?" (higher seed)":""}</p>`;
+    else if(board.playoff && board.playoff.leaders && board.playoff.leaders.length) banner = `<p class="mb-banner">Tied for the lead after 18: ${board.playoff.leaders.map(n=>esc(canon(n))).join(", ")}. Playoff hole.</p>`;
+    else if(rows.every(p=>p.thru===0)) banner = `<p class="mb-banner">Seeds are set. Starting strokes are in.</p>`;
+    el.hidden = false;
+    el.innerHTML = `<div class="mb-top"><h3>Championship Sunday</h3><span>Net stroke play</span></div>${banner}`
+      + `<div class="tbl-scroll"><table class="mb-table"><thead><tr><th class="pos">Standing</th><th class="who">Golfer</th><th>Thru</th><th>Start</th><th>Today</th><th>Total</th></tr></thead><tbody>`
+      + rows.map(p=>{ const today = p.thru ? p.total - p.start : null;
+          return `<tr><td class="pos">${p.thru ? (p.tie?"T":"")+p.pos : "\u2013"}</td><td class="who">${esc(canon(p.name))}</td><td>${p.thru===18?"F":(p.thru||"\u2013")}</td><td class="${cls(p.start).trim()}">${sc(p.start)}</td><td class="${today===null?"":cls(today).trim()}">${today===null?"\u2013":sc(today)}</td><td class="tot${p.thru?cls(p.total):""}">${p.thru?sc(p.total):"\u2013"}</td></tr>`; }).join("")
+      + `</tbody></table></div>`;
   }
   function renderSundayLive(board){
     const box = document.getElementById("sundayLive"), wrap = document.getElementById("champWrap"), title = document.getElementById("sundayTitle");
     if(!box) return;
-    if(!board.sunday){ box.hidden = true; if(wrap) wrap.hidden = false; if(title) title.textContent = "Championship Round Seeding"; return; }
+    const stage = document.getElementById("stage-seeding");
+    if(!board.sunday){ box.hidden = true; if(stage) stage.hidden = false; if(wrap) wrap.hidden = false; if(title) title.textContent = "Championship Round Seeding"; return; }
     if(wrap) wrap.hidden = true;
+    box.hidden = true; if(stage) stage.hidden = true; return;   // Sunday is shown by the leaderboard at the top (renderSundayBoard)
     if(title) title.textContent = "Championship Sunday";
     const rows = board.sunday;
     let banner = "";
@@ -1510,8 +1534,8 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       const net2 = byPts ? (p.pts.some(v=>v!=null) ? p.pts.reduce((t,v)=>t+(v||0),0) : "–") : net;
       const tg = p.tot ? p.tot[0] : gross, tn = p.tot ? p.tot[1] : net2;
       const n3 = p.cells.some(c=>c.w) || sec.mp ? p.cells.map(c=>{ if(c.v==null) return `<td class="hole"></td>`; const nv=c.v-(c.s||0); return `<td class="hole">${c.w?`<span class="wn">${nv}<span class="sr-only"> won the hole</span></span>`:nv}</td>`; }).join("") : n;
-      return `<tr class="g-gross${p.lead?" lead":""}">${who}<th class="lab" scope="row"><span>Gross</span></th>${g}<td class="tot">${tg}</td></tr>`
-           + `<tr class="g-net${p.lead?" lead":""}"><th class="lab" scope="row"><span>${byPts?"Pts":"Net"}</span></th>${n3}<td class="tot">${tn}</td></tr>`;
+      return `<tr class="g-gross">${who}<th class="lab" scope="row"><span>Gross</span></th>${g}<td class="tot">${tg}</td></tr>`
+           + `<tr class="g-net"><th class="lab" scope="row"><span>${byPts?"Pts":"Net"}</span></th>${n3}<td class="tot">${tn}</td></tr>`;
     }).join("");
     return `<div class="tbl-scroll" tabindex="0" role="region" aria-label="${esc(sec.head)}. Scroll sideways for all the holes."><table class="today-table grid2">${cols}${head}<tbody>${body}</tbody></table></div>`;
   }
@@ -1522,8 +1546,9 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     if(!sc){ el.hidden = true; el.innerHTML = ""; return; }
     const scrolls = {}; el.querySelectorAll("details.today-sec").forEach(d => { const w = d.querySelector(".tbl-scroll"); if(w) scrolls[d.dataset.k] = w.scrollLeft; });
     el.hidden = false;
-    el.innerHTML = `<h3>${esc(sc.title)}</h3>` + sc.sections.map(sec => {
-      const isOpen = todayUser[sec.head]!==undefined ? todayUser[sec.head] : sec.open!==false;
+    const shown = sc.sections.filter(sec => !(sec.mpRow && sec.mpRow.a==="TBD" && sec.mpRow.b==="TBD"));   // a match nobody is in yet stays out of sight
+    el.innerHTML = `<h3>${esc(sc.title)}</h3>` + shown.map(sec => {
+      const isOpen = todayUser[sec.head]!==undefined ? todayUser[sec.head] : sec.mpRow ? false : sec.open!==false;   // match play starts folded: tap a match for its holes
       const table = sec.empty ? "" : sec.grid ? gridTable(sec) : `<div class="tbl-scroll"${sec.grid?` tabindex="0" role="region" aria-label="${esc(sec.head)}. Scroll sideways for all nine holes."`:""}><table class="today-table${sec.grid?" grid":""}"><thead><tr>${sec.cols.map((c,i)=>`<th${i?' class="col-r"':' style="text-align:left"'}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${sec.rows.map(r=>`<tr${r[0]==="Par"?' class="par-row"':''}>${r.map((v,i)=>{ if(v&&v.pos!==undefined) return `<td class="teamcell${v.lead?" lead":""}"><span class="pos">${esc(v.pos)}</span><span class="tn">${esc(v.text).split(" &amp; ").join("<br>")}</span></td>`; if(v&&typeof v==="object"&&v.v==null) return `<td class="col-r hole${v.s?" has-s":""}">${dots(v.s)}</td>`; if(v&&typeof v==="object") return `<td class="col-r hole ${v.d<0?"under":v.d>0?"over":"even"}${v.hp!=null?" has-hp":""}${v.s?" has-s":""}">${dots(v.s)}<span class="mk ${v.d<=-2?"eagle":v.d===-1?"birdie":v.d===1?"bogey":v.d>=2?"dbl":""}">${esc(String(v.v))}<span class="sr-only">${v.d<=-2?", eagle or better":v.d===-1?", birdie":v.d===1?", bogey":v.d>=2?", double bogey or worse":""}${v.s?", gets a stroke":""}</span></span>${v.hp!=null?`<span class="hp" title="Points won on this hole">${v.hp}</span>`:""}</td>`; return `<td${i?' class="col-r"':''}>${esc(String(v))}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
       const note = "";
       const key = "";
@@ -1531,7 +1556,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         ? `<span class="mp-no">Match ${r.no}</span><span class="mp-vs">${r.winner ? `<b>${nm(r.winner)}</b> def. ${nm(r.winner===r.a?r.b:r.a)}` : r.a==="TBD"&&r.b==="TBD" ? "To be decided" : `${r.leader===r.a?`<b>${nm(r.a)}</b>`:nm(r.a)} v ${r.leader===r.b?`<b>${nm(r.b)}</b>`:r.b==="TBD"?"TBD":nm(r.b)}`}</span><span class="mp-tag ${r.kind}">${esc(r.tag)}</span>`
         : `<h4>${esc(sec.head)}</h4>${sec.sum?`<span class="sum">${esc(sec.sum)}</span>`:""}`;
       return `<details class="today-sec${r?" mp":""}" data-k="${esc(sec.head)}"${isOpen?" open":""}><summary>${summ}</summary>${table}${note}${key}</details>`;
-    }).join("") + (sc.sections.some(s=>s.grid) ? `<p class="legend" aria-hidden="true"><span class="lg"><span class="mk eagle">2</span> eagle</span><span class="lg"><span class="mk birdie">3</span> birdie</span><span class="lg"><span class="mk bogey">5</span> bogey</span><span class="lg"><span class="mk dbl">6</span> double bogey or worse</span><span class="lg"><span class="dots key"><i></i></span> stroke received</span>${sc.sections.some(s=>s.mp)?`<span class="lg"><span class="wn">4</span> won the hole</span>`:""}</p>` : "");
+    }).join("") + (shown.some(s=>s.grid) ? `<p class="legend" aria-hidden="true"><span class="lg"><span class="mk eagle">2</span> eagle</span><span class="lg"><span class="mk birdie">3</span> birdie</span><span class="lg"><span class="mk bogey">5</span> bogey</span><span class="lg"><span class="mk dbl">6</span> double bogey or worse</span><span class="lg"><span class="dots key"><i></i></span> stroke received</span>${sc.sections.some(s=>s.mp)?`<span class="lg"><span class="wn">4</span> won the hole</span>`:""}</p>` : "");
     el.querySelectorAll("details.today-sec").forEach(d => {
       d.addEventListener("toggle", () => { todayUser[d.dataset.k] = d.open; });
       const w = d.querySelector(".tbl-scroll"); if(w && scrolls[d.dataset.k]) w.scrollLeft = scrolls[d.dataset.k];
@@ -1563,7 +1588,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         forcedStage = board.stage==="R4" ? "seeding" : board.stage==="R3" ? "bracket" : "standings";
         if(yEl) yEl.textContent = (liveYear(board.tournament)||board.tournament)+" tournament";
         renderAll(liveStandings(board), liveMatchRows(board));
-        renderMatchLines(board); renderSundayLive(board); renderToday(board);
+        renderMatchLines(); renderBracketStatus(board); renderSundayLive(board); renderSundayBoard(board); renderToday(board);
         if(board.stage==="R1"||board.stage==="R2"){
           const main0 = document.getElementById("lcMain");
           if(main0) main0.innerHTML = board.stage==="R1" ? "<b>Friday · Round 1</b> · scores coming in" : "<b>Saturday morning · Round 2</b> · scores coming in";
@@ -1579,7 +1604,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         forcedStage = null; gapMs = 60000;
         if(yEl) yEl.textContent = year ? year+" tournament" : "";
         renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
-        renderMatchLines({matches:[]}); renderSundayLive({sunday:null}); renderToday(null);
+        renderMatchLines(); renderBracketStatus(null); renderSundayLive({sunday:null}); renderSundayBoard(null); renderToday(null);
       }
       if(noteEl) noteEl.classList.remove("offline");
       if(chip) chip.classList.remove("offline");

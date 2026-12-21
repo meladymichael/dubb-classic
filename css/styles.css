@@ -22,6 +22,7 @@
   --on-fairway:#EAF4EE;
   --on-fairway-2:#B9D3C5;
   --focus:#0B57D0;
+  --gh1:#DCE5DF; --gh2:#C5D6CC; --gh3:#EEF3EF; --gh4:#DDE8E1; --gtot:#E8F0EB; --pill:#0E3A2A;
 
   --f-display:"Bricolage Grotesque","Hanken Grotesk",system-ui,sans-serif;
   --f-body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -38,12 +39,14 @@
     --ground:#08140F; --surface:#0F211A; --surface2:#163025; --ink:#EAF2ED; --ink2:#BCCDC4; --muted:#93A89D; --line:#23402F;
     --navy:#0B2A1F; --navy-soft:#6FBF9A; --green:#6FBF9A; --gold:#F2BE1A; --gold-soft:#3A3416; --gold-ink:#F2BE1A; --pin:#E5766A;
     --bar:#6FBF9A; --bar-line:#6FBF9A; --head-ink:#EAF4EE; --focus:#8AB4F8;
+    --gh1:#1C3B2E; --gh2:#26503E; --gh3:#142A21; --gh4:#1F4032; --gtot:#173227; --pill:#1B6247;
   }
 }
 :root[data-theme="dark"]{
   --ground:#08140F; --surface:#0F211A; --surface2:#163025; --ink:#EAF2ED; --ink2:#BCCDC4; --muted:#93A89D; --line:#23402F;
   --navy:#0B2A1F; --navy-soft:#6FBF9A; --green:#6FBF9A; --gold:#F2BE1A; --gold-soft:#3A3416; --gold-ink:#F2BE1A; --pin:#E5766A;
   --bar:#6FBF9A; --bar-line:#6FBF9A; --head-ink:#EAF4EE; --focus:#8AB4F8;
+  --gh1:#1C3B2E; --gh2:#26503E; --gh3:#142A21; --gh4:#1F4032; --gtot:#173227; --pill:#1B6247;
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:56px;-webkit-text-size-adjust:100%}
@@ -569,12 +572,12 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .today-table.grid2{table-layout:fixed;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
 .grid2 col.c-who{width:7.4rem}.grid2 col.c-lab{width:1.5rem}.grid2 col.c-hole{width:2.6rem}.grid2 col.c-tot{width:3.2rem}
 .grid2 th,.grid2 td{padding:0;text-align:center;font-weight:400;color:var(--ink);background:var(--surface);border:0}
-.grid2 thead th.hole{font-size:var(--t-lg);font-weight:700;background:#DCE5DF;height:44px}
-.grid2 thead th.stk{text-align:left;padding-left:10px;font-size:var(--t-sm);font-weight:800;background:#DCE5DF;color:var(--ink)}
-.grid2 thead th.tot{background:#C5D6CC;font-weight:800;font-size:var(--t-base,1rem)}
-.grid2 tr.h-par td,.grid2 tr.h-si td,.grid2 tr.h-par th,.grid2 tr.h-si th{background:#EEF3EF;font-size:var(--t-sm);height:26px;line-height:1}
+.grid2 thead th.hole{font-size:var(--t-lg);font-weight:700;background:var(--gh1);height:44px}
+.grid2 thead th.stk{text-align:left;padding-left:10px;font-size:var(--t-sm);font-weight:800;background:var(--gh1);color:var(--ink)}
+.grid2 thead th.tot{background:var(--gh2);font-weight:800;font-size:var(--t-base,1rem)}
+.grid2 tr.h-par td,.grid2 tr.h-si td,.grid2 tr.h-par th,.grid2 tr.h-si th{background:var(--gh3);font-size:var(--t-sm);height:26px;line-height:1}
 .grid2 tr.h-par th.stk,.grid2 tr.h-si th.stk{font-weight:700}
-.grid2 tr.h-par td.tot,.grid2 tr.h-si td.tot{background:#DDE8E1;font-weight:700}
+.grid2 tr.h-par td.tot,.grid2 tr.h-si td.tot{background:var(--gh4);font-weight:700}
 .grid2 .stk{position:sticky;left:0;z-index:2}
 /* pinned name block + Gross/Net label */
 .grid2 td.who{position:sticky;left:0;z-index:2;text-align:left;vertical-align:middle;padding:6px 6px 6px 10px;border-top:1px solid var(--line)}
@@ -588,10 +591,8 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .grid2 tr.g-gross td.hole{position:relative;height:46px;padding-top:12px;font-size:var(--t-lg)}
 .grid2 tr.g-net td.hole{height:40px;font-size:var(--t-lg);color:var(--ink);vertical-align:middle}
 .grid2 tr.g-net td.hole .hp{display:block;margin-top:2px;font-size:var(--t-sm);line-height:1;font-weight:700;color:var(--ink2)}
-.grid2 td.tot{background:#E8F0EB;font-weight:800;font-size:var(--t-lg)}
+.grid2 td.tot{background:var(--gtot);font-weight:800;font-size:var(--t-lg)}
 .grid2 tr.g-net td.tot{font-weight:600;color:var(--ink2)}
-.grid2 tr.lead td,.grid2 tr.lead th.lab{background:var(--gold-soft,#F7E8A8)}
-.grid2 tr.lead td.tot{background:#F0DE8E}
 /* dots centered above the gross score */
 .grid2 .dots{position:absolute;top:4px;left:50%;right:auto;transform:translateX(-50%);display:flex;flex-direction:row;gap:3px;pointer-events:none}
 .grid2 .dots i{width:5px;height:5px}
@@ -599,7 +600,6 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .mk{color:var(--ink)}
 .mk.birdie,.mk.eagle,.mk.bogey,.mk.dbl{border:1px solid var(--ink2);color:var(--ink)}
 .mk.eagle,.mk.dbl{box-shadow:inset 0 0 0 2px var(--ringbg,var(--surface)),inset 0 0 0 3px var(--ink2)}
-.grid2 tr.lead{--ringbg:var(--gold-soft,#F7E8A8)}
 .grid2 .mk{min-width:1.9em;height:1.9em;font-size:inherit}
 .today-table td.hole.under,.today-table td.hole.over{color:inherit;font-weight:inherit}
 .today .legend .mk{color:var(--ink)}
@@ -608,7 +608,6 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 /* four-ball points per hole: a small chip under the net score; holes won nothing stay faded */
 .grid2 tr.g-net td.hole .hp{display:block;width:max-content;min-width:1.9em;margin:3px auto 0;padding:2px 6px;border-radius:999px;font-size:var(--t-sm);line-height:1.1;font-weight:800;color:var(--ink2);opacity:.5}
 .grid2 tr.g-net td.hole .hp.on{opacity:1;color:#0E3A2A;background:#D7E7DD}
-.grid2 tr.lead.g-net td.hole .hp.on{background:#fff}
 .grid2 td.hole.ptsc{font-weight:700}
 /* Live standings: R1 F9, R1 B9, R2 and Total all stay visible on a phone */
 .standings.live-cols .col-r{display:table-cell}
@@ -616,7 +615,7 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .standings.live-cols th{white-space:nowrap}
 .standings.live-cols td.total{text-align:right}
 /* Match play: the net score that wins a hole sits in a small dark pill */
-.grid2 .wn,.legend .wn{display:inline-block;min-width:1.9em;padding:2px 6px;border-radius:999px;background:var(--navy);color:#fff;font-weight:800;line-height:1.2;text-align:center}
+.grid2 .wn,.legend .wn{display:inline-block;min-width:1.9em;padding:2px 6px;border-radius:999px;background:var(--pill);color:#fff;font-weight:800;line-height:1.2;text-align:center}
 .legend .wn{min-width:1.7em}
 .grid2 tr.g-net td.tot{font-weight:800}
 /* Match play: each folded match is a tidy row: number, who beat whom, result tag */
@@ -625,8 +624,35 @@ details.today-sec.mp:first-of-type>summary{border-top:0}
 details.today-sec.mp .mp-no{font-size:var(--t-sm);font-weight:800;letter-spacing:.02em;color:var(--muted)}
 details.today-sec.mp .mp-vs{font-weight:600;color:var(--ink2);overflow-wrap:anywhere}
 details.today-sec.mp .mp-vs b{color:var(--ink);font-weight:800}
-details.today-sec.mp .mp-tag{justify-self:end;white-space:nowrap;font-size:var(--t-sm);font-weight:800;padding:3px 10px;border-radius:999px;background:var(--navy);color:#fff}
+details.today-sec.mp .mp-tag{justify-self:end;white-space:nowrap;font-size:var(--t-sm);font-weight:800;padding:3px 10px;border-radius:999px;background:var(--pill);color:#fff}
 details.today-sec.mp .mp-tag.live{background:var(--gold);color:var(--navy)}
 details.today-sec.mp .mp-tag.wait{background:transparent;color:var(--muted);padding-right:0;font-weight:700}
 details.today-sec.mp[open]>summary{background:var(--gold-soft,#fbf1c9)}
 .legend .wn{margin-right:6px}
+
+/* taps on buttons and links never trigger the phone's double-tap zoom */
+button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}
+
+/* bracket: each match shows its score or winner on the top edge of its box */
+.bracket-card .bm-stat{position:absolute;top:-10px;right:10px;max-width:calc(100% - 5.2rem);overflow:hidden;text-overflow:ellipsis;background:var(--surface);padding:0 6px;font-size:var(--t-xs);font-weight:800;color:var(--ink);white-space:nowrap}
+.bracket-card .bm-stat.live{color:var(--gold-ink)}
+
+/* ===== Championship Sunday leaderboard, Masters style: Augusta green head, white rows, red under par ===== */
+.mb{padding:0;margin:0 0 18px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.mb-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px 12px;background:#006747;color:#fff;border-bottom:4px solid #F2BE1A}
+.mb-top h3{margin:0;font-size:var(--t-xl);color:#fff;letter-spacing:.01em}
+.mb-top span{font-size:var(--t-sm);font-weight:700;color:#CFE6DA;text-transform:uppercase;letter-spacing:.08em}
+.mb-banner{margin:0;padding:10px 16px;font-size:var(--t-sm);font-weight:700;color:var(--ink2);background:var(--surface2);border-bottom:1px solid var(--line)}
+.mb-banner.champ{color:var(--ink)}
+.mb-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mb-table th{padding:9px 10px;text-align:center;font-size:var(--t-xs);font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:#006747;white-space:nowrap}
+.mb-table td{padding:12px 10px;text-align:center;font-size:var(--t-md);color:var(--ink);border-top:1px solid var(--line);white-space:nowrap}
+.mb-table th.pos,.mb-table td.pos{text-align:left;padding-left:16px;width:1%}
+.mb-table td.pos{font-weight:800;color:var(--ink2)}
+.mb-table th.who,.mb-table td.who{text-align:left}
+.mb-table td.who{font-weight:800;font-size:var(--t-lg);white-space:normal}
+.mb-table td.tot{font-weight:800;font-size:var(--t-lg)}
+.mb-table td.under{color:#C8102E;font-weight:800}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mb-table td.under{color:#FF7A6B}}
+:root[data-theme="dark"] .mb-table td.under{color:#FF7A6B}
+@media (max-width:480px){.mb-top{padding:12px 12px 10px}.mb-top h3{font-size:var(--t-lg)}.mb-top span{font-size:var(--t-xs);letter-spacing:.05em;white-space:nowrap}.mb-table th{padding-left:3px;padding-right:3px;letter-spacing:.03em}.mb-table td{padding-left:3px;padding-right:3px}.mb-table th.pos,.mb-table td.pos{padding-left:10px}.mb-table th.who,.mb-table td.who{padding-left:6px}.mb-table td.who{font-size:var(--t-md)}.mb-table td.tot{font-size:var(--t-md)}}
