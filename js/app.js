@@ -1175,7 +1175,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   }
 
   function gvizUrl(sheetName){
-    return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:json&sheet="+encodeURIComponent(sheetName)+"&_ts="+Date.now();
+    return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:json&sheet="+encodeURIComponent(sheetName)+"&headers=1&_ts="+Date.now();
   }
 
   // Google's gviz endpoint wraps its JSON in a JS call and sometimes guesses
@@ -1239,6 +1239,17 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   }
 
   // Moving Day rows -> "Match 1".."Match 8": front 9 rows in order, then back 9 rows in order
+  // Final Results tab -> the same shape the live Sunday board uses (only when the year has Sunday finishes and totals)
+  function buildFinalBoard(rows, year){
+    const list = (rows||[]).filter(r=>num(r["Tournament"])===year && r["Golfer"] && num(r["Sunday finish"])!==null && num(r["Sunday total (net to par)"])!==null)
+      .map(r=>({name:canon(r["Golfer"]), pos:num(r["Sunday finish"]), start:num(r["Starting strokes"])||0, total:num(r["Sunday total (net to par)"]), thru:18, tie:false,
+        champ:String(r["Champion"]||"").trim().toUpperCase()==="Y"}))
+      .sort((a,b)=>a.pos-b.pos);
+    if(list.length<2) return null;
+    const champ = list.find(p=>p.champ);
+    return {sunday:list, champion: champ ? champ.name : null};
+  }
+
   function buildMatches(matchRows, year){
     const md = matchRows.filter(r=>num(r["Tournament"])===year && /moving day/i.test(String(r["Stage"]||"")));
     const front = md.filter(r=>/front/i.test(r["Stage"])), back = md.filter(r=>/back/i.test(r["Stage"]));
@@ -1578,10 +1589,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     const chip = document.getElementById("liveChip");
     const sub = document.getElementById("lcSub");
     try{
-      const [pointRows, allMatches, board] = await Promise.all([
+      const [pointRows, allMatches, board, finalRows] = await Promise.all([
         fetchSheetRows("Round Points"),
         fetchSheetRows("Matches"),
-        fetchLiveBoard()
+        fetchLiveBoard(),
+        fetchSheetRows("Final Results").catch(()=>[])
       ]);
       const year = latestYear(pointRows) || latestYear(allMatches);
       const yEl = document.getElementById("liveYear");
@@ -1610,7 +1622,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         forcedStage = null; forcedAlso = []; gapMs = 60000;
         if(yEl) yEl.textContent = year ? year+" tournament" : "";
         renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
-        renderMatchLines(); renderBracketStatus(null); renderSundayLive({sunday:null}); renderSundayBoard(null); renderToday(null);
+        // a finished year: show the final from the Sheet's Final Results tab (Sunday finish, starting strokes, total)
+        const done = year ? buildFinalBoard(finalRows, year) : null;
+        renderMatchLines(); renderBracketStatus(null); renderSundayLive({sunday:null}); renderSundayBoard(done); renderToday(null);
+        const lcm = document.getElementById("lcMain");
+        if(done && done.champion && lcm) lcm.innerHTML = `<b>Final \u00b7 ${esc(canon(done.champion))} wins the DUBB Classic</b>`;
       }
       if(noteEl) noteEl.classList.remove("offline");
       if(chip) chip.classList.remove("offline");
