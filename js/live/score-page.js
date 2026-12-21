@@ -699,25 +699,26 @@
     let scoring = null;
     if(stage === "R1"){
       const bd = boardData(), sec = [];
-      const fr = R1HOLES.slice(0, 9);
+      const fr = R1HOLES.slice(0, 9), bk = R1HOLES.slice(9);
+      const holeInfo = (hs, from) => hs.map((h, i) => ({n: from + i, par: h.par, si: h.si}));
       const backStarted = ["A", "B"].some(g => bd.byGroup[g].players.some(p => S.get("R1", "player:" + p.name).slice(9).some(v => v != null)));
       const lead0 = bd.t.filter(x => x.thru).sort((a, b) => a.toPar - b.toPar || b.thru - a.thru)[0];
-      sec.push({head: "Front 9 scramble, hole by hole", open: !backStarted, sum: lead0 ? "Leader: " + lead0.team.name + " " + sgn(lead0.toPar) : "", grid: true, cols: ["Team", "To par", ...fr.map((h, i) => String(i + 1))],
-        rows: [["Par", "", ...fr.map(h => h.par)], ...(() => {
-          const hardest = fr.reduce((m, h, i) => h.si < fr[m].si ? i : m, 0);
-          const list = bd.t.map((x, ti) => ({x, ti, sc: S.get("R1", "team:" + x.team.name).slice(0, 9)}));
-          const played = list.filter(o => o.x.thru).sort((a, b) => a.x.toPar - b.x.toPar || b.x.thru - a.x.thru), rest = list.filter(o => !o.x.thru);
-          return [...played, ...rest].map(o => { const pos = o.x.thru ? 1 + played.filter(q => q.x.toPar < o.x.toPar).length : null, tie = pos && played.filter(q => q.x.toPar === o.x.toPar).length > 1;
-            return [{pos: pos ? (tie ? "T" + pos : String(pos)) : "–", text: o.x.team.name, lead: pos === 1}, o.x.thru ? sgn(o.x.toPar) : "–", ...o.sc.map((v, i) => ({v, d: v == null ? 0 : v - fr[i].par, s: (o.ti >= 2 && i === hardest) ? 1 : 0}))]; });
-        })()]});
-      const bk = R1HOLES.slice(9);
-      ["A", "B"].forEach(g => { const d = bd.byGroup[g];
-        const list = d.players.map((p, i) => ({p, i, sc: S.get("R1", "player:" + p.name).slice(9), pts: d.fb.totals[i]}));
-        const started = d.fb.holesDone > 0, sorted = started ? list.slice().sort((a, b) => b.pts - a.pts) : list;
-        sec.push({head: "Back 9 four-ball, group " + g + (started ? "" : " (not started)"), open: true, grid: true, cols: ["Golfer", "Pts", ...bk.map((h, i) => String(i + 10))],
-          rows: [["Par", "", ...bk.map(h => h.par)], ...sorted.map(o => { const pos = started ? 1 + list.filter(q => q.pts > o.pts).length : null, tie = pos && list.filter(q => q.pts === o.pts).length > 1;
-            return [{pos: pos ? (tie ? "T" + pos : String(pos)) : "–", text: o.p.name, lead: pos === 1}, started ? o.pts : "–",
-              ...o.sc.map((v, k) => ({v, d: v == null ? 0 : v - bk[k].par, s: E.strokesOnHole(o.p.handicap, bk[k].si), hp: v == null ? null : d.fb.holesDone && d.fb.perHole[k] && d.fb.net.every(n => n[k] != null) ? d.fb.perHole[k][o.i] : null}))]; })]}); });
+      const rank = (items, key, better) => items.map(o => { const done = o.started, pos = done ? 1 + items.filter(q => q.started && better(q[key], o[key])).length : null;
+        return {...o, pos: pos ? ((items.filter(q => q.started && q[key] === o[key]).length > 1 ? "T" : "") + pos) : "–", lead: pos === 1}; });
+      // Front 9: one row per scramble team. The team with a stroke gets one dot on the hardest front-9 hole.
+      const hardest = fr.reduce((m, h, i) => h.si < fr[m].si ? i : m, 0);
+      const teamRows = rank(bd.t.map((x, ti) => ({x, started: !!x.thru, toPar: x.toPar, sc: S.get("R1", "team:" + x.team.name).slice(0, 9), ti})), "toPar", (a, b) => a < b)
+        .sort((a, b) => (a.started === b.started ? 0 : a.started ? -1 : 1) || (a.toPar - b.toPar) || (b.x.thru - a.x.thru));
+      sec.push({head: "Front 9 scramble, hole by hole", open: !backStarted, sum: lead0 ? "Leader: " + lead0.team.name + " " + sgn(lead0.toPar) : "", grid: true, totalLabel: "Total", holes: holeInfo(fr, 1),
+        players: teamRows.map(o => ({pos: o.pos, name: o.x.team.name, metric: o.started ? sgn(o.toPar) : "Not started", meta: o.started ? ["thru " + o.x.thru] : [], lead: o.lead,
+          cells: o.sc.map((v, i) => ({v, s: (o.ti >= 2 && i === hardest) ? 1 : 0}))}))});
+      // Back 9: four-ball. One row per golfer; points won per hole sit under the net score.
+      ["A", "B"].forEach(g => { const d = bd.byGroup[g], started = d.fb.holesDone > 0;
+        const items = rank(d.players.map((p, i) => ({p, i, started, pts: d.fb.totals[i], sc: S.get("R1", "player:" + p.name).slice(9)})), "pts", (a, b) => a > b);
+        const ordered = started ? items.slice().sort((a, b) => b.pts - a.pts) : items;
+        sec.push({head: "Back 9 four-ball, group " + g + (started ? "" : " (not started)"), open: true, grid: true, totalLabel: "Total", holes: holeInfo(bk, 10),
+          players: ordered.map(o => ({pos: o.pos, name: o.p.name, metric: started ? o.pts + " pts" : "Not started", meta: [...(started ? ["thru " + d.fb.holesDone] : []), "HCP " + Math.round(o.p.handicap)], lead: o.lead,
+            cells: o.sc.map((v, k) => ({v, s: E.strokesOnHole(o.p.handicap, bk[k].si), hp: v == null ? null : (d.fb.net.every(n => n[k] != null) ? d.fb.perHole[k][o.i] : null)}))}))}); });
       scoring = {title: "Friday scoring", sections: sec};
     } else if(stage === "R2"){
       const hs = holesOf("R2"), rows = r2Data().slice().sort((a, b) => (b.pts - a.pts) || (b.thru - a.thru));

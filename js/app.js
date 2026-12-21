@@ -1468,6 +1468,27 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       + `</tbody></table></div>`;
   }
   const dots = n => n ? `<span class="dots" title="${n===1?"Stroke":"Strokes"} received on this hole" aria-hidden="true">${"<i></i>".repeat(n)}</span>` : "";
+  // Scorecard-style grid: Hole / Par / Handicap header, then a Gross and a Net row per golfer or team.
+  function markClass(d){ return d<=-2?"eagle":d===-1?"birdie":d===1?"bogey":d>=2?"dbl":""; }
+  function markWords(d){ return d<=-2?", eagle or better":d===-1?", birdie":d===1?", bogey":d>=2?", double bogey or worse":""; }
+  function gridTable(sec){
+    const H = sec.holes, cols = `<colgroup><col class="c-who"><col class="c-lab">${H.map(()=>'<col class="c-hole">').join("")}<col class="c-tot"></colgroup>`;
+    const sum = (arr)=>arr.reduce((t,v)=>t+v,0);
+    const head = `<thead><tr class="h-hole"><th colspan="2" class="stk">Hole</th>${H.map(h=>`<th class="hole">${h.n}</th>`).join("")}<th class="tot">${esc(sec.totalLabel||"Total")}</th></tr>`
+      + `<tr class="h-par"><th colspan="2" class="stk">Par</th>${H.map(h=>`<td>${h.par}</td>`).join("")}<td class="tot">${sum(H.map(h=>h.par))}</td></tr>`
+      + `<tr class="h-si"><th colspan="2" class="stk">Handicap</th>${H.map(h=>`<td>${h.si}</td>`).join("")}<td class="tot"></td></tr></thead>`;
+    const body = sec.players.map(p=>{
+      const played = p.cells.filter(c=>c.v!=null);
+      const gross = played.length ? sum(played.map(c=>c.v)) : "–", net = played.length ? sum(played.map(c=>c.v-(c.s||0))) : "–";
+      const who = `<td class="who" rowspan="2"><span class="pos">${esc(p.pos)}</span><span class="tn"><b>${esc(p.name).split(" &amp; ").join("<br>")}</b><span class="mt">${esc(p.metric||"")}</span>${[].concat(p.meta||[]).map(m=>`<span class="mt">${esc(m)}</span>`).join("")}</span></td>`;
+      const g = p.cells.map((c,i)=>{ if(c.v==null) return `<td class="hole${c.s?" has-s":""}">${dots(c.s)}</td>`; const d=c.v-H[i].par;
+        return `<td class="hole${c.s?" has-s":""}">${dots(c.s)}<span class="mk ${markClass(d)}">${c.v}<span class="sr-only">${markWords(d)}${c.s?", gets a stroke":""}</span></span></td>`; }).join("");
+      const n = p.cells.map(c=>{ if(c.v==null) return `<td class="hole"></td>`; return `<td class="hole">${c.v-(c.s||0)}${c.hp!=null?`<span class="hp" title="Points won on this hole">${c.hp}</span>`:""}</td>`; }).join("");
+      return `<tr class="g-gross${p.lead?" lead":""}">${who}<th class="lab" scope="row"><span>Gross</span></th>${g}<td class="tot">${gross}</td></tr>`
+           + `<tr class="g-net${p.lead?" lead":""}"><th class="lab" scope="row"><span>Net</span></th>${n}<td class="tot">${net}</td></tr>`;
+    }).join("");
+    return `<div class="tbl-scroll" tabindex="0" role="region" aria-label="${esc(sec.head)}. Scroll sideways for all the holes."><table class="today-table grid2">${cols}${head}<tbody>${body}</tbody></table></div>`;
+  }
   const todayUser = {};          // sections the viewer opened or closed by hand: their choice wins over the automatic one
   function renderToday(board){
     const el = document.getElementById("todayScoring"); if(!el) return;
@@ -1477,8 +1498,8 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     el.hidden = false;
     el.innerHTML = `<h3>${esc(sc.title)}</h3>` + sc.sections.map(sec => {
       const isOpen = todayUser[sec.head]!==undefined ? todayUser[sec.head] : sec.open!==false;
-      const table = `<div class="tbl-scroll"${sec.grid?` tabindex="0" role="region" aria-label="${esc(sec.head)}. Scroll sideways for all nine holes."`:""}><table class="today-table${sec.grid?" grid":""}"><thead><tr>${sec.cols.map((c,i)=>`<th${i?' class="col-r"':' style="text-align:left"'}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${sec.rows.map(r=>`<tr${r[0]==="Par"?' class="par-row"':''}>${r.map((v,i)=>{ if(v&&v.pos!==undefined) return `<td class="teamcell${v.lead?" lead":""}"><span class="pos">${esc(v.pos)}</span><span class="tn">${esc(v.text).split(" &amp; ").join("<br>")}</span></td>`; if(v&&typeof v==="object"&&v.v==null) return `<td class="col-r hole${v.s?" has-s":""}">${dots(v.s)}</td>`; if(v&&typeof v==="object") return `<td class="col-r hole ${v.d<0?"under":v.d>0?"over":"even"}${v.hp!=null?" has-hp":""}${v.s?" has-s":""}">${dots(v.s)}<span class="mk ${v.d<=-2?"eagle":v.d===-1?"birdie":v.d===1?"bogey":v.d>=2?"dbl":""}">${esc(String(v.v))}<span class="sr-only">${v.d<=-2?", eagle or better":v.d===-1?", birdie":v.d===1?", bogey":v.d>=2?", double bogey or worse":""}${v.s?", gets a stroke":""}</span></span>${v.hp!=null?`<span class="hp" title="Points won on this hole">${v.hp}</span>`:""}</td>`; return `<td${i?' class="col-r"':''}>${esc(String(v))}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
-      const note = sec.grid&&sec.cols[1]==="Pts" ? `<p class="legend note">Big number is the score. Small number underneath is the points won on that hole.</p>` : "";
+      const table = sec.grid ? gridTable(sec) : `<div class="tbl-scroll"${sec.grid?` tabindex="0" role="region" aria-label="${esc(sec.head)}. Scroll sideways for all nine holes."`:""}><table class="today-table${sec.grid?" grid":""}"><thead><tr>${sec.cols.map((c,i)=>`<th${i?' class="col-r"':' style="text-align:left"'}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${sec.rows.map(r=>`<tr${r[0]==="Par"?' class="par-row"':''}>${r.map((v,i)=>{ if(v&&v.pos!==undefined) return `<td class="teamcell${v.lead?" lead":""}"><span class="pos">${esc(v.pos)}</span><span class="tn">${esc(v.text).split(" &amp; ").join("<br>")}</span></td>`; if(v&&typeof v==="object"&&v.v==null) return `<td class="col-r hole${v.s?" has-s":""}">${dots(v.s)}</td>`; if(v&&typeof v==="object") return `<td class="col-r hole ${v.d<0?"under":v.d>0?"over":"even"}${v.hp!=null?" has-hp":""}${v.s?" has-s":""}">${dots(v.s)}<span class="mk ${v.d<=-2?"eagle":v.d===-1?"birdie":v.d===1?"bogey":v.d>=2?"dbl":""}">${esc(String(v.v))}<span class="sr-only">${v.d<=-2?", eagle or better":v.d===-1?", birdie":v.d===1?", bogey":v.d>=2?", double bogey or worse":""}${v.s?", gets a stroke":""}</span></span>${v.hp!=null?`<span class="hp" title="Points won on this hole">${v.hp}</span>`:""}</td>`; return `<td${i?' class="col-r"':''}>${esc(String(v))}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+      const note = sec.grid&&sec.players.some(p=>p.cells.some(c=>c.hp!=null)) ? `<p class="legend note">Small number under a net score is the points won on that hole.</p>` : "";
       const key = sec.grid ? `<p class="legend" aria-hidden="true"><span class="lg"><span class="mk eagle">2</span> eagle</span><span class="lg"><span class="mk birdie">3</span> birdie</span><span class="lg"><span class="mk bogey">5</span> bogey</span><span class="lg"><span class="mk dbl">6</span> double bogey or worse</span><span class="lg"><span class="dots key"><i></i></span> stroke received</span></p>` : "";
       return `<details class="today-sec" data-k="${esc(sec.head)}"${isOpen?" open":""}><summary><h4>${esc(sec.head)}</h4>${sec.sum?`<span class="sum">${esc(sec.sum)}</span>`:""}</summary>${table}${note}${key}</details>`;
     }).join("");
