@@ -16,13 +16,14 @@ function doPost(e) {
   var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
   try {
     var body = JSON.parse(e.postData.contents);
+    // Live scoring needs no PIN: it can only touch the two Live tabs. Everything else below still needs the PIN.
+    if (body.action === "sync") return out(liveSync(SpreadsheetApp.getActiveSpreadsheet(), body));
     var key = PropertiesService.getScriptProperties().getProperty("DUBB_KEY");
     var cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
     if (fails >= 5) return out({ ok: false, error: "Too many wrong PINs. Try again in an hour." });
     if (!key || body.key !== key) { cache.put("fails", String(fails + 1), 3600); return out({ ok: false, error: "Wrong PIN" }); }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (body.action === "ping") return out({ ok: true, sheet: ss.getName() });
-    if (body.action === "sync") return out(liveSync(ss, body));
     if (body.action !== "finish" || !body.tournament || !body.tables) return out({ ok: false, error: "Bad request" });
     // never overwrite imported history: refuse a year that already has imported Round Results
     var rrSheet = ss.getSheetByName("Round Results");
