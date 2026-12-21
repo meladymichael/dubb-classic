@@ -609,3 +609,9 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .grid2 tr.g-net td.hole .hp{display:block;width:max-content;min-width:1.9em;margin:3px auto 0;padding:2px 6px;border-radius:999px;font-size:var(--t-sm);line-height:1.1;font-weight:800;color:var(--ink2);opacity:.5}
 .grid2 tr.g-net td.hole .hp.on{opacity:1;color:#0E3A2A;background:#D7E7DD}
 .grid2 tr.lead.g-net td.hole .hp.on{background:#fff}
+.grid2 td.hole.ptsc{font-weight:700}
+/* Live standings: R1 F9, R1 B9, R2 and Total all stay visible on a phone */
+.standings.live-cols .col-r{display:table-cell}
+.standings.live-cols td.col-r,.standings.live-cols th.col-r{padding-left:6px;padding-right:6px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.standings.live-cols th{white-space:nowrap}
+.standings.live-cols td.total{text-align:right}

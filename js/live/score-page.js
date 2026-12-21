@@ -685,7 +685,8 @@
   function buildLiveBoard(){
     const sd = seedingData(), r2 = Object.fromEntries(r2Data().map(x => [x.name, x]));
     const list = matchupList(), seeds = sundaySeeds(list), r4 = r4Data(), po = playoff();
-    const standings = sd.ranked.map(r => ({name: r.name, seed: r.seed, fri: r.fri, r2: r.r2pp, pts: r.pts, r2thru: r2[r.name].thru}));
+    const frm = Object.fromEntries(fridayRows().map(r => [r.name, r]));
+    const standings = sd.ranked.map(r => ({name: r.name, seed: r.seed, fri: r.fri, f: frm[r.name].f, b: frm[r.name].b, r2: r.r2pp, pts: r.pts, r2thru: r2[r.name].thru}));
     const sunday = r4 ? r4.all.map(p => ({name: p.name, seed: p.seed, start: p.start, thru: p.thru, total: p.total, pos: p.pos, tie: p.tie, grp: p.grp === "A" ? "Final pairings" : "Others"})) : null;
     const anyR4 = !!(r4 && r4.all.some(p => p.thru > 0));
     const anyR3 = list.some(m => (m.thru || 0) > 0 || m.winner);
@@ -721,8 +722,16 @@
             cells: o.sc.map((v, k) => ({v, s: E.strokesOnHole(o.p.handicap, bk[k].si), hp: v == null ? null : (d.fb.net.every(n => n[k] != null) ? d.fb.perHole[k][o.i] : null)}))}))}); });
       scoring = {title: "Friday scoring", sections: sec};
     } else if(stage === "R2"){
-      const hs = holesOf("R2"), rows = r2Data().slice().sort((a, b) => (b.pts - a.pts) || (b.thru - a.thru));
-      scoring = {title: "Saturday morning scoring", sections: [{head: "Net points", cols: ["Golfer", "Thru", "Points"], rows: rows.map(x => [x.name, x.thru || "–", x.thru ? x.pts : "–"])}]};
+      const hs = holesOf("R2"), all = r2Data(), started = all.some(x => x.thru > 0);
+      const ranked = all.map(x => ({...x, started: x.thru > 0}));
+      const rows = ranked.slice().sort((a, b) => (a.started === b.started ? 0 : a.started ? -1 : 1) || (b.pts - a.pts) || (b.thru - a.thru));
+      const lead2 = rows[0] && rows[0].started ? rows[0] : null;
+      scoring = {title: "Saturday morning scoring", sections: [{head: "Round 2, net points by hole", open: true, sum: lead2 ? "Leader: " + lead2.name + " " + lead2.pts + " pts" : "", grid: true, second: "pts", totalLabel: "Total",
+        holes: hs.map((h, i) => ({n: i + 1, par: h.par, si: h.si})),
+        players: rows.map(x => { const pos = x.started ? 1 + ranked.filter(q => q.started && q.pts > x.pts).length : null, tie = pos && ranked.filter(q => q.started && q.pts === x.pts).length > 1;
+          const sc = S.get("R2", "player:" + x.name);
+          return {pos: pos ? (tie ? "T" : "") + pos : "–", name: x.name, metric: x.started ? x.pts + " pts" : "Not started", meta: ["HCP " + Math.round(hcap[x.name])], lead: pos === 1,
+            cells: sc.map((v, i) => ({v, s: E.strokesOnHole(hcap[x.name], hs[i].si)})), pts: x.per.map(v => v == null ? null : v)}; })}]};
     }
     return {tournament: DubbSync.tournament, updated: Date.now(), stage, scoring, standings,
       matches: list.map(m => ({no: m.no, a: m.a || null, b: m.b || null, winner: m.winner || null, thru: m.thru || 0, line: matchLine(m)})),

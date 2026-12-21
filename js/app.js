@@ -1269,8 +1269,22 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     const hasTotals = ranked.some(g=>g.total!==null && g.total!==undefined);
     const tbl = tbody.closest("table");
     if(tbl) tbl.classList.toggle("no-total", !hasTotals);
-    const head = document.getElementById("standRankHead");
-    if(head) head.textContent = hasTotals ? "Seed" : "Rank";
+    const live = ranked.some(g=>g.f!==undefined);
+    if(tbl) tbl.classList.toggle("live-cols", live);
+    if(tbl){ const tr = tbl.querySelector("thead tr");
+      if(tr) tr.innerHTML = `<th class="pos" id="standRankHead">${hasTotals ? "Seed" : "Rank"}</th><th class="who">Golfer</th>`
+        + (live ? `<th class="col-r">R1 F9</th><th class="col-r">R1 B9</th><th class="col-r">R2</th><th>Total</th>` : `<th class="col-r">R1</th><th class="col-r">R2</th><th>Total pts</th>`); }
+    if(live){
+      tbody.innerHTML = ranked.map((g,idx)=>{
+        const seed = idx+1, key = esc(g.name);
+        return `<tr${seed===1?' class="lead"':''} data-who="${key}"><td class="pos">${seed}</td>`
+          + `<td class="who">${KNOWN_GOLFERS.has(g.name) ? golferLinkHtml(g.name) : esc(g.name)}</td>`
+          + `<td class="col-r">${g.f}</td><td class="col-r">${g.b}</td><td class="col-r">${g.r2}</td>`
+          + `<td class="total" data-total="${esc(fmtNum(g.total))}">${fmtNum(g.total)}</td></tr>`;
+      }).join("");
+      tbody.querySelectorAll("tr").forEach(tr=>{ prevText["tot:"+tr.dataset.who] = tr.querySelector(".total").dataset.total; });
+      return;
+    }
     tbody.innerHTML = ranked.map((g,idx)=>{
       const seed = idx+1;
       const plc = v => (v===null||v===undefined) ? "–" : /^\d+(\/\d+)*$/.test(String(v)) ? String(v).split("/").map(x=>ordinal(x)).join(" / ") : String(v);
@@ -1436,8 +1450,8 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     return y >= (historyYear||0);
   }
   function liveStandings(board){
-    return board.standings.map((g,i)=>({name:canon(g.name), r1:g.fri+" pts",
-      r2:g.r2+" pts"+(g.r2thru>0&&g.r2thru<18?" · thru "+g.r2thru:""), total:g.pts, _i:i}));
+    return board.standings.map((g,i)=>({name:canon(g.name), f:g.f!==undefined?g.f:g.fri, b:g.b!==undefined?g.b:0,
+      r2:g.r2, total:g.pts, _i:i}));
   }
   function liveMatchRows(board){
     return board.matches.slice(0,8).map(m=>({"Match":"Match "+m.no,"Player 1":canon(m.a),"Player 2":canon(m.b),"Winner":canon(m.winner)}));
@@ -1483,9 +1497,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       const who = `<td class="who" rowspan="2"><span class="pos">${esc(p.pos)}</span><span class="tn"><b>${esc(p.name).split(" &amp; ").join("<br>")}</b><span class="mt">${esc(p.metric||"")}</span>${[].concat(p.meta||[]).map(m=>`<span class="mt">${esc(m)}</span>`).join("")}</span></td>`;
       const g = p.cells.map((c,i)=>{ if(c.v==null) return `<td class="hole${c.s?" has-s":""}">${dots(c.s)}</td>`; const d=c.v-H[i].par;
         return `<td class="hole${c.s?" has-s":""}">${dots(c.s)}<span class="mk ${markClass(d)}">${c.v}<span class="sr-only">${markWords(d)}${c.s?", gets a stroke":""}</span></span></td>`; }).join("");
-      const n = p.cells.map(c=>{ if(c.v==null) return `<td class="hole"></td>`; return `<td class="hole">${c.v-(c.s||0)}</td>`; }).join("");
+      const byPts = sec.second==="pts" && p.pts;
+      const n = byPts ? p.pts.map(v=>`<td class="hole${v==null?"":" ptsc"}">${v==null?"":v}</td>`).join("") : p.cells.map(c=>{ if(c.v==null) return `<td class="hole"></td>`; return `<td class="hole">${c.v-(c.s||0)}</td>`; }).join("");
+      const net2 = byPts ? (p.pts.some(v=>v!=null) ? p.pts.reduce((t,v)=>t+(v||0),0) : "–") : net;
       return `<tr class="g-gross${p.lead?" lead":""}">${who}<th class="lab" scope="row"><span>Gross</span></th>${g}<td class="tot">${gross}</td></tr>`
-           + `<tr class="g-net${p.lead?" lead":""}"><th class="lab" scope="row"><span>Net</span></th>${n}<td class="tot">${net}</td></tr>`;
+           + `<tr class="g-net${p.lead?" lead":""}"><th class="lab" scope="row"><span>${byPts?"Pts":"Net"}</span></th>${n}<td class="tot">${net2}</td></tr>`;
     }).join("");
     return `<div class="tbl-scroll" tabindex="0" role="region" aria-label="${esc(sec.head)}. Scroll sideways for all the holes."><table class="today-table grid2">${cols}${head}<tbody>${body}</tbody></table></div>`;
   }
