@@ -693,7 +693,24 @@
     const stage = anyR4 || (r4 && !anyR3) ? "R4" : anyR3 ? "R3" : anyR2 ? "R2" : "R1";
     const done = !!(r4 && r4.all.every(p => p.thru === 18));
     const champ = po && po.winner ? po.winner.name : (done && r4.all.filter(p => p.pos === 1).length === 1 ? r4.all.find(p => p.pos === 1).name : null);
-    return {tournament: DubbSync.tournament, updated: Date.now(), stage, standings,
+    // Hole-by-hole progress for the early rounds, so the website shows scores as they come in, not just points
+    const parOf = (hs, sc) => hs.reduce((t, h, i) => t + (sc[i] != null ? h.par : 0), 0);
+    const sgn = n => n === 0 ? "E" : n > 0 ? "+" + n : "−" + Math.abs(n);
+    let scoring = null;
+    if(stage === "R1"){
+      const bd = boardData(), sec = [];
+      const fr = R1HOLES.slice(0, 9);
+      sec.push({head: "Front 9 scramble, hole by hole", grid: true, cols: ["Team", "To par", ...fr.map((h, i) => String(i + 1))],
+        rows: [["Par", "", ...fr.map(h => h.par)], ...bd.t.map(x => { const sc = S.get("R1", "team:" + x.team.name).slice(0, 9);
+          return [x.team.name, x.thru ? sgn(x.toPar) : "–", ...sc.map((v, i) => v == null ? "" : {v, d: v - fr[i].par})]; })]});
+      ["A", "B"].forEach(g => { const d = bd.byGroup[g];
+        sec.push({head: "Back 9 four-ball, group " + g, cols: ["Golfer", "Thru", "Points"], rows: d.players.map((p, i) => [p.name, d.fb.holesDone || "–", d.fb.holesDone ? d.fb.totals[i] : "–"])}); });
+      scoring = {title: "Friday scoring", sections: sec};
+    } else if(stage === "R2"){
+      const hs = holesOf("R2"), rows = r2Data().slice().sort((a, b) => (b.pts - a.pts) || (b.thru - a.thru));
+      scoring = {title: "Saturday morning scoring", sections: [{head: "Net points", cols: ["Golfer", "Thru", "Points"], rows: rows.map(x => [x.name, x.thru || "–", x.thru ? x.pts : "–"])}]};
+    }
+    return {tournament: DubbSync.tournament, updated: Date.now(), stage, scoring, standings,
       matches: list.map(m => ({no: m.no, a: m.a || null, b: m.b || null, winner: m.winner || null, thru: m.thru || 0, line: matchLine(m)})),
       seeds, sunday, playoff: po ? {leaders: po.lead.map(p => p.name), winner: po.winner ? po.winner.name : null, bySeed: !!po.bySeed} : null,
       champion: champ, finished: done && !!champ};

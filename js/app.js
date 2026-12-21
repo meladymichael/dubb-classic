@@ -1467,6 +1467,13 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       + rows.map(p=>`<tr${p.pos===1?' class="lead"':''}><td class="pos">${p.tie?"T":""}${p.pos}</td><td class="who">${KNOWN_GOLFERS.has(canon(p.name)) ? golferLinkHtml(canon(p.name)) : esc(p.name)}</td><td class="col-r">${p.thru===18?"F":(p.thru||"–")}</td><td class="col-r">${signed(p.start)}</td><td class="total">${p.thru?signed(p.total):"–"}</td></tr>`).join("")
       + `</tbody></table></div>`;
   }
+  function renderToday(board){
+    const el = document.getElementById("todayScoring"); if(!el) return;
+    const sc = board && board.scoring;
+    if(!sc){ el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = `<h3>${esc(sc.title)}</h3>` + sc.sections.map(sec => `<h4>${esc(sec.head)}</h4><div class="tbl-scroll"><table class="today-table${sec.grid?" grid":""}"><thead><tr>${sec.cols.map((c,i)=>`<th${i?' class="col-r"':' style="text-align:left"'}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${sec.rows.map(r=>`<tr${r[0]==="Par"?' class="par-row"':''}>${r.map((v,i)=>{ if(v&&typeof v==="object") return `<td class="col-r hole ${v.d<0?"under":v.d>0?"over":"even"}">${esc(String(v.v))}</td>`; return `<td${i?' class="col-r"':''}>${esc(String(v))}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
+  }
   let lastFetch = 0, gapMs = 60000;
 
   async function refreshLive(force){
@@ -1493,7 +1500,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         forcedStage = board.stage==="R4" ? "seeding" : board.stage==="R3" ? "bracket" : "standings";
         if(yEl) yEl.textContent = board.tournament+" tournament";
         renderAll(liveStandings(board), liveMatchRows(board));
-        renderMatchLines(board); renderSundayLive(board);
+        renderMatchLines(board); renderSundayLive(board); renderToday(board);
+        if(board.stage==="R1"||board.stage==="R2"){
+          const main0 = document.getElementById("lcMain");
+          if(main0) main0.innerHTML = board.stage==="R1" ? "<b>Friday · Round 1</b> · scores coming in" : "<b>Saturday morning · Round 2</b> · scores coming in";
+        }
         if(board.sunday && board.sunday.some(p=>p.thru>0)){
           const top = board.sunday[0], main = document.getElementById("lcMain");
           if(main) main.innerHTML = board.champion ? `<b>Final · ${esc(canon(board.champion))} wins the DUBB Classic</b>`
@@ -1505,7 +1516,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         forcedStage = null; gapMs = 60000;
         if(yEl) yEl.textContent = year ? year+" tournament" : "";
         renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
-        renderMatchLines({matches:[]}); renderSundayLive({sunday:null});
+        renderMatchLines({matches:[]}); renderSundayLive({sunday:null}); renderToday(null);
       }
       if(noteEl) noteEl.classList.remove("offline");
       if(chip) chip.classList.remove("offline");
