@@ -540,3 +540,8 @@ details.stage>summary:focus-visible{outline-offset:0}
 .today-table.grid th:nth-child(n+3),.today-table.grid td:nth-child(n+3){box-sizing:border-box;width:2.75rem;min-width:2.75rem;max-width:2.75rem;padding-left:0;padding-right:0;text-align:center}
 .today-table.grid td:nth-child(n+3) .mk{margin:0 auto}
 .today-table.grid th:first-child,.today-table.grid td:first-child{padding-left:10px}
+
+/* Four-ball: small points-won number under each score */
+.today-table td.has-hp{padding-top:6px;padding-bottom:4px;line-height:1}
+.today-table td.has-hp .hp{display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.today .legend.note{margin-top:8px;display:block}
