@@ -751,7 +751,7 @@
           : m.up === 0 ? "All square" : (m.up > 0) === (side === A) ? Math.abs(m.up) + " up" : Math.abs(m.up) + " down";
         const lead = side => m.winner ? m.winner === side.who : m.up !== 0 && (m.up > 0) === (side === A);
         const seedOf = {}; sd.ranked.forEach(r => seedOf[r.name] = r.seed);
-        const tag = m.winner ? (m.margin || (m.sd ? "Extra hole" : m.tb ? "Tiebreak" : "Won")) : m.thru === 0 ? "Not started" : m.up === 0 ? "All square · " + m.thru : Math.abs(m.up) + " up · " + m.thru;
+        const tag = m.winner ? (m.margin || (m.sd ? "Extra hole" : m.tb ? "Tiebreak" : "Won")) : m.thru === 0 ? "Not started" : m.sd && !m.winner ? "Sudden death" : m.up === 0 ? "All square thru " + m.thru : Math.abs(m.up) + " up thru " + m.thru;
         return {head: "Match " + m.no + ": " + m.a + " v " + m.b, open: !m.winner && m.thru > 0, sum: matchLine(m), mpRow: {no: m.no, a: m.a, b: m.b, winner: m.winner || null, leader: !m.winner && m.up !== 0 ? (m.up > 0 ? m.a : m.b) : null, tag, kind: m.winner ? "done" : m.thru ? "live" : "wait"}, grid: true, mp: true, totalLabel: "Won",
           holes: Array.from({length: n}, (_, i) => ({n: m.lo + i + 1, par: H[m.lo + i].par, si: H[m.lo + i].si})),
           players: [A, B].map(x => ({pos: String(seedOf[x.who] || ""), name: x.who, metric: status(x), meta: ["HCP " + Math.round(hcap[x.who])], lead: lead(x), cells: x.cells, tot: ["", x.won]}))};
