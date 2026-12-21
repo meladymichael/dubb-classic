@@ -124,7 +124,7 @@
   // Scores live under "playoff:<name>", slot k = k-th playoff hole.
   const poHole = () => holesOf("R4")[D.r4PlayoffHole];
   function r4Leaders(){ const d = r4Data(); if(!d || !d.all.every(p => p.thru === 18)) return []; const l = d.all.filter(p => p.pos === 1); return l.length > 1 ? l : []; }
-  const poNet = (p, k) => { const v = S.get("R4", "playoff:"+p.name)[k]; return v == null ? null : v - E.strokesOnHole(p.handicap, poHole().si); };
+  const poNet = (p, k) => { const v = S.get("R4", "playoff:"+p.name)[k]; return v == null ? null : E.counted(v, poHole().par) - E.strokesOnHole(p.handicap, poHole().si); };
   function playoff(){
     const lead = r4Leaders(); if(!lead.length) return null;
     if(S.meta("r4seedwin")){ const w = lead.slice().sort((a, b) => a.seed - b.seed)[0]; return {lead, rounds: [], k: 0, survivors: lead, winner: w, bySeed: true}; }
@@ -202,18 +202,18 @@
     const gross = rows.map(valueFor);
     if(isR3()){
       if(rows.length < 2) return rows.map(() => ({net:"–", tag:"wait"}));
-      const net = rows.map((r, i) => gross[i] - r.strokes);
+      const net = rows.map((r, i) => E.counted(gross[i], h.par) - r.strokes);
       return rows.map((r, i) => ({net: net[i], tag: net[i] < net[1-i] ? "win" : net[i] > net[1-i] ? "lose" : "halve"}));
     }
-    if(isR4() && state.group === "P"){ const net = rows.map((r, i) => gross[i] - r.strokes), low = Math.min(...net);
+    if(isR4() && state.group === "P"){ const net = rows.map((r, i) => E.counted(gross[i], h.par) - r.strokes), low = Math.min(...net);
       return rows.map((r, i) => ({net: net[i], tag: rows.length < 2 ? "run" : net[i] === low ? (net.filter(n => n === low).length > 1 ? "halve" : "win") : "lose", label: rows.length < 2 ? "" : undefined})); }
     const gl = groupPlayers(state.group);
     if(isR4()) return gl.map((g, i) => {
       const sc = S.get("R4", "player:"+g.name).slice(), v = realVal(rows[i]); if(v != null) sc[state.hole] = v;
       const t = E.sundayTotal(holes, sc, g.handicap, g.start);
-      return {net: E.netOnHole(gross[i], g.handicap, h.si), tag:"run", label: `Total ${signed(t.total)}`};
+      return {net: E.netOnHole(gross[i], g.handicap, h.si, h.par), tag:"run", label: `Total ${signed(t.total)}`};
     });
-    if(isR2()) return gl.map((g, i) => ({net: E.netOnHole(gross[i], g.handicap, h.si), pts: E.netPoints(gross[i], h.par, g.handicap, h.si)}));
+    if(isR2()) return gl.map((g, i) => ({net: E.netOnHole(gross[i], g.handicap, h.si, h.par), pts: E.netPoints(gross[i], h.par, g.handicap, h.si)}));
     const fb = E.fourBall([h], gl, Object.fromEntries(gl.map((g, i) => [g.name, [gross[i]]])));
     return gl.map((g, i) => ({net: fb.net[i][0], pts: fb.perHole[0][i]}));
   }
@@ -391,7 +391,7 @@
       const sc = S.get("R2", "player:"+g.name);
       const per = hs.map((h, i) => sc[i] == null ? null : E.netPoints(sc[i], h.par, g.handicap, h.si));
       const thru = sc.filter(v => v != null).length;
-      const netStrokes = hs.reduce((s2, h, i) => s2 + (sc[i] == null ? 0 : E.netOnHole(sc[i], g.handicap, h.si)), 0);
+      const netStrokes = hs.reduce((s2, h, i) => s2 + (sc[i] == null ? 0 : E.netOnHole(sc[i], g.handicap, h.si, h.par)), 0);
       return {name:g.name, grp, per, thru, netStrokes, pts: per.reduce((a, b) => a + (b || 0), 0)};
     });
     const pl = E.placementPoints(all.map(x => x.thru ? x.pts : null), tbl, true);
@@ -407,7 +407,7 @@
       const gi = byGroup[grp].players.findIndex(p => p.name === g.name);
       const b = byGroup[grp].pl[gi].points || 0;
       const sc = S.get("R1", "player:"+g.name);
-      const b9net = R1HOLES.reduce((s2, h, i) => (i < 9 || sc[i] == null) ? s2 : s2 + E.netOnHole(sc[i], g.handicap, h.si), 0);
+      const b9net = R1HOLES.reduce((s2, h, i) => (i < 9 || sc[i] == null) ? s2 : s2 + E.netOnHole(sc[i], g.handicap, h.si, h.par), 0);
       const b9n = sc.slice(9).filter(v => v != null).length;
       return {name:g.name, hcap:g.handicap, f, b, tot:f+b, b9net, b9n};
     });
@@ -645,7 +645,7 @@
     r2Data().forEach(x => roundPoints.push({round: "R2", golfer: x.name, place: x.place, points: x.pp}));
     const matches = matchupList().filter(m => m.a && m.b && !m.partial && !m.tbd && m.winner).map(m => {
       const wins = k => m.res.filter(v => v === k).length;
-      return {round: "R3", stage: "Moving Day " + (m.no <= 4 ? "front 9" : "back 9"), match: "Match " + m.no, p1: m.a, p2: m.b, winner: m.winner, p1holes: wins("A"), p2holes: wins("B"),
+      return {round: "R3", stage: "Moving Day " + (m.no <= 4 ? "front 9" : "back 9"), match: "Match " + m.no, p1: m.a, p2: m.b, winner: m.winner, p1holes: wins("A"), p2holes: wins("B"), margin: m.margin || (m.sd ? "Sudden death" : m.up ? Math.abs(m.up) + " up" : ""),
         how: m.sd ? "Sudden death" : m.tb ? (m.tb.by === "net" ? "Lower back 9 net" : "Higher seed") : "Net match play"}; });
     const ranked = seedingData().ranked, r4 = r4Data(), po = playoff();
     const champ = po && po.winner ? po.winner.name : (r4 && r4.all.filter(p => p.pos === 1).length === 1 && r4.all.every(p => p.thru === 18) ? r4.all.find(p => p.pos === 1).name : null);

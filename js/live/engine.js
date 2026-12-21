@@ -16,7 +16,11 @@
     return back === 0 ? 0 : -back;
   }
 
-  const netOnHole = (gross, handicap, si) => gross - strokesOnHole(handicap, si);
+  // MAX SCORE (owner rule, from 2026): a score on a hole counts at most double par (8 on a par 4), then handicap strokes come off.
+  // The golfer's real gross is still what is saved and shown; only the NET used for points, matches and Sunday is capped.
+  const MAX_SCORE_TIMES_PAR = 2;
+  const counted = (gross, par) => (gross == null || par == null) ? gross : Math.min(gross, MAX_SCORE_TIMES_PAR * par);
+  const netOnHole = (gross, handicap, si, par) => counted(gross, par) - strokesOnHole(handicap, si);
 
   // Placement points with ties split: values[i] is the score, lower is better unless higherIsBetter.
   // table e.g. [15,10,5,3]. Players tied for places k..m share the average of those places' points.
@@ -45,7 +49,7 @@
     const perHole = holes.map(() => golfers.map(() => 0));
     const net = golfers.map(g => holes.map((h, i) => {
       const gr = (scores[g.name] || [])[i];
-      return gr == null ? null : netOnHole(gr, g.handicap, h.si);
+      return gr == null ? null : netOnHole(gr, g.handicap, h.si, h.par);
     }));
     let holesDone = 0;
     holes.forEach((h, i) => {
@@ -84,7 +88,7 @@
   // net 1 or better (a net hole-in-one) = 10; net albatross (3 under par, e.g. a 2 on a par 5) = 7; net eagle (2 under) = 5; birdie 3; par 2; bogey 1; double bogey or worse 0.
   function netPoints(gross, par, handicap, si) {
     if (gross == null) return null;
-    const net = netOnHole(gross, handicap, si);
+    const net = netOnHole(gross, handicap, si, par);
     if (net <= 1) return 10;
     const d = net - par;
     return d <= -3 ? 7 : d === -2 ? 5 : d === -1 ? 3 : d === 0 ? 2 : d === 1 ? 1 : 0;
@@ -139,7 +143,7 @@
     const diff = strokeDiff(a.handicap, b.handicap);
     const raw = holes.map((h, i) => {
       if (sa[i] == null || sb[i] == null) return null;
-      const na = sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0);
+      const na = counted(sa[i], h.par) - (diff > 0 ? strokeFn(diff, h.si) : 0), nb = counted(sb[i], h.par) - (diff < 0 ? strokeFn(-diff, h.si) : 0);
       return na < nb ? "A" : na > nb ? "B" : "H";
     });
     // Replay the holes in order. The match is over at the first hole where the leader is ahead by more than the holes left;
@@ -167,7 +171,7 @@
     const diff = strokeDiff(a.handicap, b.handicap), res = [];
     for (let i = 9; i < holes18.length; i++) {
       if (sa[i] == null || sb[i] == null) return { winner: null, decidedAt: null, next: i, res };
-      const na = sa[i] - (diff > 0 ? strokeFn(diff, holes18[i].si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, holes18[i].si) : 0);
+      const na = counted(sa[i], holes18[i].par) - (diff > 0 ? strokeFn(diff, holes18[i].si) : 0), nb = counted(sb[i], holes18[i].par) - (diff < 0 ? strokeFn(-diff, holes18[i].si) : 0);
       res.push(na < nb ? "A" : na > nb ? "B" : "H");
       if (na !== nb) return { winner: na < nb ? "A" : "B", decidedAt: i, next: i, res };
     }
@@ -180,7 +184,7 @@
     strokeFn = strokeFn || matchStrokesOnHole;
     const diff = strokeDiff(a.handicap, b.handicap);
     let na = 0, nb = 0;
-    holes.forEach((h, i) => { na += sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0); nb += sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0); });
+    holes.forEach((h, i) => { na += counted(sa[i], h.par) - (diff > 0 ? strokeFn(diff, h.si) : 0); nb += counted(sb[i], h.par) - (diff < 0 ? strokeFn(-diff, h.si) : 0); });
     if (na !== nb) return { winner: na < nb ? "A" : "B", by: "net", netA: na, netB: nb };
     return { winner: seedA < seedB ? "A" : "B", by: "seed", netA: na, netB: nb };
   }
@@ -190,10 +194,10 @@
   // holes [{par,si}], gross: 18 scores (null = not played). total = net to par for the holes played + starting strokes.
   function sundayTotal(holes, gross, handicap, start) {
     let thru = 0, net = 0, par = 0;
-    holes.forEach((h, i) => { if (gross[i] == null) return; thru++; net += netOnHole(gross[i], handicap, h.si); par += h.par; });
+    holes.forEach((h, i) => { if (gross[i] == null) return; thru++; net += netOnHole(gross[i], handicap, h.si, h.par); par += h.par; });
     const toPar = net - par;
     return { thru, netStrokes: net, toPar, total: toPar + start };
   }
 
-  return { strokeDiff, SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  return { strokeDiff, SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, counted, MAX_SCORE_TIMES_PAR, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
 });

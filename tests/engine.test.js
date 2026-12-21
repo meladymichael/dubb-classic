@@ -197,3 +197,15 @@ test("match play: scores entered after the match closed are kept but the result 
   assert.equal(m.winner, "A"); assert.equal(m.margin, "5&4"); assert.equal(m.thru, 5); assert.equal(m.up, 5);
   assert.equal(m.res.filter(r => r === "A").length, 5);
 });
+
+test("max score: a hole counts at most double par before strokes", () => {
+  assert.equal(E.counted(9, 4), 8);
+  assert.equal(E.counted(7, 4), 7);
+  assert.equal(E.counted(null, 4), null);
+  assert.equal(E.netOnHole(9, 26, 1, 4), 8 - 2);          // capped at 8, then 2 strokes on the hardest hole
+  assert.equal(E.netOnHole(9, 26, 1), 9 - 2);             // no par given: no cap
+  assert.equal(E.netPoints(12, 4, 0, 5), 0);
+  const holes = [{ par: 4, si: 1 }, { par: 4, si: 2 }];
+  const t = E.sundayTotal(holes, [9, 5], 0, 0);
+  assert.equal(t.netStrokes, 8 + 5);
+});

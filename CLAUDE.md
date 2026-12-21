@@ -34,3 +34,7 @@ All design work in this folder must use these skills. Do not hand-roll design de
 
 ## Live scoring
 - Plan and decisions live in `docs/live-scoring-plan.md`. 18Birdies has no public data access; scores come from our own entry page (Option 1). 18Birdies stays the official record.
+
+## Rules and data notes: READ FIRST for any analysis or dashboard work
+- `docs/tournament-rules-and-data-notes.md` holds the tournament rules, the rules that changed by year (max score from 2026, the 7-golfer 2024 Sunday, no handicap strokes in the Friday scramble), what to trust, and the checks every number must pass. Do not analyze or build stats without reading it.
+- The Sheet's layout is the source of truth; change the code to fit the Sheet, not the other way round.

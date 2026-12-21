@@ -34,10 +34,10 @@ scr.forEach((t, i) => t.members.forEach(n => pts.push({Year: YEAR, Round: "R1 Fr
   for (let x = 0; x < 4; x++) for (let y = x + 1; y < 4; y++) { let wx = 0, wy = 0;
     back.forEach((h, k) => { if (fb.net[x][k] < fb.net[y][k]) wx++; else if (fb.net[x][k] > fb.net[y][k]) wy++; });
     fbMatches.push({Year: YEAR, Stage: "R1 4-Ball (Group " + gk + ")", "Player 1": pl[x].name, "Player 2": pl[y].name, Result: wx === wy ? "Halved" : (wx > wy ? pl[x].name : pl[y].name), Score: wx + "-" + wy}); } });
-names.forEach(n => b9net[n] = C.R1.holes.slice(9).reduce((s, h, i) => s + E.netOnHole(scores.R1[n][9 + i], hc[n], h.si), 0));
+names.forEach(n => b9net[n] = C.R1.holes.slice(9).reduce((s, h, i) => s + E.netOnHole(scores.R1[n][9 + i], hc[n], h.si, h.par), 0));
 // ---- Saturday morning: net points, 40..5
 const r2pts = names.map(n => C.R2.holes.reduce((s, h, i) => s + E.netPoints(scores.R2[n][i], h.par, hc[n], h.si), 0));
-const r2net = names.map(n => C.R2.holes.reduce((s, h, i) => s + E.netOnHole(scores.R2[n][i], hc[n], h.si), 0));
+const r2net = names.map(n => C.R2.holes.reduce((s, h, i) => s + E.netOnHole(scores.R2[n][i], hc[n], h.si, h.par), 0));
 const r2pl = E.placementPoints(r2pts, [40,35,30,25,20,15,10,5], true);
 names.forEach((n, i) => pts.push({Year: YEAR, Round: "R2 (net points)", Golfer: n, Detail: r2pts[i] + " hole points, place " + r2pl[i].place, Points: r2pl[i].points}));
 // ---- Seeding
