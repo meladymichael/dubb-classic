@@ -457,3 +457,13 @@ details.stage.is-now{box-shadow:0 0 0 2px var(--gold)}
 details.stage:not(.is-now):not([open])>summary h3{color:var(--ink2)}
 .standings.no-total th:last-child,.standings.no-total td.total{display:none}
 @media (prefers-reduced-motion:reduce){details.stage>summary::after{transition:none}}
+
+/* polish pass: collapsed rows stay one line; stage spacing comes from the flex gap only */
+.stages>details.stage{margin:0}
+details.stage>summary h3{font-size:var(--t-xl);line-height:1.2}
+details.stage:not([open])>summary{min-height:48px}
+
+header.hero .score-link{align-self:flex-start;width:fit-content}
+#logistics .two-col{align-items:start}
+details.stage>summary{padding:0 6px;border-radius:8px}
+details.stage>summary:focus-visible{outline-offset:0}
