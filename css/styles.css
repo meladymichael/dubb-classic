@@ -441,3 +441,19 @@ header.hero .score-link:hover{background:var(--gold);color:var(--navy)}
 header.hero .score-link:active{transform:scale(.97)}
 header.hero .score-link:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){header.hero .score-link{transition:none}}
+
+/* Live Leaderboard: lead with the current stage, earlier stages collapsed below */
+.stages{display:flex;flex-direction:column;gap:22px}
+details.stage>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+details.stage>summary::-webkit-details-marker{display:none}
+details.stage>summary h3{margin:0;flex:0 1 auto}
+details.stage>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s var(--ease-out,ease-out)}
+details.stage[open]>summary::after{transform:rotate(-135deg)}
+details.stage[open]>summary{margin-bottom:6px}
+details.stage>summary:focus-visible{outline:3px solid var(--navy-soft);outline-offset:3px;border-radius:6px}
+.now-tag{display:none;background:var(--gold);color:var(--navy);font-weight:800;font-size:var(--t-sm);padding:2px 10px;border-radius:999px}
+details.stage.is-now .now-tag{display:inline-block}
+details.stage.is-now{box-shadow:0 0 0 2px var(--gold)}
+details.stage:not(.is-now):not([open])>summary h3{color:var(--ink2)}
+.standings.no-total th:last-child,.standings.no-total td.total{display:none}
+@media (prefers-reduced-motion:reduce){details.stage>summary::after{transition:none}}

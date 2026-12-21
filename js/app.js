@@ -1266,6 +1266,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   function renderStandings(ranked){
     const tbody = document.getElementById("standingsBody");
     if(!tbody) return;
+    const hasTotals = ranked.some(g=>g.total!==null && g.total!==undefined);
+    const tbl = tbody.closest("table");
+    if(tbl) tbl.classList.toggle("no-total", !hasTotals);
+    const head = document.getElementById("standRankHead");
+    if(head) head.textContent = hasTotals ? "Seed" : "Rank";
     tbody.innerHTML = ranked.map((g,idx)=>{
       const seed = idx+1;
       const plc = v => (v===null||v===undefined) ? "–" : String(v).split("/").map(x=>ordinal(x)).join(" / ");
@@ -1325,6 +1330,23 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     }
     main.innerHTML = html;
     if(go) go.textContent = goText;
+    applyStage(allDone ? "seeding" : (hasPairs ? "bracket" : "standings"));
+  }
+
+  // Lead with whatever is happening now; earlier stages stay below, collapsed, for reference.
+  let lastStage = null;
+  function applyStage(stage){
+    const ids = ["seeding","bracket","standings"];          // most recent stage first
+    const order = [stage].concat(ids.filter(x=>x!==stage));
+    const changed = stage !== lastStage;
+    ids.forEach(id=>{
+      const el = document.getElementById("stage-"+id);
+      if(!el) return;
+      el.style.order = order.indexOf(id);
+      el.classList.toggle("is-now", id===stage);
+      if(changed) el.open = (id===stage);                    // don't fight a golfer who opened or closed one by hand
+    });
+    lastStage = stage;
   }
 
   function renderAll(ranked, matchRows){
