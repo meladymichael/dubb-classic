@@ -183,14 +183,13 @@
       });
     }
     if(state.hole < 9){
-      return groups[state.group].map((t, ti) => ({team: ti, kind:"team", key:"team:"+t.name, label:t.name, sub:(teams.indexOf(t) >= 2 && isHardest(state.hole)) ? "Team gets a stroke on this hole" : "", par:h.par}));
+      return groups[state.group].map((t, ti) => ({team: ti, kind:"team", key:"team:"+t.name, label:t.name, sub:"", par:h.par}));
     }
     return groupPlayers(state.group).map(g => {
       const st = E.strokesOnHole(g.handicap, h.si);
       return {team: groups[state.group].findIndex(t => t.members.includes(g.name)), kind:"player", key:"player:"+g.name, label:g.name, sub: st>0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : (st<0 ? "Gives back a stroke" : "No stroke here"), par:h.par, dots:st};
     });
   }
-  function isHardest(i){ return holes[i].si === Math.min(...holes.slice(0,9).map(x => x.si)); }
   const savedVal = row => { const v = S.get(ROUND.id, row.key)[state.hole]; return v != null ? v : null; };
   const touchedVal = row => { const v = drafts()[row.key]; return v != null ? v : null; };
   const realVal = row => touchedVal(row) ?? savedVal(row);          // an actual entered score, or null
@@ -367,7 +366,7 @@
     const front = holes.slice(0,9);
     const t = teams.map((tm, i) => {
       const sc = S.get(ROUND.id, "team:"+tm.name).slice(0,9);
-      const r = E.scrambleTeam(front, sc, i >= 2);
+      const r = E.scrambleTeam(front, sc);
       const parPlayed = front.reduce((s, h, k) => s + (sc[k] != null ? h.par : 0), 0);
       return {team: tm, thru: r.holesDone, toPar: r.holesDone ? r.total - parPlayed : null};
     });
@@ -547,7 +546,7 @@
     $("boardTitle").textContent = "Live board";
     $("boardSub").textContent = front9 ? `${ROUND.day} · ${ROUND.course} · Front 9 scramble · placement points ${D.placementTable.join(" / ")}, ties split`
       : `${ROUND.day} · ${ROUND.course} · Back 9 four-ball · Group ${state.group} · placement points ${D.placementTable.join(" / ")}, ties split`;
-    let html = !front9 ? "" : `<div class="bd-card"><h3>Front 9 · Two-man scramble</h3><p class="fig-sub">Score to par. Teams 3 and 4 take a stroke off the hardest hole. Provisional until every team has finished.</p>`;
+    let html = !front9 ? "" : `<div class="bd-card"><h3>Front 9 · Two-man scramble</h3><p class="fig-sub">Gross score to par, no handicap strokes. Provisional until every team has finished.</p>`;
     if(front9) html += `<div class="tbl-scroll"><table><thead><tr><th>Team</th><th class="num">Thru</th><th class="num">To par</th><th class="num">Place</th><th class="num">Points</th></tr></thead><tbody>` +
       t.slice().sort((a,b) => (a.toPar==null)-(b.toPar==null) || a.toPar-b.toPar).map(x =>
         `<tr class="${x.place===1?'top':''}"><td>${esc(x.team.name)}</td><td class="num">${x.thru}</td><td class="num">${x.toPar==null?"–":(x.toPar>0?"+":"")+x.toPar}</td><td class="num">${x.place||"–"}</td><td class="num">${x.points==null?"–":fmt(x.points)}</td></tr>`).join("") +
@@ -638,7 +637,7 @@
     const bd = boardData(), front = R1HOLES.slice(0, 9);
     const teamResults = teams.map((tm, i) => { const sc = S.get("R1", "team:"+tm.name).slice(0, 9), done = sc.filter(v => v != null).length;
       if(done < 9) return null;
-      const r = E.scrambleTeam(front, sc, i >= 2), par = front.reduce((a, h) => a + h.par, 0);
+      const r = E.scrambleTeam(front, sc), par = front.reduce((a, h) => a + h.par, 0);
       return {team: tm.name, members: tm.name, gross: sc.reduce((a, v) => a + v, 0), score: r.total, toPar: r.total - par, birdies: sc.filter((v, k) => v < front[k].par).length, place: bd.t[i].place, points: bd.t[i].points}; }).filter(Boolean);
     const roundPoints = [];
     bd.t.forEach(x => x.team.members.forEach(n => roundPoints.push({round: "R1 front 9", golfer: n, place: x.place, points: x.points})));
@@ -714,13 +713,12 @@
       const lead0 = bd.t.filter(x => x.thru).sort((a, b) => a.toPar - b.toPar || b.thru - a.thru)[0];
       const rank = (items, key, better) => items.map(o => { const done = o.started, pos = done ? 1 + items.filter(q => q.started && better(q[key], o[key])).length : null;
         return {...o, pos: pos ? ((items.filter(q => q.started && q[key] === o[key]).length > 1 ? "T" : "") + pos) : "–", lead: pos === 1}; });
-      // Front 9: one row per scramble team. The team with a stroke gets one dot on the hardest front-9 hole.
-      const hardest = fr.reduce((m, h, i) => h.si < fr[m].si ? i : m, 0);
+      // Front 9: one row per scramble team, gross, no strokes.
       const teamRows = rank(bd.t.map((x, ti) => ({x, started: !!x.thru, toPar: x.toPar, sc: S.get("R1", "team:" + x.team.name).slice(0, 9), ti})), "toPar", (a, b) => a < b)
         .sort((a, b) => (a.started === b.started ? 0 : a.started ? -1 : 1) || (a.toPar - b.toPar) || (b.x.thru - a.x.thru));
       sec.push({head: "Front 9 scramble, hole by hole", open: !backStarted, sum: lead0 ? "Leader: " + lead0.team.name + " " + sgn(lead0.toPar) : "", grid: true, totalLabel: "Total", holes: holeInfo(fr, 1),
         players: teamRows.map(o => ({pos: o.pos, name: o.x.team.name, metric: o.started ? sgn(o.toPar) : "Not started", meta: o.started ? ["thru " + o.x.thru] : [], lead: o.lead,
-          cells: o.sc.map((v, i) => ({v, s: (o.ti >= 2 && i === hardest) ? 1 : 0}))}))});
+          cells: o.sc.map(v => ({v, s: 0}))}))});
       // Back 9: four-ball. One row per golfer; points won per hole sit under the net score.
       ["A", "B"].forEach(g => { const d = bd.byGroup[g], started = d.fb.holesDone > 0;
         const items = rank(d.players.map((p, i) => ({p, i, started, pts: d.fb.totals[i], sc: S.get("R1", "player:" + p.name).slice(9)})), "pts", (a, b) => a > b);

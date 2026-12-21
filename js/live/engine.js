@@ -60,16 +60,14 @@
     return { perHole, totals, net, netTotals, holesDone };
   }
 
-  // SCRAMBLE: one team gross per hole. A team in strokeTeams gets one stroke on the hardest hole of the nine.
-  function scrambleTeam(holes, teamScores, getsStroke) {
-    let hardest = 0;
-    holes.forEach((h, i) => { if (h.si < holes[hardest].si) hardest = i; });
+  // SCRAMBLE: one team gross per hole. Scored GROSS: no handicap strokes are given for the front 9 (owner rule).
+  function scrambleTeam(holes, teamScores) {
     let total = 0, holesDone = 0;
     holes.forEach((h, i) => {
       const s = teamScores[i];
       if (s == null) return;
       holesDone++;
-      total += s - (getsStroke && i === hardest ? 1 : 0);
+      total += s;
     });
     return { total, holesDone };
   }

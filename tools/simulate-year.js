@@ -21,7 +21,7 @@ names.forEach(n => { ["R1","R2","R3","R4"].forEach(r => scores[r][n] = C[r].hole
 // ---- Friday: scramble teams (front 9) + four-ball (back 9)
 const teamsRaw = E.makeScrambleTeams(golfers), r1g = (() => { const o = shuffle([0,1,2,3]); return {A: o.slice(0,2), B: o.slice(2)}; })();
 const front = C.R1.holes.slice(0, 9), back = C.R1.holes.slice(9);
-const scr = teamsRaw.map((m, i) => { const g = front.map(h => Math.max(1, Math.round(h.par + (rnd() < .3 ? -1 : rnd() < .5 ? 0 : 1)))); return {members: m, gross: g, total: E.scrambleTeam(front, g, i >= 2).total}; });
+const scr = teamsRaw.map((m, i) => { const g = front.map(h => Math.max(1, Math.round(h.par + (rnd() < .3 ? -1 : rnd() < .5 ? 0 : 1)))); return {members: m, gross: g, total: E.scrambleTeam(front, g).total}; });
 const f9pl = E.placementPoints(scr.map(t => t.total), [15,10,5,3], false);
 const fridayPts = Object.fromEntries(names.map(n => [n, 0])), b9net = {};
 scr.forEach((t, i) => t.members.forEach(n => fridayPts[n] += f9pl[i].points));

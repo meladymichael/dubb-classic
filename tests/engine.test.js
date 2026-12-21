@@ -57,11 +57,11 @@ test("four-ball only counts a hole once all four have scored", () => {
   assert.equal(r.holesDone, 1); assert.deepEqual(r.totals, [1,0]);
 });
 
-test("scramble: team 3/4 stroke comes off the hardest hole of the nine", () => {
+test("scramble: scored gross, no handicap strokes", () => {
   const holes = [{si:5},{si:1},{si:9}];
-  assert.deepEqual(E.scrambleTeam(holes, [4,4,4], false), {total:12, holesDone:3});
-  assert.deepEqual(E.scrambleTeam(holes, [4,4,4], true), {total:11, holesDone:3});
-  assert.deepEqual(E.scrambleTeam(holes, [4,null,4], false), {total:8, holesDone:2});
+  assert.deepEqual(E.scrambleTeam(holes, [4,4,4]), {total:12, holesDone:3});
+  assert.deepEqual(E.scrambleTeam(holes, [4,4,4], true), {total:12, holesDone:3});
+  assert.deepEqual(E.scrambleTeam(holes, [4,null,4]), {total:8, holesDone:2});
 });
 
 test("scramble teams pair best handicap with worst, 2nd with 2nd-worst", () => {
