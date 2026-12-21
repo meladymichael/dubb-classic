@@ -1,7 +1,12 @@
 /* Score store: saves to this phone (localStorage) and remembers when each piece last changed,
    so js/live/sync.js can share it with the other phones through the Google Sheet. */
 (function(){
-  const KEY = "dubb-live-demo-v1";
+  // Scores are kept per tournament name in this browser, so a TEST- name always starts empty and test scores can never
+  // follow you into the real tournament. (The tournament setup is shared on purpose: it is not a score.)
+  const BASE = "dubb-live-demo-v1";
+  const TID = (new URLSearchParams(location.search).get("tournament") || "").trim() || "DUBB-" + new Date().getFullYear();
+  const KEY = "dubb-live-v2-" + TID;
+  const SETUP_KEY = BASE + "-setup";
   const TSK = KEY + "-ts";                       // when each piece last changed on this phone: {"s|R1|player:Melady": ms, "m|chip:Ange": ms, "u|setup": ms}
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } };
   const save = d => localStorage.setItem(KEY, JSON.stringify(d));
@@ -21,16 +26,16 @@
     meta(k){ return metaAll()[k]; },
     setMeta(k, v){ const m = metaAll(); m[k] = v; localStorage.setItem(KEY+"-meta", JSON.stringify(m)); touch("m|"+k); window.dispatchEvent(new Event("dubb-scores")); },
     // Tournament setup (golfers, handicaps, groups). Kept apart from scores so clearing demo scores never wipes it.
-    setup(){ try { return JSON.parse(localStorage.getItem(KEY+"-setup")); } catch(e){ return null; } },
-    setSetup(o){ localStorage.setItem(KEY+"-setup", JSON.stringify(o)); touch("u|setup"); window.dispatchEvent(new Event("dubb-setup")); },
-    clearSetup(){ localStorage.removeItem(KEY+"-setup"); window.dispatchEvent(new Event("dubb-setup")); },
+    setup(){ try { return JSON.parse(localStorage.getItem(SETUP_KEY)); } catch(e){ return null; } },
+    setSetup(o){ localStorage.setItem(SETUP_KEY, JSON.stringify(o)); touch("u|setup"); window.dispatchEvent(new Event("dubb-setup")); },
+    clearSetup(){ localStorage.removeItem(SETUP_KEY); window.dispatchEvent(new Event("dubb-setup")); },
     reset(){ localStorage.removeItem(KEY); localStorage.removeItem(KEY+"-meta"); localStorage.removeItem(TSK); window.dispatchEvent(new Event("dubb-scores")); },
 
     // ---- used by the live sync (js/live/sync.js) ----
     ts: tsAll,
     // everything that can be shared, as {k, v, ts}
     dump(){
-      const out = [], t = tsAll(), d = load(), m = metaAll(), su = localStorage.getItem(KEY+"-setup");
+      const out = [], t = tsAll(), d = load(), m = metaAll(), su = localStorage.getItem(SETUP_KEY);
       Object.keys(d).forEach(r => Object.keys(d[r]).forEach(key => { const k = "s|"+r+"|"+key; out.push({k, v: JSON.stringify(d[r][key]), ts: t[k] || 0}); }));
       Object.keys(m).forEach(name => { const k = "m|"+name; out.push({k, v: JSON.stringify(m[name]), ts: t[k] || 0}); });
       if(su) out.push({k: "u|setup", v: su, ts: t["u|setup"] || 0});
@@ -57,12 +62,12 @@
       }
       if(k === "u|setup"){
         if(at <= mine || !(opts && opts.applySetup)) return false;
-        if(localStorage.getItem(KEY+"-setup") === item.v) { setTs(k, at); return false; }
-        localStorage.setItem(KEY+"-setup", item.v); setTs(k, at);
+        if(localStorage.getItem(SETUP_KEY) === item.v) { setTs(k, at); return false; }
+        localStorage.setItem(SETUP_KEY, item.v); setTs(k, at);
         window.dispatchEvent(new Event("dubb-setup")); return true;
       }
       return false;
     }
   };
-  window.addEventListener("storage", e => { if(e.key===KEY) window.dispatchEvent(new Event("dubb-scores")); if(e.key===KEY+"-setup") window.dispatchEvent(new Event("dubb-setup")); });
+  window.addEventListener("storage", e => { if(e.key===KEY) window.dispatchEvent(new Event("dubb-scores")); if(e.key===SETUP_KEY) window.dispatchEvent(new Event("dubb-setup")); });
 })();
