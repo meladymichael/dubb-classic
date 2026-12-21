@@ -14,4 +14,6 @@ Also still open from this session:
 - Verify match-play stroke placement against a finished 18Birdies card; trace Brown's 5.1 vs 5.0 avg net rounding.
 - Setup page writing to the Sheet (Entries, Courses, etc.) is not built yet.
 - Dates are stored as plain text in Tournaments/Rounds.
-- Later (not now): combine the Sheet tabs "Course Tees" and "Courses" into one.
+- DONE 2026-12-21: "Course Tees" merged into "Courses" (Course, City, State, Tee, Par, Rating, Slope, Yards); Course Tees tab deleted.
+- Decide how the groups are determined for Friday and Saturday morning (ask how they pick them: set in advance or drawn on the day), then build it. Goes with item 1.
+- Walk through how tournament names work in plain steps (DUBB-2026 is automatic; TEST-anything is only for testing).

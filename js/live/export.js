@@ -16,7 +16,7 @@
 
     T["Tournaments"] = [[Y, s.year, s.location || "", s.startDate || "", s.endDate || "", s.notes || ""]];
     T["Entries"] = s.golfers.map(g => [Y, g.name, g.handicap, g.rookie ? "Y" : "", "Y", 0]);
-    T["Courses"] = Object.keys(s.courses).map(c => [c, "", ""]);
+    T["Courses"] = Object.keys(s.courses).map(c => [c, "", "", "", "", "", "", ""]);
     T["Holes"] = Object.entries(s.courses).flatMap(([c, o]) => o.holes.map((h, i) => [c, i + 1, h.par, h.si]));
     T["Rounds"] = s.rounds.map(r => [Y, r.id, r.day, "", r.course, "", r.format || ""]);
     T["Groups"] = [
@@ -82,7 +82,7 @@
   const HEADERS = {
     "Tournaments": ["Tournament", "Year", "Location", "Start date", "End date", "Notes"],
     "Entries": ["Tournament", "Golfer", "Handicap", "Rookie", "Eligible", "Rounds missed"],
-    "Courses": ["Course", "City", "State"],
+    "Courses": ["Course", "City", "State", "Tee", "Par", "Rating", "Slope", "Yards"],
     "Holes": ["Course", "Hole", "Par", "Stroke index"],
     "Rounds": ["Tournament", "Round", "Day", "Date", "Course", "Tee", "Format"],
     "Groups": ["Tournament", "Round", "Group", "Golfer"],
