@@ -1333,11 +1333,11 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     applyStage(allDone ? "seeding" : (hasPairs ? "bracket" : "standings"));
   }
 
-  // Lead with whatever is happening now; earlier stages stay below, collapsed, for reference.
+  // Stages stay in tournament order. The current one is open and marked; the others are collapsed for reference.
   let lastStage = null;
   function applyStage(stage){
-    const ids = ["seeding","bracket","standings"];          // most recent stage first
-    const order = [stage].concat(ids.filter(x=>x!==stage));
+    const ids = ["standings","bracket","seeding"];          // tournament order; only the current stage is open
+    const order = ids;
     const changed = stage !== lastStage;
     ids.forEach(id=>{
       const el = document.getElementById("stage-"+id);
