@@ -700,21 +700,24 @@
     if(stage === "R1"){
       const bd = boardData(), sec = [];
       const fr = R1HOLES.slice(0, 9);
-      sec.push({head: "Front 9 scramble, hole by hole", grid: true, cols: ["Team", "To par", ...fr.map((h, i) => String(i + 1))],
+      const backStarted = ["A", "B"].some(g => bd.byGroup[g].players.some(p => S.get("R1", "player:" + p.name).slice(9).some(v => v != null)));
+      const lead0 = bd.t.filter(x => x.thru).sort((a, b) => a.toPar - b.toPar || b.thru - a.thru)[0];
+      sec.push({head: "Front 9 scramble, hole by hole", open: !backStarted, sum: lead0 ? "Leader: " + lead0.team.name + " " + sgn(lead0.toPar) : "", grid: true, cols: ["Team", "To par", ...fr.map((h, i) => String(i + 1))],
         rows: [["Par", "", ...fr.map(h => h.par)], ...(() => {
-          const list = bd.t.map(x => ({x, sc: S.get("R1", "team:" + x.team.name).slice(0, 9)}));
+          const hardest = fr.reduce((m, h, i) => h.si < fr[m].si ? i : m, 0);
+          const list = bd.t.map((x, ti) => ({x, ti, sc: S.get("R1", "team:" + x.team.name).slice(0, 9)}));
           const played = list.filter(o => o.x.thru).sort((a, b) => a.x.toPar - b.x.toPar || b.x.thru - a.x.thru), rest = list.filter(o => !o.x.thru);
           return [...played, ...rest].map(o => { const pos = o.x.thru ? 1 + played.filter(q => q.x.toPar < o.x.toPar).length : null, tie = pos && played.filter(q => q.x.toPar === o.x.toPar).length > 1;
-            return [{pos: pos ? (tie ? "T" + pos : String(pos)) : "–", text: o.x.team.name, lead: pos === 1}, o.x.thru ? sgn(o.x.toPar) : "–", ...o.sc.map((v, i) => v == null ? "" : {v, d: v - fr[i].par})]; });
+            return [{pos: pos ? (tie ? "T" + pos : String(pos)) : "–", text: o.x.team.name, lead: pos === 1}, o.x.thru ? sgn(o.x.toPar) : "–", ...o.sc.map((v, i) => ({v, d: v == null ? 0 : v - fr[i].par, s: (o.ti >= 2 && i === hardest) ? 1 : 0}))]; });
         })()]});
       const bk = R1HOLES.slice(9);
       ["A", "B"].forEach(g => { const d = bd.byGroup[g];
         const list = d.players.map((p, i) => ({p, i, sc: S.get("R1", "player:" + p.name).slice(9), pts: d.fb.totals[i]}));
         const started = d.fb.holesDone > 0, sorted = started ? list.slice().sort((a, b) => b.pts - a.pts) : list;
-        sec.push({head: "Back 9 four-ball, group " + g + (started ? "" : " (not started)"), grid: true, cols: ["Golfer", "Pts", ...bk.map((h, i) => String(i + 10))],
+        sec.push({head: "Back 9 four-ball, group " + g + (started ? "" : " (not started)"), open: true, grid: true, cols: ["Golfer", "Pts", ...bk.map((h, i) => String(i + 10))],
           rows: [["Par", "", ...bk.map(h => h.par)], ...sorted.map(o => { const pos = started ? 1 + list.filter(q => q.pts > o.pts).length : null, tie = pos && list.filter(q => q.pts === o.pts).length > 1;
             return [{pos: pos ? (tie ? "T" + pos : String(pos)) : "–", text: o.p.name, lead: pos === 1}, started ? o.pts : "–",
-              ...o.sc.map((v, k) => v == null ? "" : {v, d: v - bk[k].par, hp: d.fb.holesDone && d.fb.perHole[k] && d.fb.net.every(n => n[k] != null) ? d.fb.perHole[k][o.i] : null})]; })]}); });
+              ...o.sc.map((v, k) => ({v, d: v == null ? 0 : v - bk[k].par, s: E.strokesOnHole(o.p.handicap, bk[k].si), hp: v == null ? null : d.fb.holesDone && d.fb.perHole[k] && d.fb.net.every(n => n[k] != null) ? d.fb.perHole[k][o.i] : null}))]; })]}); });
       scoring = {title: "Friday scoring", sections: sec};
     } else if(stage === "R2"){
       const hs = holesOf("R2"), rows = r2Data().slice().sort((a, b) => (b.pts - a.pts) || (b.thru - a.thru));
