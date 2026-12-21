@@ -491,9 +491,13 @@ details.stage>summary:focus-visible{outline-offset:0}
 .today-table td:first-child{font-weight:700}
 .today-table.grid{min-width:520px}
 .today-table.grid th,.today-table.grid td{padding-left:7px;padding-right:7px}
-.today-table.grid td:first-child,.today-table.grid th:first-child{position:sticky;left:0;z-index:1;white-space:nowrap;font-size:var(--t-sm);max-width:9.5em;overflow:hidden;text-overflow:ellipsis}
+.today-table.grid td:first-child,.today-table.grid th:first-child{position:sticky;left:0;z-index:1;white-space:nowrap;font-size:var(--t-sm);max-width:14em;overflow:hidden;text-overflow:ellipsis}
 .today-table.grid td:first-child{background:var(--surface)}
 .today-table.grid th:first-child{background:var(--navy);color:#fff}
 .today-table .par-row td{color:var(--ink2);font-size:var(--t-sm);border-bottom:2px solid var(--line)}
 .today-table td.hole.under{font-weight:800;color:#1B7A4B}
 .today-table td.hole.over{color:#9A3412}
+.today-table td.teamcell .pos{display:inline-block;min-width:2.4em;margin-right:6px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.today-table td.teamcell.lead .pos{color:var(--gold-ink,#7A5B00)}
+.today-table tr:has(td.teamcell.lead) td{background:var(--gold-soft,#F7E8A8)}
+.today-table.grid tr:has(td.teamcell.lead) td:first-child{background:var(--gold-soft,#F7E8A8)}

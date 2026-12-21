@@ -1472,7 +1472,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     const sc = board && board.scoring;
     if(!sc){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
-    el.innerHTML = `<h3>${esc(sc.title)}</h3>` + sc.sections.map(sec => `<h4>${esc(sec.head)}</h4><div class="tbl-scroll"><table class="today-table${sec.grid?" grid":""}"><thead><tr>${sec.cols.map((c,i)=>`<th${i?' class="col-r"':' style="text-align:left"'}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${sec.rows.map(r=>`<tr${r[0]==="Par"?' class="par-row"':''}>${r.map((v,i)=>{ if(v&&typeof v==="object") return `<td class="col-r hole ${v.d<0?"under":v.d>0?"over":"even"}">${esc(String(v.v))}</td>`; return `<td${i?' class="col-r"':''}>${esc(String(v))}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
+    el.innerHTML = `<h3>${esc(sc.title)}</h3>` + sc.sections.map(sec => `<h4>${esc(sec.head)}</h4><div class="tbl-scroll"><table class="today-table${sec.grid?" grid":""}"><thead><tr>${sec.cols.map((c,i)=>`<th${i?' class="col-r"':' style="text-align:left"'}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${sec.rows.map(r=>`<tr${r[0]==="Par"?' class="par-row"':''}>${r.map((v,i)=>{ if(v&&v.pos!==undefined) return `<td class="teamcell${v.lead?" lead":""}"><span class="pos">${esc(v.pos)}</span>${esc(v.text)}</td>`; if(v&&typeof v==="object") return `<td class="col-r hole ${v.d<0?"under":v.d>0?"over":"even"}">${esc(String(v.v))}</td>`; return `<td${i?' class="col-r"':''}>${esc(String(v))}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`).join("");
   }
   let lastFetch = 0, gapMs = 60000;
 
