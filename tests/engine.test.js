@@ -190,3 +190,10 @@ test("decimal handicaps: each plays to the rounded number, a match is played off
   const m = E.matchPlay(H, {name:"A", handicap:11.9}, {name:"B", handicap:9.4}, Array(9).fill(5), Array(9).fill(5));
   assert.deepEqual(m.strokes, {a:3, b:0});
 });
+
+test("match play: scores entered after the match closed are kept but the result stays 5&4", () => {
+  const a = {name:"A", handicap:10}, b = {name:"B", handicap:10};
+  const m = E.matchPlay(NINE, a, b, sc(3,3,3,3,3,3,3,3,3), sc(5,5,5,5,5,5,5,5,5));
+  assert.equal(m.winner, "A"); assert.equal(m.margin, "5&4"); assert.equal(m.thru, 5); assert.equal(m.up, 5);
+  assert.equal(m.res.filter(r => r === "A").length, 5);
+});

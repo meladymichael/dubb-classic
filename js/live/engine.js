@@ -139,19 +139,26 @@
   function matchPlay(holes, a, b, sa, sb, strokeFn) {
     strokeFn = strokeFn || matchStrokesOnHole;
     const diff = strokeDiff(a.handicap, b.handicap);
-    const res = holes.map((h, i) => {
+    const raw = holes.map((h, i) => {
       if (sa[i] == null || sb[i] == null) return null;
       const na = sa[i] - (diff > 0 ? strokeFn(diff, h.si) : 0), nb = sb[i] - (diff < 0 ? strokeFn(-diff, h.si) : 0);
       return na < nb ? "A" : na > nb ? "B" : "H";
     });
-    const aW = res.filter(r => r === "A").length, bW = res.filter(r => r === "B").length;
-    const thru = res.filter(r => r != null).length, up = aW - bW, n = holes.length;
+    // Replay the holes in order. The match is over at the first hole where the leader is ahead by more than the holes left;
+    // that score stands (5&4) even if more holes are entered afterwards. Those later scores are kept but don't count.
+    const n = holes.length, res = holes.map(() => null);
+    let up = 0, thru = 0, closed = false;
+    for (let i = 0; i < n; i++) {
+      if (raw[i] == null) continue;
+      res[i] = raw[i]; thru++;
+      if (raw[i] === "A") up++; else if (raw[i] === "B") up--;
+      if (up !== 0 && Math.abs(up) > n - thru) { closed = true; break; }
+    }
     const remaining = n - thru;
-    const closed = up !== 0 && Math.abs(up) > remaining;                       // can't be caught: match is over
     const finished = thru === n;
-    const winner = (closed || finished) && up !== 0 ? (up > 0 ? "A" : "B") : null;
+    const winner = closed ? (up > 0 ? "A" : "B") : null;
     const halved = finished && up === 0;
-    const margin = closed && remaining > 0 ? `${Math.abs(up)}&${remaining}` : finished && up !== 0 ? `${Math.abs(up)} up` : null;
+    const margin = closed ? (remaining > 0 ? `${Math.abs(up)}&${remaining}` : `${Math.abs(up)} up`) : null;
     return { res, up, thru, winner, halved, closed, finished, margin, strokes: { a: diff > 0 ? diff : 0, b: diff < 0 ? -diff : 0 } };
   }
 

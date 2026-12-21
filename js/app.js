@@ -1349,7 +1349,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
 
   // Stages stay in tournament order. The current one is open and marked; the others are collapsed for reference.
   let lastStage = null;
-  let forcedStage = null;
+  let forcedStage = null, forcedAlso = [];
   function applyStage(stage){
     if(forcedStage) stage = forcedStage;
     const ids = ["standings","bracket","seeding"];          // tournament order; only the current stage is open
@@ -1360,7 +1360,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       if(!el) return;
       el.style.order = order.indexOf(id);
       el.classList.toggle("is-now", id===stage);
-      if(changed) el.open = (id===stage);                    // don't fight a golfer who opened or closed one by hand
+      if(changed) el.open = (id===stage) || forcedAlso.includes(id);                    // don't fight a golfer who opened or closed one by hand
     });
     lastStage = stage;
   }
@@ -1468,6 +1468,8 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
   function renderMatchLines(){ const ul = document.getElementById("matchLines"); if(ul){ ul.hidden = true; ul.innerHTML = ""; } }
   function renderBracketStatus(board){
     const rows = {};
+    // After Moving Day the scoring panel moves on to Sunday, so finished matches keep their result from the board's match list.
+    if(board && board.matches) board.matches.forEach(m => { if(m.winner && m.tag) rows[m.no] = {no:m.no, winner:m.winner, tag:m.tag, kind:"done"}; });
     if(board && board.scoring) board.scoring.sections.forEach(sec => { if(sec.mpRow) rows[sec.mpRow.no] = sec.mpRow; });
     document.querySelectorAll(".bracket-card").forEach(card => {
       const lab = card.querySelector(".bm-label"); if(!lab) return;
@@ -1492,7 +1494,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
     el.innerHTML = `<div class="mb-top"><h3>Championship Sunday</h3><span>Net stroke play</span></div>${banner}`
       + `<div class="tbl-scroll"><table class="mb-table"><thead><tr><th class="pos">Standing</th><th class="who">Golfer</th><th>Thru</th><th>Start</th><th>Today</th><th>Total</th></tr></thead><tbody>`
       + rows.map(p=>{ const today = p.thru ? p.total - p.start : null;
-          return `<tr><td class="pos">${p.thru ? (p.tie?"T":"")+p.pos : "\u2013"}</td><td class="who">${esc(canon(p.name))}</td><td>${p.thru===18?"F":(p.thru||"\u2013")}</td><td class="${cls(p.start).trim()}">${sc(p.start)}</td><td class="${today===null?"":cls(today).trim()}">${today===null?"\u2013":sc(today)}</td><td class="tot${p.thru?cls(p.total):""}">${p.thru?sc(p.total):"\u2013"}</td></tr>`; }).join("")
+          return `<tr><td class="pos">${(p.tie?"T":"")+p.pos}</td><td class="who">${esc(canon(p.name))}</td><td>${p.thru===18?"F":(p.thru||"\u2013")}</td><td class="${cls(p.start).trim()}">${sc(p.start)}</td><td class="${today===null?"":cls(today).trim()}">${today===null?"\u2013":sc(today)}</td><td class="tot${cls(p.total)}">${sc(p.total)}</td></tr>`; }).join("")
       + `</tbody></table></div>`;
   }
   function renderSundayLive(board){
@@ -1586,6 +1588,9 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       let t = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
       if(live){
         forcedStage = board.stage==="R4" ? "seeding" : board.stage==="R3" ? "bracket" : "standings";
+        forcedAlso = board.stage==="R2" ? ["bracket"] : [];      // Saturday morning is under way: show the projected bracket below the standings
+        const bh = document.querySelector("#stage-bracket summary h3");
+        if(bh) bh.textContent = board.stage==="R2" ? "Projected Round 3 \u2014 Match Play Bracket" : "Round 3 \u2014 Match Play Bracket";
         if(yEl) yEl.textContent = (liveYear(board.tournament)||board.tournament)+" tournament";
         renderAll(liveStandings(board), liveMatchRows(board));
         renderMatchLines(); renderBracketStatus(board); renderSundayLive(board); renderSundayBoard(board); renderToday(board);
@@ -1601,7 +1606,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         if(board._updated) t = new Date(board._updated).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
         gapMs = board.finished || (board._updated && Date.now()-board._updated > 3*3600*1000) ? 60000 : 15000;
       } else {
-        forcedStage = null; gapMs = 60000;
+        forcedStage = null; forcedAlso = []; gapMs = 60000;
         if(yEl) yEl.textContent = year ? year+" tournament" : "";
         renderAll(year ? buildStandings(pointRows, year) : [], year ? buildMatches(allMatches, year) : []);
         renderMatchLines(); renderBracketStatus(null); renderSundayLive({sunday:null}); renderSundayBoard(null); renderToday(null);
