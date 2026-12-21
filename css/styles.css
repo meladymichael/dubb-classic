@@ -619,3 +619,14 @@ details.today-sec>summary:focus-visible{outline:3px solid var(--gold);outline-of
 .grid2 .wn,.legend .wn{display:inline-block;min-width:1.9em;padding:2px 6px;border-radius:999px;background:var(--navy);color:#fff;font-weight:800;line-height:1.2;text-align:center}
 .legend .wn{min-width:1.7em}
 .grid2 tr.g-net td.tot{font-weight:800}
+/* Match play: each folded match is a tidy row: number, who beat whom, result tag */
+details.today-sec.mp>summary{display:grid;grid-template-columns:3.6rem 1fr auto;align-items:center;column-gap:10px;min-height:56px;padding:6px 44px 6px 16px;border-top:1px solid var(--line,#e3e8e4)}
+details.today-sec.mp:first-of-type>summary{border-top:0}
+details.today-sec.mp .mp-no{font-size:var(--t-sm);font-weight:800;letter-spacing:.02em;color:var(--muted)}
+details.today-sec.mp .mp-vs{font-weight:600;color:var(--ink2);overflow-wrap:anywhere}
+details.today-sec.mp .mp-vs b{color:var(--ink);font-weight:800}
+details.today-sec.mp .mp-tag{justify-self:end;white-space:nowrap;font-size:var(--t-sm);font-weight:800;padding:3px 10px;border-radius:999px;background:var(--navy);color:#fff}
+details.today-sec.mp .mp-tag.live{background:var(--gold);color:var(--navy)}
+details.today-sec.mp .mp-tag.wait{background:transparent;color:var(--muted);padding-right:0;font-weight:700}
+details.today-sec.mp[open]>summary{background:var(--gold-soft,#fbf1c9)}
+.legend .wn{margin-right:6px}
