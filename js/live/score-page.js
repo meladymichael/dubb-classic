@@ -648,7 +648,10 @@
     adm("admMsg").textContent = okSetup ? "" : "Fill in the Setup page first. These are the example golfers.";
     adm("admSave").disabled = !okSetup;
   }
-  adm("admBtn").addEventListener("click", () => { const p = adm("admPanel"); p.hidden = !p.hidden; if(!p.hidden){ renderAdminRound(); p.scrollIntoView({block: "start"}); } });
+  adm("admBtn").addEventListener("click", () => { const p = adm("admPanel"); p.hidden = false; renderAdminRound(); p.scrollIntoView({block: "start"}); adm("admTitle").focus({preventScroll: true}); });
+  adm("admClose").addEventListener("click", () => { adm("admPanel").hidden = true; adm("adminBtn").focus(); });
+  // keep a practice or past tournament when going over to setup
+  document.querySelectorAll('a[href="setup.html"]').forEach(a => { a.href = "setup.html" + location.search; });
   adm("admForm").addEventListener("submit", async e => {
     e.preventDefault(); if(!okSetup) return;
     const pin = adm("admPin").value.trim();

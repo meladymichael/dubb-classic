@@ -1,6 +1,7 @@
 .live-body{padding-bottom:40px}
 .hero-slim{padding:16px 0 18px}
-.hero-slim .wrap{display:block}
+.hero-slim .wrap{display:block;position:relative}
+.hero-slim .wrap>.admin{position:absolute;top:0;right:20px}
 .hero-slim h1{font-size:var(--t-3xl)}
 .back-site{display:inline-flex;align-items:center;min-height:44px;color:var(--on-fairway-2);text-decoration:none;font-weight:700;font-size:var(--t-sm)}
 .back-site:hover{color:#fff}

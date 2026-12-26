@@ -18,6 +18,15 @@
     <a class="back-site" href="./">← The DUBB Classic</a>
     <h1>Live scoring</h1>
     <p class="est" id="lvSub"></p>
+    <div class="admin" id="admin">
+      <button type="button" class="admin-btn" id="adminBtn" aria-expanded="false" aria-controls="adminMenu">Admin
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <ul class="admin-menu" id="adminMenu">
+        <li><button type="button" id="admBtn">Change this round</button></li>
+        <li><a href="setup.html">Tournament setup</a></li>
+      </ul>
+    </div>
   </div>
 </header>
 <div class="demo-banner" role="note"><strong>Demo data.</strong> Fake handicaps and courses. Scores save only in this browser. <a href="setup.html">Tournament setup</a></div>
@@ -57,18 +66,18 @@
   <section class="demo-tools" aria-label="Demo tools">
     <button type="button" class="tool" id="simBtn">Simulate Friday</button>
     <button type="button" class="tool" id="resetBtn">Clear demo scores</button>
-    <button type="button" class="tool" id="admBtn">Admin: change this round</button>
     <button type="button" class="tool" id="finishBtn">Finish tournament</button>
   </section>
 </main>
 <section class="finish-panel" id="admPanel" hidden aria-labelledby="admTitle">
-  <h2 id="admTitle">Change this round</h2>
+  <h2 id="admTitle" tabindex="-1">Change this round</h2>
   <form id="admForm" autocomplete="off">
     <label id="admTeeWrap">Tees<select id="admTee"></select></label>
     <p>Strokes each golfer gets this round. Changing the tees works these out again.</p>
     <div class="adm-strokes" id="admStrokes"></div>
     <label>PIN<input type="password" id="admPin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
     <button type="submit" class="tool" id="admSave">Save changes</button>
+    <button type="button" class="tool" id="admClose">Close</button>
     <p id="admMsg" role="alert"></p>
   </form>
 </section>
@@ -93,5 +102,6 @@
 <script src="js/live/courses.js"></script>
 <script src="js/live/export.js"></script>
 <script src="js/live/score-page.js"></script>
+<script src="js/admin-menu.js"></script>
 </body>
 </html>
