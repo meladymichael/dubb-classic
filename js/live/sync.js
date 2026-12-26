@@ -43,7 +43,7 @@
       const sent = pushed(), dump = S.dump();
       const dirty = dump.filter(it => it.ts > (sent[it.k] || 0) && (onScoring || it.k === "u|setup"));
       let board = null;
-      if(onScoring && boardFn){ try { const j = JSON.stringify(boardFn()); if(j !== lastBoard) board = j; } catch(e){ /* a half-built board is not worth failing the sync */ } }
+      if(onScoring && boardFn){ try { const b = boardFn(), j = b && JSON.stringify(b); if(j && j !== lastBoard) board = j; } catch(e){ /* a half-built board is not worth failing the sync */ } }
       const since = Number(localStorage.getItem(SINCE_KEY)) || 0;
       const res = await fetch(URL_, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"},
         body: JSON.stringify({ action: "sync", tournament: TID, items: dirty, since, board }) });

@@ -822,7 +822,9 @@
       champion: champ, finished: done && !!champ};
   }
   if(window.DubbSync && DubbSync.enabled){
-    DubbSync.setBoard(() => { const b = buildLiveBoard(); b.updated = 0; return b; });   // "updated" is stamped by the Sheet, so identical boards don't re-send
+    // nothing goes to the website until a score has been entered, so just opening this page never turns the home page "live"
+    DubbSync.setBoard(() => { if(!S.dump().some(it => it.k.startsWith("s|") && /\d/.test(it.v))) return null;
+      const b = buildLiveBoard(); b.updated = 0; return b; });   // "updated" is stamped by the Sheet, so identical boards don't re-send
     // The sample-score buttons would write fake scores into the real tournament, so they only show on a test name (?tournament=TEST-...).
     if(!(new URLSearchParams(location.search).get("tournament"))){ $("simBtn").hidden = true; $("resetBtn").hidden = true; }
   }
