@@ -27,12 +27,12 @@ function renderProfileInsights(name, year){
   }
 
   const hcp = d.handicaps, fig = document.getElementById("pHandicapFig");
-  fig.hidden = !hcp.length;
-  if(hcp.length){
+  fig.hidden = year !== "all" || !hcp.length;       // one year shows as a number up top
+  if(!fig.hidden){
     document.getElementById("pHandicap").innerHTML = columnChart(hcp.map(x => ({label: x.year, value: x.index, text: x.index + (x.estimate ? "*" : "")})));
   }
 
-  const partners = d.partners, pf = document.getElementById("pPartnersFig");
+  const partners = d.partners.filter(p => year === "all" || p.year === year), pf = document.getElementById("pPartnersFig");
   pf.hidden = !partners.length;
   if(partners.length){
     const names = [...new Set(partners.map(p => p.partner))];

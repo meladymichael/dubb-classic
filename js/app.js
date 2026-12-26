@@ -1,6 +1,6 @@
-function matchupRecordsFor(name){
+function matchupRecordsFor(name, year){
   const records = {};
-  matchResultsData.forEach(m=>{
+  matchResultsData.filter(m=>!year || String(m.year)===year).forEach(m=>{
     let opp = null, won = null;
     if(m.p1===name){ opp = m.p2; won = (m.winner===name); }
     else if(m.p2===name){ opp = m.p1; won = (m.winner===name); }
@@ -28,11 +28,9 @@ function careerResultsFor(name){
   const top3 = {count: standings.filter(s=>s<=3).length, avg: avgOf(standings)};
 
   const scramblePlaces = [];
-  Object.keys(scrambleTeams).forEach(y=>{
-    scrambleTeams[y].forEach((t,i)=>{
-      const members = t.team.split(" &amp; ");
-      if(members.indexOf(name)!==-1) scramblePlaces.push(i+1);
-    });
+  years.forEach(y=>{
+    const f = recapData[y].scramble && recapData[y].scramble.find(x=>x.name===name);
+    if(f) scramblePlaces.push(f.place);
   });
   const scramble = {count: scramblePlaces.filter(p=>p===1).length, avg: avgOf(scramblePlaces)};
 
@@ -425,6 +423,7 @@ function renderProfile(name){
   if(!d) return;
   currentProfile = name;
   if(currentProfileYear!=="all" && d.years.indexOf(currentProfileYear)===-1) currentProfileYear = "all";
+  const one = currentProfileYear==="all" ? null : currentProfileYear;      // a single year filters the whole page
   document.getElementById("pName").textContent = name;
   const nick = nicknames[name];
   document.getElementById("pNick").textContent = (nick && nick!==name) ? `“${nick}”` : "";
@@ -450,13 +449,15 @@ function renderProfile(name){
     btn.addEventListener("click", ()=>{ currentProfileYear = btn.dataset.year; renderProfile(name); });
   });
 
-  document.getElementById("pTrophies").innerHTML = d.titles>0
-    ? `<span class="tro" role="img" aria-label="${d.titles} title${d.titles>1?"s":""}">${trophies(d.titles)}</span><span class="pt-label">${d.titles} title${d.titles>1?"s":""}</span>`
-    : `<span class="pt-label">No titles — yet</span>`;
+  const titles = one ? (recapData[one].champion===name ? 1 : 0) : d.titles;
+  document.getElementById("pTrophies").innerHTML = titles>0
+    ? `<span class="tro" role="img" aria-label="${titles} title${titles>1?"s":""}">${trophies(titles)}</span><span class="pt-label">${one ? one+" champion" : titles+" title"+(titles>1?"s":"")}</span>`
+    : one ? "" : `<span class="pt-label">No titles — yet</span>`;
 
-  const ranked = [...career].sort((a,b)=>a.ntp-b.ntp);
+  // a year's field comes already sorted by net to par
+  const ranked = one ? recapData[one].field : [...career].sort((a,b)=>a.ntp-b.ntp);
   const rank = ranked.findIndex(g=>g.name===name)+1;
-  document.getElementById("pRank").innerHTML = `<strong>${ordinal(rank)}</strong> of ${career.length} on the all-time net-to-par leaderboard`;
+  document.getElementById("pRank").innerHTML = `<strong>${ordinal(rank)}</strong> of ${ranked.length} ${one ? "by net-to-par in "+one : "on the all-time net-to-par leaderboard"}`;
 
   const view = getProfileView(d, name, currentProfileYear);
   document.getElementById("pScope").textContent = currentProfileYear==="all" ? "Career totals" : `${currentProfileYear} tournament`;
@@ -467,9 +468,12 @@ function renderProfile(name){
   const finish = currentProfileYear==="all" ? null : ((recapData[currentProfileYear].field.find(x=>x.name===name) || {}).standing);
   const finishTiles = (currentProfileYear==="all" ? [["Top 3’s", overall.count], ["Avg Finish", overall.avg!=null ? overall.avg.toFixed(1) : "—"]] : [["Finish", finish!=null ? ordinal(finish) : "—"]])
     .map(([label, value])=>`<div class="stat-tile"><div class="st-val">${value}</div><div class="st-label">${label}</div></div>`).join("");
+  const hcpNow = one && (d.handicaps.find(x=>x.year===one));
+  const hcpTile = hcpNow ? `<div class="stat-tile"><div class="st-val">${hcpNow.index}${hcpNow.estimate?"*":""}</div><div class="st-label">Handicap</div></div>` : "";
   document.getElementById("pStats").innerHTML = `
     <div class="stat-tile"><div class="st-val">${view.rounds}</div><div class="st-label">Rounds Played</div></div>
     ${finishTiles}
+    ${hcpTile}
     <div class="stat-tile"><div class="st-val">${fmtToPar(view.ntp,1)}</div><div class="st-label">Avg Net to Par</div></div>
     <div class="stat-tile"><div class="st-val">${view.gtp!==null&&view.gtp!==undefined ? fmtToPar(view.gtp,1) : "—"}</div><div class="st-label">Avg Gross to Par</div></div>
     <div class="stat-tile"><div class="st-val">${fmtToPar(view.bestN.val)}</div><div class="st-label">Best Net to Par</div></div>
@@ -481,7 +485,7 @@ function renderProfile(name){
   // one column per format, in the order they are played
   const results = careerResultsFor(name);
   const byYear = list => Object.keys(recapData).sort().map(y=>({y, place: (list(y).find(x=>x.name===name) || {}).place})).filter(x=>x.place);
-  const scrambleYears = Object.keys(scrambleTeams).sort().map(y=>({y, place: scrambleTeams[y].findIndex(t=>t.team.split(" &amp; ").includes(name))+1})).filter(x=>x.place);
+  const scrambleYears = byYear(y=>recapData[y].scramble || []);
   const column = (title, when, stats, years) => `
     <div class="res-col">
       <h4>${title}</h4>
@@ -489,32 +493,38 @@ function renderProfile(name){
       <dl class="res-stats">${stats.map(([label, value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
       ${years.length ? `<ul class="res-years">${years.map(x=>`<li>${yearLinkHtml(x.y)}<span>${ordinal(x.place)}</span></li>`).join("")}</ul>` : ""}
     </div>`;
-  const placed = (title, when, r, years) => column(title, when, [["Wins", r.count], ["Avg finish", r.avg!=null ? r.avg.toFixed(1) : "—"]], years);
-  const mp = results.matchplay;
-  document.getElementById("pResults").innerHTML =
-    placed("Scramble", "Friday, front 9", results.scramble, scrambleYears) +
-    placed("Four-ball", "Friday, back 9", results.fourball, byYear(y=>recapData[y].fourball || [])) +
-    placed("Stableford", "Saturday", results.points, byYear(y=>recapData[y].points || [])) +
-    column("Match Play", "Moving Day", [["Record", mp.pct!=null ? `${mp.wins}-${mp.losses}` : "—"], ["Win rate", mp.pct!=null ? mp.pct+"%" : "—"]], []);
+  const placed = (title, when, r, years) => {
+    if(!one) return column(title, when, [["Wins", r.count], ["Avg finish", r.avg!=null ? r.avg.toFixed(1) : "—"]], years);
+    const x = years.find(v=>v.y===one);
+    return column(title, when, [["Finish", x ? ordinal(x.place) : "—"]], []);
+  };
+  const matchups = matchupRecordsFor(name, one);
+  const wins = matchups.reduce((t,m)=>t+m.wins,0), losses = matchups.reduce((t,m)=>t+m.losses,0), played = wins+losses;
+  const sides = [["Scramble", "Friday, front 9", results.scramble, scrambleYears], ["Four-ball", "Friday, back 9", results.fourball, byYear(y=>recapData[y].fourball || [])],
+    ["Stableford", "Saturday", results.points, byYear(y=>recapData[y].points || [])]];
+  document.getElementById("pResultsFig").hidden = !!one && !played && !sides.some(x=>x[3].some(v=>v.y===one));
+  document.getElementById("pResults").innerHTML = sides.map(x=>placed(...x)).join("") +
+    column("Match Play", "Moving Day", [["Record", played ? `${wins}-${losses}` : "—"], ["Win rate", played ? Math.round(wins/played*100)+"%" : "—"]], []);
 
   const standingsFig = document.getElementById("pStandingsFig");
   const standingYears = Object.keys(recapData).sort().map(y=>{
     const f = recapData[y] && recapData[y].field && recapData[y].field.find(x=>x.name===name);
     return (f && f.standing!=null) ? {year:y, standing:f.standing} : null;
   }).filter(Boolean);
-  if(standingYears.length){
+  if(!one && standingYears.length){
     standingsFig.hidden = false;
     drawStandings(name);
   } else {
     standingsFig.hidden = true;
   }
 
-  const matchups = matchupRecordsFor(name);
+  document.getElementById("pMatchupsSub").textContent = `${one ? one : "Career"} match play record vs. each golfer actually played. Select a golfer to see each match.`;
   const pMatchupsEl = document.getElementById("pMatchups");
   pMatchupsEl.innerHTML = matchups.length ? matchups.map(m=>{
     const pct = Math.max(4, Math.min(100, m.pct));
     const fillColor = m.pct>=60 ? "var(--green)" : m.pct<=40 ? "var(--gold)" : "var(--bar)";
     const played = matchResultsData.filter(x=>(x.p1===name && x.p2===m.opp) || (x.p2===name && x.p1===m.opp))
+      .filter(x=>!one || String(x.year)===one)
       .sort((a,b)=>b.year-a.year || a.round.localeCompare(b.round));
     return `<details class="mu">
       <summary class="cp-row">
@@ -530,7 +540,7 @@ function renderProfile(name){
         <div class="mu-profile">${golferLinkHtml(m.opp)}’s profile</div>
       </div>
     </details>`;
-  }).join("") : `<div class="tbl-note">No head-to-head match play recorded yet.</div>`;
+  }).join("") : `<div class="tbl-note">No head-to-head match play recorded ${one ? "in "+one : "yet"}.</div>`;
 
   const yearTag = o => currentProfileYear==="all" ? `, ${yearLinkHtml(o.year)}` : "";
   const sameBestRound = view.bestN.course===view.bestG.course && view.bestN.round===view.bestG.round && (currentProfileYear!=="all" || view.bestN.year===view.bestG.year);
@@ -549,11 +559,13 @@ function renderProfile(name){
       ${sameWorstRound ? '' : `<div class="nt-pair"><div class="nt-val">${fmtToPar(view.worstG.val)} gross</div><div class="nt-detail">${courseLinkHtml(view.worstG.course)} · ${view.worstG.round}${yearTag(view.worstG)}</div></div>`}
     </div>`;
 
-  drawProfileArc(name);
+  document.getElementById("pArcFig").hidden = !!one;
+  if(!one) drawProfileArc(name);
   renderProfileInsights(name, currentProfileYear);
 }
 // finishing place by year, first at the top
 function drawStandings(name){
+  if(currentProfileYear!=="all") return;
   const box = document.getElementById("pStandingsByYear");
   const list = Object.keys(recapData).sort().map(y=>({year:y, place:((recapData[y].field || []).find(x=>x.name===name) || {}).standing})).filter(s=>s.place!=null);
   box.innerHTML = "";
@@ -572,7 +584,7 @@ function drawStandings(name){
 }
 function drawProfileArc(name){
   const svg=document.getElementById("profileArc");
-  if(!svg || !name || !golferData[name]) return;
+  if(!svg || !name || !golferData[name] || currentProfileYear!=="all") return;
   svg.innerHTML="";
   const d = golferData[name];
   const metric = currentArcMetric;
