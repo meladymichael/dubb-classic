@@ -22,6 +22,7 @@
     const hc = Object.fromEntries(s.golfers.map(g => [g.name, g.handicap]));
     const idOf = name => ((s.courses[name] || {}).info || {}).id || cid(name);   // a course picked on Setup keeps its Sheet ID
     const holesOf = rid => s.courses[s.rounds.find(r => r.id === rid).course].holes;
+    const courseHc = (rid, g) => { const c = s.courses[s.rounds.find(r => r.id === rid).course]; return E.courseHandicap(g.handicap, c.info, c.holes.reduce((a, h) => a + h.par, 0)); };
     const sc = (rid, key) => ((s.scores[rid] || {})[key]) || Array(18).fill(null);
 
     T["Tournaments"] = [[Y, s.location || "", ""]];   // Locked stays blank: a year is only locked once it is history
@@ -53,14 +54,14 @@
     s.rounds.forEach(r => {
       const hs = holesOf(r.id);
       s.golfers.forEach(g => {
-        const arr = sc(r.id, "player:" + g.name), lo = r.id === "R1" ? 9 : 0, a = { par: 0, g: 0, n: 0, nc: 0, ace: 0, eag: 0, bir: 0, par_: 0, h: 0 };
+        const hcp = courseHc(r.id, g), arr = sc(r.id, "player:" + g.name), lo = r.id === "R1" ? 9 : 0, a = { par: 0, g: 0, n: 0, nc: 0, ace: 0, eag: 0, bir: 0, par_: 0, h: 0 };
         for (let i = lo; i < 18; i++) {
           if (arr[i] == null) continue;
-          const h = hs[i], gr = arr[i], st = E.strokesOnHole(g.handicap, h.si), net = gr - st, nm = nameOf(gr, h.par);
-          a.par += h.par; a.g += gr; a.n += net; a.nc += E.netOnHole(gr, g.handicap, h.si, h.par); a.h++;
+          const h = hs[i], gr = arr[i], st = E.strokesOnHole(hcp, h.si), net = gr - st, nm = nameOf(gr, h.par);
+          a.par += h.par; a.g += gr; a.n += net; a.nc += E.netOnHole(gr, hcp, h.si, h.par); a.h++;
           if (nm === "Hole in one") a.ace++; else if (nm === "Eagle or better") a.eag++; else if (nm === "Birdie") a.bir++; else if (nm === "Par") a.par_++;
         }
-        if (a.h) RR.push([Y, r.id, g.name, a.h, a.par, a.g, a.n, a.ace || "", a.eag || "", a.bir || "", a.par_ || "", Math.round(g.handicap), a.nc]);
+        if (a.h) RR.push([Y, r.id, g.name, a.h, a.par, a.g, a.n, a.ace || "", a.eag || "", a.bir || "", a.par_ || "", Math.round(hcp), a.nc]);
       });
     });
     T["Round Results"] = RR;

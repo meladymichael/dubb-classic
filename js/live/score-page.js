@@ -20,10 +20,12 @@
   const GOLFERS = okSetup ? SU.golfers : D.golfers, R1G = okSetup ? SU.r1Groups : D.r1Groups, R2G = okSetup ? SU.r2Groups : D.r2Groups;
   window.addEventListener("dubb-setup", () => location.reload());
   const hcap = Object.fromEntries(GOLFERS.map(g => [g.name, g.handicap]));
+  // Strokes for one golfer on one round's course. Scramble teams are still set from the plain index.
+  const ch = (rid, name) => { const c = D.courses[roundDef(rid).course]; return E.courseHandicap(hcap[name], c.info, c.par.reduce((a, v) => a + v, 0)); };
   const teams = E.makeScrambleTeams(GOLFERS).map(m => ({members: m, name: m.join(" & ")}));
   const groups = {A: R1G.A.map(i => teams[i]), B: R1G.B.map(i => teams[i])};
-  const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: hcap[n]}));
-  const r2Players = g => R2G[g].map(n => ({name: n, handicap: hcap[n]}));
+  const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: ch("R1", n)}));
+  const r2Players = g => R2G[g].map(n => ({name: n, handicap: ch("R2", n)}));
   const groupPlayers = g => isR4() ? r4Players(g) : isR2() ? r2Players(g) : r1Players(g);   // players of a group in the round on screen
   const state = {round: "R1", group: "A", team: 0, match: 1, hole: 0, draft: {}};
   // Remember this phone's group, hole and untapped-save drafts, so switching apps (or a page reload) loses nothing.
@@ -64,15 +66,15 @@
   const seedMap = () => Object.fromEntries(seedingData().ranked.map(r => [r.name, r.seed]));
   function evalMatch(no, a, b, getScores, seedOf){
     const lo = nineOf(no), H = holesOf("R3"), sa = getScores(a, 0), sb = getScores(b, 1);
-    const m = E.matchPlay(H.slice(lo, lo + 9), {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, sa.slice(lo, lo + 9), sb.slice(lo, lo + 9));
+    const m = E.matchPlay(H.slice(lo, lo + 9), {name:a, handicap:ch("R3", a)}, {name:b, handicap:ch("R3", b)}, sa.slice(lo, lo + 9), sb.slice(lo, lo + 9));
     let winner = m.winner === "A" ? a : m.winner === "B" ? b : null, sd = null, tb = null;
     if(m.halved){
       if(no <= 4){   // front 9: next hole decides, and those scores also count in the back-9 matches
-        sd = E.suddenDeath(H, {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, sa, sb);
+        sd = E.suddenDeath(H, {name:a, handicap:ch("R3", a)}, {name:b, handicap:ch("R3", b)}, sa, sb);
         winner = sd.winner === "A" ? a : sd.winner === "B" ? b : null;
       } else if(m.thru === 9){   // back 9: no extra hole. Lower net over the nine wins; still level, the higher seed going into the day
         seedOf = seedOf || seedMap();
-        tb = E.backNineTiebreak(H.slice(lo, lo + 9), {name:a, handicap:hcap[a]}, {name:b, handicap:hcap[b]}, sa.slice(lo, lo + 9), sb.slice(lo, lo + 9), seedOf[a], seedOf[b]);
+        tb = E.backNineTiebreak(H.slice(lo, lo + 9), {name:a, handicap:ch("R3", a)}, {name:b, handicap:ch("R3", b)}, sa.slice(lo, lo + 9), sb.slice(lo, lo + 9), seedOf[a], seedOf[b]);
         winner = tb.winner === "A" ? a : b; tb = {...tb, seedA: seedOf[a], seedB: seedOf[b]};
       }
     }
@@ -118,7 +120,7 @@
   const signed = n => n === 0 ? "E" : n > 0 ? "+" + n : "−" + Math.abs(n);
   function r4Roster(){
     const sd = sundaySeeds(matchupList()); if(Object.values(sd).some(v => !v)) return null;
-    const mk = seed => ({name: sd[seed], seed, handicap: hcap[sd[seed]], start: E.SUNDAY_START[seed]});
+    const mk = seed => ({name: sd[seed], seed, handicap: ch("R4", sd[seed]), start: E.SUNDAY_START[seed]});
     return {A: D.r4GroupSeeds.A.map(mk), B: D.r4GroupSeeds.B.map(mk)};
   }
   const R4_NAME = {A:"Final pairings", B:"Others"};
@@ -163,7 +165,7 @@
     if(isR3()){
       const mt = matchupList()[state.match-1]; if(mt.tbd) return [];
       if(mt.partial) return [{team:0, kind:"player", key:"player:"+mt.known, label:mt.known, sub:"Opponent not set yet · strokes get worked out later", par:h.par, dots:0, strokes:0}];
-      const diff = E.strokeDiff(hcap[mt.a], hcap[mt.b]);
+      const diff = E.strokeDiff(ch("R3", mt.a), ch("R3", mt.b));
       return [mt.a, mt.b].map((n, i) => {
         const st = i === 0 ? (diff > 0 ? E.matchStrokesOnHole(diff, h.si) : 0) : (diff < 0 ? E.matchStrokesOnHole(-diff, h.si) : 0);
         return {team:i, kind:"player", key:"player:"+n, label:n, sub: st > 0 ? "Gets "+st+" stroke"+(st>1?"s":"")+" on this hole" : "No stroke here", par:h.par, dots:st, strokes:st};
@@ -393,9 +395,10 @@
     const all = GOLFERS.map(g => {
       const grp = R2G.A.includes(g.name) ? "A" : "B";
       const sc = S.get("R2", "player:"+g.name);
-      const per = hs.map((h, i) => sc[i] == null ? null : E.netPoints(sc[i], h.par, g.handicap, h.si));
+      const hc = ch("R2", g.name);
+      const per = hs.map((h, i) => sc[i] == null ? null : E.netPoints(sc[i], h.par, hc, h.si));
       const thru = sc.filter(v => v != null).length;
-      const netStrokes = hs.reduce((s2, h, i) => s2 + (sc[i] == null ? 0 : E.netOnHole(sc[i], g.handicap, h.si, h.par)), 0);
+      const netStrokes = hs.reduce((s2, h, i) => s2 + (sc[i] == null ? 0 : E.netOnHole(sc[i], hc, h.si, h.par)), 0);
       return {name:g.name, grp, per, thru, netStrokes, pts: per.reduce((a, b) => a + (b || 0), 0)};
     });
     const pl = E.placementPoints(all.map(x => x.thru ? x.pts : null), tbl, true);
@@ -411,7 +414,7 @@
       const gi = byGroup[grp].players.findIndex(p => p.name === g.name);
       const b = byGroup[grp].pl[gi].points || 0;
       const sc = S.get("R1", "player:"+g.name);
-      const b9net = R1HOLES.reduce((s2, h, i) => (i < 9 || sc[i] == null) ? s2 : s2 + E.netOnHole(sc[i], g.handicap, h.si, h.par), 0);
+      const b9net = R1HOLES.reduce((s2, h, i) => (i < 9 || sc[i] == null) ? s2 : s2 + E.netOnHole(sc[i], ch("R1", g.name), h.si, h.par), 0);
       const b9n = sc.slice(9).filter(v => v != null).length;
       return {name:g.name, hcap:g.handicap, f, b, tot:f+b, b9net, b9n};
     });
@@ -578,7 +581,7 @@
       S.set("R1", "team:"+tm.name, i, Math.max(1, h.par + d));
     }));
     GOLFERS.forEach(g => R1HOLES.slice(9).forEach((h, k) => {
-      const i = k + 9, base = Math.floor(g.handicap/18) + (r() < (g.handicap % 18)/18 ? 1 : 0);
+      const i = k + 9, hc = ch("R1", g.name), base = Math.floor(hc/18) + (r() < (hc % 18)/18 ? 1 : 0);
       const x = r(); const d = x < .15 ? -1 : x < .6 ? 0 : x < .9 ? 1 : 2;
       S.set("R1", "player:"+g.name, i, Math.max(1, h.par + base + d));
     }));
@@ -586,7 +589,7 @@
   function simSaturdayAM(r){
     const hs = holesOf("R2");
     GOLFERS.forEach(g => hs.forEach((h, i) => {
-      const base = Math.floor(g.handicap/18) + (E.strokesOnHole(g.handicap, h.si) > Math.floor(g.handicap/18) ? 1 : 0) + (r() < .35 ? 1 : 0);
+      const hc = ch("R2", g.name), base = Math.floor(hc/18) + (E.strokesOnHole(hc, h.si) > Math.floor(hc/18) ? 1 : 0) + (r() < .35 ? 1 : 0);
       const x = r(); const d = x < .12 ? -1 : x < .55 ? 0 : x < .88 ? 1 : 2;
       S.set("R2", "player:"+g.name, i, Math.max(1, h.par + d + (r() < .5 ? base : Math.max(0, base - 1))));
     }));
@@ -741,8 +744,8 @@
         holes: hs.map((h, i) => ({n: i + 1, par: h.par, si: h.si})),
         players: rows.map(x => { const pos = x.started ? 1 + ranked.filter(q => q.started && q.pts > x.pts).length : null, tie = pos && ranked.filter(q => q.started && q.pts === x.pts).length > 1;
           const sc = S.get("R2", "player:" + x.name);
-          return {pos: pos ? (tie ? "T" : "") + pos : "–", name: x.name, metric: x.started ? x.pts + " pts" : "Not started", meta: ["HCP " + Math.round(hcap[x.name])], lead: pos === 1,
-            cells: sc.map((v, i) => ({v, s: E.strokesOnHole(hcap[x.name], hs[i].si)})), pts: x.per.map(v => v == null ? null : v)}; })}]};
+          return {pos: pos ? (tie ? "T" : "") + pos : "–", name: x.name, metric: x.started ? x.pts + " pts" : "Not started", meta: ["HCP " + Math.round(ch("R2", x.name))], lead: pos === 1,
+            cells: sc.map((v, i) => ({v, s: E.strokesOnHole(ch("R2", x.name), hs[i].si)})), pts: x.per.map(v => v == null ? null : v)}; })}]};
     } else if(stage === "R3"){
       // Moving Day: one section per match. Each golfer gets a Gross and a Net row; the net score that wins a hole is marked.
       const H = holesOf("R3"), secs = list.map(m => {
@@ -750,7 +753,7 @@
         if(m.partial) return {head: "Match " + m.no + ": " + (m.known) + " v TBD", open: false, empty: true, mpRow: {no: m.no, a: m.a || "TBD", b: m.b || "TBD", tag: "Waiting", kind: "wait"}};
         const extra = m.sd ? (m.sd.decidedAt != null ? m.sd.decidedAt : m.sd.next) - 8 : 0;       // sudden-death holes after the front 9
         const n = 9 + Math.max(0, extra), res = m.res.concat(m.sd ? m.sd.res : []);
-        const diff = E.strokeDiff(hcap[m.a], hcap[m.b]);
+        const diff = E.strokeDiff(ch("R3", m.a), ch("R3", m.b));
         const row = (who, sideKey, dsgn) => {
           const sc = S.get("R3", "player:" + who);
           const cells = Array.from({length: n}, (_, i) => { const hi = m.lo + i, v = sc[hi];
@@ -765,7 +768,7 @@
         const tag = m.winner ? (m.margin || (m.sd ? "Extra hole" : m.tb ? "Tiebreak" : "Won")) : m.thru === 0 ? "Not started" : m.sd && !m.winner ? "Sudden death" : m.up === 0 ? "All square thru " + m.thru : Math.abs(m.up) + " up thru " + m.thru;
         return {head: "Match " + m.no + ": " + m.a + " v " + m.b, open: !m.winner && m.thru > 0, sum: matchLine(m), mpRow: {no: m.no, a: m.a, b: m.b, winner: m.winner || null, leader: !m.winner && m.up !== 0 ? (m.up > 0 ? m.a : m.b) : null, tag, kind: m.winner ? "done" : m.thru ? "live" : "wait"}, grid: true, mp: true, totalLabel: "Won",
           holes: Array.from({length: n}, (_, i) => ({n: m.lo + i + 1, par: H[m.lo + i].par, si: H[m.lo + i].si})),
-          players: [A, B].map(x => ({pos: String(seedOf[x.who] || ""), name: x.who, metric: status(x), meta: ["HCP " + Math.round(hcap[x.who])], lead: lead(x), cells: x.cells, tot: ["", x.won]}))};
+          players: [A, B].map(x => ({pos: String(seedOf[x.who] || ""), name: x.who, metric: status(x), meta: ["HCP " + Math.round(ch("R3", x.who))], lead: lead(x), cells: x.cells, tot: ["", x.won]}))};
       });
       scoring = {title: "Saturday afternoon scoring", sections: secs};
     } else if(stage === "R4" && r4){

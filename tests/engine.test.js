@@ -209,3 +209,11 @@ test("max score: a hole counts at most double par before strokes", () => {
   const t = E.sundayTotal(holes, [9, 5], 0, 0);
   assert.equal(t.netStrokes, 8 + 5);
 });
+
+test("course handicap: index adjusted for slope and rating, plain index without them", () => {
+  const C = require("../js/live/engine.js").courseHandicap;
+  assert.equal(C(6.4, {slope: 120, rating: 69}, 72), 4);
+  assert.equal(C(20, {slope: "135", rating: "70.4"}, 72), 22);
+  assert.equal(C(2, {slope: 113, rating: 67}, 72), -3);
+  assert.equal(C(9.2, undefined, 72), 9.2);
+});

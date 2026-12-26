@@ -51,3 +51,7 @@ See `docs/todo.md` and `docs/history-import-log.md`. Main ones: round dates and 
 ## 2024 three-ball and Friday scramble: where they live (added 2026-12-21)
 - The 2024 Moving Day three-ball (seeds 5-7: Melady, Homza, Greg) is in the Matches tab, stage "Three-ball (seeds 5-7)", one row per golfer with the finish in Margin. Tiebreak: lowest net score, then the higher seed starts Sunday ahead. Melady 73 won (Sunday seed 4); Homza and Greg both 83, Homza has the higher seed (6 v 7), so Homza 2nd (Sunday seed 6), Greg 3rd (7). The dashboard's bracket ignores this stage (it only reads "Moving Day" front/back).
 - Friday scramble 2024 and 2025: team places and points are in Round Points and the partners are the Team column in Groups (gross and to par not recorded). That is enough to tell the story; hole scores are not needed.
+
+## Live scoring strokes (from 2026-12-26)
+Each round uses the golfer's course handicap: index x slope / 113 + rating - par, rounded. Scramble teams are paired on the plain index.
+**New courses:** the owner names them, and the rating, slope, tee, par and stroke index of all 18 holes are researched, checked against a scorecard, and added to the Courses and Holes tabs. They then show up in the Setup dropdown.

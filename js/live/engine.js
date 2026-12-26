@@ -16,6 +16,12 @@
     return back === 0 ? 0 : -back;
   }
 
+  // COURSE HANDICAP, as on the 18Birdies card: index x slope / 113 + rating - par, to the nearest whole stroke.
+  // Without a rating and slope (the made-up demo courses) the index is used as it is.
+  function courseHandicap(index, course, par) {
+    const slope = course && Number(course.slope), rating = course && Number(course.rating);
+    return slope > 0 && rating > 0 ? Math.round(index * slope / 113 + rating - par) : index;
+  }
   // MAX SCORE (owner rule, from 2026): a score on a hole counts at most double par (8 on a par 4), then handicap strokes come off.
   // The golfer's real gross is still what is saved and shown; only the NET used for points, matches and Sunday is capped.
   const MAX_SCORE_TIMES_PAR = 2;
@@ -199,5 +205,5 @@
     return { thru, netStrokes: net, toPar, total: toPar + start };
   }
 
-  return { strokeDiff, SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, counted, MAX_SCORE_TIMES_PAR, placementPoints, fourBall, scrambleTeam, makeScrambleTeams };
+  return { strokeDiff, SUNDAY_START, sundayTotal, backNineTiebreak, suddenDeath, matchPlay, matchStrokesOnHole, rankStandings, netPoints, strokesOnHole, netOnHole, counted, MAX_SCORE_TIMES_PAR, placementPoints, fourBall, scrambleTeam, courseHandicap, makeScrambleTeams };
 });
