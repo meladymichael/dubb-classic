@@ -524,23 +524,25 @@ function renderProfile(name){
     <div class="stat-tile"><div class="st-val">${view.eagles}</div><div class="st-label">${eagleLabel}</div></div>
     <div class="stat-tile"><div class="st-val">${view.pob}</div><div class="st-label">Pars-or-Better</div></div>`;
 
+  // one column per format, in the order they are played
   const results = careerResultsFor(name);
-  const resultCard = (label, main, mainLabel, sub, subLabel) => `
-    <div class="nt-card">
-      <div class="nt-label">${label}</div>
-      <div class="nt-val">${main}</div>
-      <div class="nt-detail">${mainLabel}</div>
-      <div class="nt-pair">
-        <div class="nt-val">${sub}</div>
-        <div class="nt-detail">${subLabel}</div>
-      </div>
+  const byYear = list => Object.keys(recapData).sort().map(y=>({y, place: (list(y).find(x=>x.name===name) || {}).place})).filter(x=>x.place);
+  const scrambleYears = Object.keys(scrambleTeams).sort().map(y=>({y, place: scrambleTeams[y].findIndex(t=>t.team.split(" &amp; ").includes(name))+1})).filter(x=>x.place);
+  const column = (title, when, stats, years) => `
+    <div class="res-col">
+      <h4>${title}</h4>
+      <div class="res-when">${when}</div>
+      <dl class="res-stats">${stats.map(([label, value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+      ${years.length ? `<ul class="res-years">${years.map(x=>`<li>${yearLinkHtml(x.y)}<span>${ordinal(x.place)}</span></li>`).join("")}</ul>` : ""}
     </div>`;
+  const placed = (title, when, r, years) => column(title, when, [["Wins", r.count], ["Avg finish", r.avg!=null ? r.avg.toFixed(1) : "—"]], years);
+  const mp = results.matchplay;
   document.getElementById("pResults").innerHTML =
-    resultCard("Tournament", results.top3.count, results.top3.count===1?"Top 3":"Top 3's", results.top3.avg!=null?results.top3.avg.toFixed(1):"—", "Avg finish") +
-    resultCard("Scramble", results.scramble.count, results.scramble.count===1?"Win":"Wins", results.scramble.avg!=null?results.scramble.avg.toFixed(1):"—", "Avg finish") +
-    resultCard("4-Ball", results.fourball.count, results.fourball.count===1?"Win":"Wins", results.fourball.avg!=null?results.fourball.avg.toFixed(1):"—", "Avg finish") +
-    resultCard("Stableford", results.points.count, results.points.count===1?"Win":"Wins", results.points.avg!=null?results.points.avg.toFixed(1):"—", "Avg finish") +
-    resultCard("Match Play", results.matchplay.pct!=null?results.matchplay.pct+"%":"—", "Win rate", results.matchplay.pct!=null?`${results.matchplay.wins}-${results.matchplay.losses}`:"—", "Record");
+    column("Tournament", "Overall", [["Top 3’s", results.top3.count], ["Avg finish", results.top3.avg!=null ? results.top3.avg.toFixed(1) : "—"]], []) +
+    placed("Scramble", "Friday, front 9", results.scramble, scrambleYears) +
+    placed("Four-ball", "Friday, back 9", results.fourball, byYear(y=>recapData[y].fourball || [])) +
+    placed("Stableford", "Saturday", results.points, byYear(y=>recapData[y].points || [])) +
+    column("Match Play", "Moving Day", [["Record", mp.pct!=null ? `${mp.wins}-${mp.losses}` : "—"], ["Win rate", mp.pct!=null ? mp.pct+"%" : "—"]], []);
 
   const standingsFig = document.getElementById("pStandingsFig");
   const standingYears = Object.keys(recapData).sort().map(y=>{
@@ -562,11 +564,22 @@ function renderProfile(name){
   pMatchupsEl.innerHTML = matchups.length ? matchups.map(m=>{
     const pct = Math.max(4, Math.min(100, m.pct));
     const fillColor = m.pct>=60 ? "var(--green)" : m.pct<=40 ? "var(--gold)" : "var(--bar)";
-    return `<div class="cp-row">
-      <div><div class="cp-name">${golferLinkHtml(m.opp)}</div><div class="cp-n">${m.wins}-${m.losses}</div></div>
-      <div class="cp-val">${Math.round(m.pct)}%</div>
-      <div class="cp-bar-track"><div class="cp-bar-fill" style="width:${pct}%;background:${fillColor}"></div></div>
-    </div>`;
+    const played = matchResultsData.filter(x=>(x.p1===name && x.p2===m.opp) || (x.p2===name && x.p1===m.opp))
+      .sort((a,b)=>b.year-a.year || a.round.localeCompare(b.round));
+    return `<details class="mu">
+      <summary class="cp-row">
+        <span><span class="cp-name">${m.opp}</span><span class="cp-n">${m.wins}-${m.losses} · ${played.length} match${played.length===1?"":"es"}</span></span>
+        <span class="cp-val">${Math.round(m.pct)}%</span>
+        <span class="cp-bar-track"><span class="cp-bar-fill" style="width:${pct}%;background:${fillColor}"></span></span>
+      </summary>
+      <div class="mu-body">
+        <ul class="mu-list">${played.map(x=>{
+          const won = x.winner===name, sudden = /sudden/i.test(x.how) && !/sudden/i.test(x.margin);
+          return `<li><span>${yearLinkHtml(x.year)} · ${x.round}</span><strong class="${won?"won":"lost"}">${won?"Won":"Lost"}${x.margin?" "+x.margin:""}${sudden?", sudden death":""}</strong></li>`;
+        }).join("")}</ul>
+        <div class="mu-profile">${golferLinkHtml(m.opp)}’s profile</div>
+      </div>
+    </details>`;
   }).join("") : `<div class="tbl-note">No head-to-head match play recorded yet.</div>`;
 
   const yearTag = o => currentProfileYear==="all" ? `, ${yearLinkHtml(o.year)}` : "";
@@ -1619,6 +1632,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
           if(main) main.innerHTML = board.champion ? `<b>Final · ${esc(canon(board.champion))} wins the DUBB Classic</b>`
             : `<b>Championship Sunday</b> · ${esc(canon(top.name))} leads ${signed(top.total)} thru ${top.thru===18?"18":top.thru}`;
         }
+        if(chip) chip.hidden = !!board.champion;     // once it's won, the champion at the top says it
         if(board._updated) t = new Date(board._updated).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
         gapMs = board.finished || (board._updated && Date.now()-board._updated > 3*3600*1000) ? 60000 : 15000;
       } else {
@@ -1629,7 +1643,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
         const done = year ? buildFinalBoard(finalRows, year) : null;
         renderMatchLines(); renderBracketStatus(null); renderSundayLive({sunday:null}); renderSundayBoard(done); renderToday(null);
         const lcm = document.getElementById("lcMain");
-        if(done && done.champion && lcm) lcm.innerHTML = `<b>Final \u00b7 ${esc(canon(done.champion))} wins the DUBB Classic</b>`;
+        if(chip) chip.hidden = true;                 // the banner is only for a tournament being played
       }
       if(noteEl) noteEl.classList.remove("offline");
       if(chip) chip.classList.remove("offline");

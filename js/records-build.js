@@ -43,7 +43,9 @@
     const rounds = [];
     T["Round Results"].filter(inBook).forEach(r => {
       const golfer = text(r.Golfer), rid = text(r.Round), c = courseOf(r.Tournament, rid);
-      const gross = num(r.Gross), par = num(r.Par), net = num(r["Net (max score applied)"]) ?? num(r.Net);
+      const par = num(r.Par), card = num(r.Net), net = num(r["Net (max score applied)"]) ?? card;
+      // the site shows capped scores: whatever the max score took off the net comes off the gross too
+      const real = num(r.Gross), gross = real == null || card == null || net == null ? real : real - (card - net);
       if(!golfer || num(r["Holes played"]) !== 18 || gross == null || par == null || net == null) return;
       const birdies = num(r.Birdies) || 0, eagles = (num(r.Eagles) || 0) + (num(r.Aces) || 0), pars = num(r.Pars) || 0;
       rounds.push({year: r.Tournament, rid, round: LABEL[rid] || rid, course: text(c.Course), golfer, gross, net, gtp: gross - par, ntp: net - par, birdies, eagles, pars, pob: pars + birdies + eagles});
@@ -101,7 +103,8 @@
     });
 
     const matches = T.Matches.filter(inBook).filter(m => /^Moving Day/.test(text(m.Stage)) && text(m.Winner));
-    const matchResultsData = matches.map(m => ({year: Number(m.Tournament), p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner)}));
+    const matchResultsData = matches.map(m => ({year: Number(m.Tournament), p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner),
+      round: /front/i.test(m.Stage) ? "Front 9" : "Back 9", margin: text(m.Margin), how: text(m["How decided"])}));
 
     const standing = (y, name) => { const r = final.find(x => x.Tournament === y && text(x.Golfer) === name); return r ? num(r["Sunday finish"]) : null; };
     const firstYear = {}; T.Entries.forEach(e => { const n = text(e.Golfer); if(n && /^\d{4}$/.test(e.Tournament) && (!firstYear[n] || e.Tournament < firstYear[n])) firstYear[n] = e.Tournament; });

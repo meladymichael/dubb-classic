@@ -36,7 +36,7 @@
         <li><a href="setup.html">Set up next tournament</a></li>
       </ul>
     </div>
-    <button type="button" class="live-chip" id="liveChip" data-target="live">
+    <button type="button" class="live-chip" id="liveChip" data-target="live" hidden>
       <span class="lc-dot" aria-hidden="true"></span>
       <span class="lc-main" id="lcMain">Connecting to the live leaderboard…</span>
       <span class="lc-sub" id="lcSub"></span>
@@ -460,7 +460,7 @@
 
     <div class="fig" style="margin-top:22px" id="pResultsFig">
       <h3>Results</h3>
-      <div class="notable" id="pResults"></div>
+      <div class="res-grid" id="pResults"></div>
     </div>
 
     <div class="fig" style="margin-top:22px">
@@ -475,10 +475,10 @@
       <svg id="profileArc" viewBox="0 0 940 300" role="img"></svg>
     </div>
 
-    <div class="two-col">
+    <div class="profile-stack">
       <div class="panel">
         <h3>Matchup Win %</h3>
-        <div class="fig-sub">Career match play record vs. each golfer actually played</div>
+        <div class="fig-sub">Career match play record vs. each golfer actually played. Select a golfer to see each match.</div>
         <div class="course-perf" id="pMatchups"></div>
       </div>
       <div class="panel">

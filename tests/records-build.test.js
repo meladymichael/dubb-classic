@@ -13,7 +13,7 @@ test("a finished year reaches the record book, with the max score net", () => {
   const d = build(tables("2030"));
   assert.deepStrictEqual(Object.keys(d.recapData), ["2030"]);
   assert.strictEqual(d.recapData["2030"].champion, "A");
-  assert.deepStrictEqual(d.roundsData[0], [2030, "Championship", "Test Club", "A", 80, 70, 8, -2]);
+  assert.deepStrictEqual(d.roundsData[0], [2030, "Championship", "Test Club", "A", 76, 70, 4, -2]);   // 4 strokes over the max come off gross too
   assert.strictEqual(d.golferData.A.titles, 1);
   assert.strictEqual(d.hof["by-round-best-net-round"][0].val, "−2 net");
 });
