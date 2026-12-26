@@ -85,14 +85,14 @@
     const list = allCourses();
     const label = c => c.name + (c.tee ? " (" + c.tee + ")" : "");
     $("suCourses").innerHTML = ROUNDS.map(r => {
-      const cur = st.courses[r.id], opts = cur && !list.some(c => c.id === cur.id) ? [cur, ...list] : list, off = canEdit() ? "" : "disabled", f = found[r.id] || {};
+      const cur = st.courses[r.id], opts = cur && !list.some(c => c.id === cur.id) ? [cur, ...list] : list, off = canEdit() ? "" : "disabled", f = found[r.id] || {}, choosing = !!(f.matches && f.matches.length);
       return `<fieldset class="su-course" data-round="${r.id}"><legend>${esc(r.id)} · ${esc(r.day)}</legend>
         <form class="su-find" data-find="${r.id}"><input type="text" name="q" maxlength="80" placeholder="Course name" aria-label="Course name for ${esc(r.day)}" value="${esc(f.q || "")}" ${off}><button type="submit" class="tool" ${off}>Find</button></form>
-        ${f.matches && f.matches.length ? `<select data-match="${r.id}" aria-label="Matching courses" ${off}><option value="">${f.matches.length} found. Pick yours…</option>${f.matches.map((m, i) => `<option value="${i}">${esc(m.name)} · ${esc([m.city, m.state].filter(Boolean).join(", "))}</option>`).join("")}</select>` : ""}
+        ${choosing ? `<ul class="su-matches" aria-label="Search results">${f.matches.map((m, i) => `<li><button type="button" data-match="${r.id}" data-i="${i}" ${off}><strong>${esc(m.name)}</strong><span>${esc([m.city, m.state].filter(Boolean).join(", "))}</span></button></li>`).join("")}</ul><button type="button" class="tool" data-cancel="${r.id}" ${off}>Cancel search</button>` : ""}
         <p class="su-note" role="status">${esc(f.msg || "")}</p>
-        <label>Or a course already saved<select data-course="${r.id}" ${off}><option value="">Not picked yet</option>${opts.map(c => `<option value="${esc(c.id)}" ${cur && cur.id === c.id ? "selected" : ""}>${esc(label(c))}</option>`).join("")}<option value="+new">Type in a scorecard…</option></select></label>
+        ${choosing ? "" : `<label>Or a course already saved<select data-course="${r.id}" ${off}><option value="">Not picked yet</option>${opts.map(c => `<option value="${esc(c.id)}" ${cur && cur.id === c.id ? "selected" : ""}>${esc(label(c))}</option>`).join("")}<option value="+new">Type in a scorecard…</option></select></label>
         ${cur ? `<p class="su-picked"><strong>${esc(cur.name)}</strong><br>${esc([cur.tee && cur.tee + " tees", cur.yards && cur.yards + " yds", cur.rating && "rating " + cur.rating, cur.slope && "slope " + cur.slope, "par " + cur.par].filter(Boolean).join(" · "))}</p>` : ""}
-        ${cur && cur.tees && cur.tees.length > 1 ? `<label>Tees<select data-tee="${r.id}" ${off}>${cur.tees.map((t, i) => `<option value="${i}" ${t.tee === cur.tee ? "selected" : ""}>${esc(t.tee)} · ${esc(t.yards)} yds</option>`).join("")}</select></label>` : ""}
+        ${cur && cur.tees && cur.tees.length > 1 ? `<label>Tees<select data-tee="${r.id}" ${off}>${cur.tees.map((t, i) => `<option value="${i}" ${t.tee === cur.tee ? "selected" : ""}>${esc(t.tee)} · ${esc(t.yards)} yds</option>`).join("")}</select></label>` : ""}`}
       </fieldset>`;
     }).join("");
     const n = ROUNDS.filter(r => st.courses[r.id]).length;
@@ -110,17 +110,20 @@
     catch(err){ found[rid] = {q, msg: err.message || "Couldn't search. Check the signal."}; }
     renderCourses();
   });
-  $("suCourses").addEventListener("change", async e => {
+  $("suCourses").addEventListener("click", async e => {
     if(!canEdit()) return;
-    const match = e.target.closest("select[data-match]"), tee = e.target.closest("select[data-tee]");
-    if(match){
-      const rid = match.dataset.match, m = found[rid].matches[+match.value]; if(!m || needPin(rid)) return;
-      note(rid, "Getting the scorecard…");
-      try{ const c = await C.find(pin, m); if(!c) return note(rid, "That course has no full scorecard on file. Type it in instead.");
-        found[rid] = {msg: "Picked the tees closest to 6,000 yards."}; setCourse(rid, c); }
-      catch(err){ note(rid, err.message || "Couldn't get the scorecard."); }
-      return;
-    }
+    const cancel = e.target.closest("button[data-cancel]"), match = e.target.closest("button[data-match]");
+    if(cancel){ found[cancel.dataset.cancel] = {}; return renderCourses(); }
+    if(!match) return;
+    const rid = match.dataset.match, m = found[rid].matches[+match.dataset.i]; if(!m || needPin(rid)) return;
+    note(rid, "Getting the scorecard…");
+    try{ const c = await C.find(pin, m); if(!c){ found[rid] = {q: found[rid].q, msg: "That course has no full scorecard on file. Type it in instead."}; return renderCourses(); }
+      found[rid] = {msg: "Picked the tees closest to 6,000 yards."}; setCourse(rid, c); }
+    catch(err){ note(rid, err.message || "Couldn't get the scorecard."); }
+  });
+  $("suCourses").addEventListener("change", e => {
+    if(!canEdit()) return;
+    const tee = e.target.closest("select[data-tee]");
     if(tee){ const rid = tee.dataset.tee, cur = st.courses[rid]; setCourse(rid, C.withTee(cur, cur.tees, cur.tees[+tee.value])); return; }
     const el = e.target.closest("select[data-course]"); if(!el) return;
     const rid = el.dataset.course;
