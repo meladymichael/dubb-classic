@@ -151,7 +151,9 @@
       const field = names.map(name => { const s = rs.filter(r => r.golfer === name), a = avgs(s), c = counts(s);
         return {name, r: a.rounds, avgG: a.avgG, ntp: a.ntp, b: c.birdies, pob: c.pob, standing: standing(y, name)}; }).sort((a, b) => a.ntp - b.ntp);
       const count = (n, k) => sum(rs.filter(r => r.golfer === n).map(r => r[k]));
-      recapData[y] = {champion, location: locations[y] || "", rookies: names.filter(n => firstYear[n] === y), rounds: list, field,
+      const sunday = final.filter(x => x.Tournament === y && num(x["Sunday finish"]) != null)
+        .map(x => ({name: text(x.Golfer), place: num(x["Sunday finish"]), total: num(x["Sunday total (net to par)"])})).sort((a, b) => a.place - b.place);
+      recapData[y] = {sunday, champion, location: locations[y] || "", rookies: names.filter(n => firstYear[n] === y), rounds: list, field,
         honors: {bestG: honor(rs, "gtp", true, "gross"), worstG: honor(rs, "gtp", false, "gross"), bestN: honor(rs, "ntp", true, "net"), worstN: honor(rs, "ntp", false, "net"),
           mostB: most(names, n => count(n, "birdies")), mostPoB: most(names, n => count(n, "pob")), eagles: most(names, n => count(n, "eagles"))},
         matchplay: matches.filter(m => m.Tournament === y).map(m => ({round: /front/i.test(m.Stage) ? "Match 1" : "Match 2", p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner), margin: text(m.Margin), how: text(m["How decided"])}))

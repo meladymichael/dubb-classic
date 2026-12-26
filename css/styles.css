@@ -254,10 +254,6 @@ td.dbar::before{content:"";position:absolute;z-index:-1;right:8px;top:9px;bottom
 }
 
 /* sparkline */
-.spark{vertical-align:middle}
-.spark path.line{fill:none;stroke:var(--bar-line);stroke-width:2}
-.spark circle.pt{fill:var(--bar-line)}
-.spark circle.pt.last{fill:var(--gold);stroke:var(--navy);stroke-width:1}
 
 /* links to golfer / year / course */
 .golfer-link,.year-link,.course-link{appearance:none;background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--navy-soft);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
@@ -816,8 +812,23 @@ table.sc .sc-par th{color:var(--muted)}
 .bar-track.has-mark{position:relative}
 .bar-track b{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
 @media (max-width:560px){
-  #careerTable th:first-child,#careerTable td:first-child{position:sticky;left:0;z-index:1}
+  #careerTable th:first-child,#careerTable td:first-child{padding-right:8px;position:sticky;left:0;z-index:1}
   #careerTable td:first-child{background:var(--surface)}
   #careerTable tr.lead td:first-child{background:var(--gold-soft)}
 }
 #pStats{margin-top:22px}
+
+/* ---------- overview ---------- */
+.more-link{appearance:none;background:none;border:none;padding:0;min-height:44px;cursor:pointer;font:inherit;font-size:var(--t-sm);font-weight:700;color:var(--navy-soft);text-decoration:underline;text-underline-offset:3px}
+.stat-strip.quiet{margin-top:32px}
+.stat-strip.quiet .stat-tile{background:transparent}
+.stat-strip.quiet .st-val{font-size:var(--t-md)}
+#lastTable td:first-child,#lastTable th:first-child{width:5em}
+@media (max-width:560px){      /* the whole standings table fits a phone */
+  #careerTable th,#careerTable td{padding:10px 5px;font-size:var(--t-sm);white-space:normal}
+  #careerTable th{font-size:var(--t-xs)}
+  #careerTable th:first-child,#careerTable td:first-child{padding-left:10px}
+  #careerTable th:last-child,#careerTable td:last-child{padding-right:10px}
+  #careerTable .sort-arrow{display:none}
+  #careerTable th[aria-sort="ascending"] .sort-arrow,#careerTable th[aria-sort="descending"] .sort-arrow{display:inline-block;margin-left:0}
+}

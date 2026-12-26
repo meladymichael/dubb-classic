@@ -58,37 +58,30 @@
 
 <section id="recordbook" role="tabpanel" aria-labelledby="tab-recordbook" tabindex="0">
   <div class="wrap">
-    <div class="stat-strip">
-      <button type="button" class="stat-tile" data-drill="tournaments"><div class="st-val" data-stat="tournaments"></div><div class="st-label">Tournaments</div></button>
-      <button type="button" class="stat-tile" data-drill="golfers"><div class="st-val" data-stat="golfers"></div><div class="st-label">Golfers</div></button>
-      <button type="button" class="stat-tile" data-drill="courses"><div class="st-val" data-stat="courses"></div><div class="st-label">Courses Played</div></button>
-      <button type="button" class="stat-tile" data-drill="rounds"><div class="st-val" data-stat="rounds"></div><div class="st-label">Rounds</div></button>
-    </div>
+    <div class="sec-head"><h2 id="lastTitle">Last Tournament</h2><span class="sub" id="lastSub"></span></div>
+    <div class="tbl-scroll"><table id="lastTable"><thead><tr><th style="text-align:left">Finish</th><th style="text-align:left">Golfer</th><th>Sunday total</th></tr></thead><tbody></tbody></table></div>
+    <button type="button" class="more-link" id="lastMore"></button>
 
-    <div class="sec-head"><h2>Champions</h2></div>
-    <div class="timeline">
-      <div class="tl-track" id="tlTrack"></div>
-    </div>
-
-    <div class="sec-head" style="margin-top:48px"><h2>Career Leaderboard</h2><span class="sub">every golfer, all-time · Click column headers to sort. · Career Arc is Net-to-par by Tournament</span></div>
+    <div class="sec-head" style="margin-top:40px"><h2>All-Time Standings</h2><span class="sub">Select a column to sort. Average finish and match play count 2024 on: earlier years only recorded the champion.</span></div>
     <div class="tbl-scroll">
       <table id="careerTable">
         <thead><tr>
-          <th style="text-align:left" data-sort="name">Golfer<span class="sort-arrow">↕</span></th><th data-sort="yrs">Tournaments<span class="sort-arrow">↕</span></th><th data-sort="ntp">Avg Net to Par<span class="sort-arrow">↕</span></th><th data-sort="avgGtp">Avg Gross to Par<span class="sort-arrow">↕</span></th><th data-sort="bestN">Best Net Round<span class="sort-arrow">↕</span></th><th data-sort="bestG">Best Gross Round<span class="sort-arrow">↕</span></th><th data-sort="t">Titles<span class="sort-arrow">↕</span></th><th class="no-sort">Career Arc</th>
+          <th style="text-align:left" data-sort="name">Golfer<span class="sort-arrow">↕</span></th><th data-sort="t">Titles<span class="sort-arrow">↕</span></th><th data-sort="top3">Top 3’s<span class="sort-arrow">↕</span></th><th data-sort="finish">Avg Finish<span class="sort-arrow">↕</span></th><th data-sort="match">Match Play<span class="sort-arrow">↕</span></th><th data-sort="yrs">Played<span class="sort-arrow">↕</span></th>
         </tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <div class="fig">
-      <h3>Course Difficulty</h3>
-      <div class="fig-sub">Average strokes over par after handicap. Longer bar, harder day. Courses played at least 4 times.</div>
-      <div id="courseChart"></div>
+
+    <div class="sec-head" style="margin-top:40px"><h2>Champions</h2></div>
+    <div class="timeline">
+      <div class="tl-track" id="tlTrack"></div>
     </div>
 
-    <div class="fig">
-      <h3>Field Scoring by Year</h3>
-      <div class="fig-sub">Average strokes over par per round, before handicap. Shorter is better. Courses change each year.</div>
-      <div id="lineChart"></div>
+    <div class="stat-strip quiet">
+      <button type="button" class="stat-tile" data-drill="tournaments"><div class="st-val" data-stat="tournaments"></div><div class="st-label">Tournaments</div></button>
+      <button type="button" class="stat-tile" data-drill="golfers"><div class="st-val" data-stat="golfers"></div><div class="st-label">Golfers</div></button>
+      <button type="button" class="stat-tile" data-drill="courses"><div class="st-val" data-stat="courses"></div><div class="st-label">Courses Played</div></button>
+      <button type="button" class="stat-tile" data-drill="rounds"><div class="st-val" data-stat="rounds"></div><div class="st-label">Rounds</div></button>
     </div>
   </div>
 </section>

@@ -156,62 +156,35 @@ const TOURNAMENT_COORDS = {
 };
 const LOCATION_STATE = { "Nashville, TN":"tn", "Poconos, PA":"pa", "Tampa, FL":"fl", "Fort Lauderdale, FL":"fl" };
 
-// ---------- career table (with sparkline arcs) ----------
-function buildSparkline(name){
-  const yrs=Object.keys(recapData).sort();
-  const pts=[];
-  yrs.forEach(y=>{
-    const f=(recapData[y]&&recapData[y].field||[]).find(x=>x.name===name);
-    if(f) pts.push([y, f.ntp]);
-  });
-  if(pts.length===0) return "";
-  const W=96,H=30,padX=6,padY=5,lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(24,...pts.map(p=>p[1]));
-  const sx=i=> pts.length===1 ? W/2 : padX+(i/(pts.length-1))*(W-padX*2);
-  const sy=v=> padY+(1-(v-lo)/(hi-lo))*(H-padY*2);
-  const coords=pts.map((p,i)=>[sx(i),sy(p[1])]);
-  const path = coords.length>1 ? `<path class="line" d="M${coords.map(c=>c.join(",")).join(" L")}"/>` : "";
-  const dots = coords.map((c,i)=>{
-    const isLast = i===coords.length-1;
-    return `<circle class="pt${isLast?" last":""}" cx="${c[0]}" cy="${c[1]}" r="${isLast?2.6:1.8}"/>`;
-  }).join("");
-  const title = pts.map(p=>`${p[0]}: +${p[1].toFixed(1)}`).join(" · ");
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Net to par by tournament for ${name}: ${title}">${path}${dots}</svg>`;
-}
+// ---------- overview: last tournament and all-time standings ----------
+(function(){
+  const y = Object.keys(recapData).sort().pop(), d = recapData[y];
+  document.getElementById("lastTitle").textContent = `${y} Final Standings`;
+  document.getElementById("lastSub").textContent = d.location;
+  document.querySelector("#lastTable tbody").innerHTML = d.sunday.map(p=>`<tr${p.place===1?' class="lead"':''}>
+    <td style="text-align:left">${ordinal(p.place)}</td><td style="text-align:left">${golferLinkHtml(p.name)}</td><td>${p.total==null ? "—" : fmtToPar(p.total)}</td></tr>`).join("");
+  const more = document.getElementById("lastMore");
+  more.textContent = `See the full ${y} recap`;
+  more.addEventListener("click", ()=>{ renderRecap(y); selectTab("recap"); window.scrollTo(0,0); });
+})();
+
 const tb = document.querySelector("#careerTable tbody");
 let careerSortKey = null, careerSortDir = "asc";
-function careerSortValue(g, key){
-  const gd = golferData[g.name];
-  if(key==="name") return g.name;
-  if(key==="yrs") return g.yrs;
-  if(key==="ntp") return g.ntp;
-  if(key==="avgGtp") return g.avgGtp;
-  if(key==="bestN") return gd ? gd.bestN.val : Infinity;
-  if(key==="bestG") return gd ? gd.bestG.val : Infinity;
-  if(key==="t") return g.t||0;
-  return 0;
+function standingRow(g){
+  const places = Object.keys(recapData).map(y=>({y, p:(recapData[y].sunday.find(x=>x.name===g.name) || {}).place})).filter(x=>x.p);
+  const recent = places.filter(x=>x.y>="2024");       // before 2024 only the champion's finish was written down
+  const m = matchResultsData.filter(x=>x.p1===g.name || x.p2===g.name), w = m.filter(x=>x.winner===g.name).length;
+  return {name:g.name, yrs:g.yrs, t:g.t||0, top3:places.filter(x=>x.p<=3).length,
+    finish:recent.length ? recent.reduce((s,x)=>s+x.p,0)/recent.length : null, match:m.length ? w/m.length : null, record:m.length ? `${w}-${m.length-w}` : "—"};
 }
 function renderCareerTable(){
-  let rows = [...career];
-  if(careerSortKey){
-    rows.sort((a,b)=>{
-      const va = careerSortValue(a, careerSortKey), vb = careerSortValue(b, careerSortKey);
-      let cmp = typeof va==="string" ? va.localeCompare(vb) : va-vb;
-      return careerSortDir==="asc" ? cmp : -cmp;
-    });
-  }
-  tb.innerHTML = "";
-  rows.forEach(g=>{
-    const tr = document.createElement("tr");
-    if(g.t && g.t===Math.max(...career.map(c=>c.t))) tr.className="lead";
-    const gd = golferData[g.name];
-    const bestNetRound = gd ? fmtToPar(gd.bestN.val) : "—";
-    const bestGrossRound = gd ? fmtToPar(gd.bestG.val) : "—";
-    const barCell = (v, key) => `<td class="dbar" style="--w:${pctOf(v, Math.max(...career.map(c=>c[key])))}%"><span>${fmtToPar(v,1)}</span></td>`;
-    tr.innerHTML = `<td style="text-align:left">${golferLinkHtml(g.name)}</td>
-      <td>${g.yrs}</td>${barCell(g.ntp,"ntp")}
-      ${barCell(g.avgGtp,"avgGtp")}<td>${bestNetRound}</td><td>${bestGrossRound}</td><td>${g.t||"—"}</td><td>${buildSparkline(g.name)}</td>`;
-    tb.appendChild(tr);
-  });
+  const rows = career.map(standingRow);
+  // blanks always sink; otherwise most titles, then most top 3s, then best average finish
+  const by = (a,b,key,dir)=> a[key]==null ? (b[key]==null ? 0 : 1) : b[key]==null ? -1 : (typeof a[key]==="string" ? a[key].localeCompare(b[key]) : a[key]-b[key])*dir;
+  rows.sort((a,b)=> careerSortKey ? by(a,b,careerSortKey,careerSortDir==="asc"?1:-1) : by(a,b,"t",-1) || by(a,b,"top3",-1) || by(a,b,"finish",1));
+  const most = Math.max(...rows.map(r=>r.t));
+  tb.innerHTML = rows.map(r=>`<tr${r.t && r.t===most ? ' class="lead"' : ''}><td style="text-align:left">${golferLinkHtml(r.name)}</td>
+    <td>${r.t||"—"}</td><td>${r.top3||"—"}</td><td>${r.finish!=null ? r.finish.toFixed(1) : "—"}</td><td>${r.record}</td><td>${r.yrs}</td></tr>`).join("");
 }
 renderCareerTable();
 document.querySelectorAll('#careerTable thead th[data-sort]').forEach(th=>{
@@ -221,7 +194,7 @@ document.querySelectorAll('#careerTable thead th[data-sort]').forEach(th=>{
       careerSortDir = careerSortDir==="asc" ? "desc" : "asc";
     } else {
       careerSortKey = key;
-      careerSortDir = "asc";
+      careerSortDir = key==="name" || key==="finish" ? "asc" : "desc";      // start with the best on top
     }
     document.querySelectorAll('#careerTable thead th[data-sort]').forEach(h=>{
       h.setAttribute("aria-sort", h===th ? (careerSortDir==="asc"?"ascending":"descending") : "none");
@@ -376,13 +349,6 @@ function el(tag, attrs, parent){
   parent.appendChild(e); return e;
 }
 
-// ---------- course difficulty and field scoring ----------
-document.getElementById("courseChart").innerHTML = barList([...courseData].sort((a,b)=>b.ntp-a.ntp).map(c=>({
-  label: courseDetail[c.course] ? courseLinkHtml(c.course) : c.course, value: c.ntp, text: fmtToPar(c.ntp,1), sub: `${fmtToPar(c.gtp,1)} before handicap · ${c.n} rounds`})));
-document.getElementById("lineChart").innerHTML = columnChart(fieldAvg.map(([year, gross])=>{
-  const over = fieldAvgGtpForYear(year), best = Math.min(...Object.values(fieldAvgGtpByYear));
-  return {label: yearLinkHtml(year), value: over, text: fmtToPar(over,1), sub: `${gross.toFixed(1)} avg`, lead: over===best};
-}));
 window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(currentProfile){ drawProfileArc(currentProfile); drawStandings(currentProfile); } });
 
 // ---------- golfer profile page ----------
@@ -966,6 +932,12 @@ function renderTournamentMap(){
 }
 function renderDrillExtra(kind){
   const host = document.getElementById("drillExtra");
+  if(kind==="courses"){
+    host.innerHTML = `<div class="fig"><h3>Course Difficulty</h3>
+      <div class="fig-sub">Average strokes over par after handicap. Longer bar, harder day. Courses played at least 4 times.</div>
+      ${barList([...courseData].sort((a,b)=>b.ntp-a.ntp).map(c=>({label: courseDetail[c.course] ? courseLinkHtml(c.course) : c.course, value: c.ntp, text: fmtToPar(c.ntp,1), sub: `${fmtToPar(c.gtp,1)} before handicap · ${c.n} rounds`})))}</div>`;
+    return;
+  }
   if(kind!=="tournaments"){ host.innerHTML=""; return; }
   host.innerHTML = `<figure class="fig map-fig">
     <svg id="tournamentMap" viewBox="${US_MAP_VIEWBOX}" role="img" aria-label="Map of the United States with a pin at each DUBB host city"></svg>
