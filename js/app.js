@@ -385,7 +385,7 @@ document.getElementById("lineChart").innerHTML = columnChart(fieldAvg.map(([year
   const over = fieldAvgGtpForYear(year), best = Math.min(...Object.values(fieldAvgGtpByYear));
   return {label: yearLinkHtml(year), value: over, text: fmtToPar(over,1), sub: `${gross.toFixed(1)} avg`, lead: over===best};
 }));
-window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>drawProfileArc(currentProfile));
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(currentProfile){ drawProfileArc(currentProfile); drawStandings(currentProfile); } });
 
 // ---------- golfer profile page ----------
 let currentProfile = null;
@@ -463,8 +463,13 @@ function renderProfile(name){
 
   const birdieLabel = currentProfileYear==="all" ? "Career Birdies" : "Birdies";
   const eagleLabel = currentProfileYear==="all" ? "Career Eagles" : "Eagles";
+  const overall = careerResultsFor(name).top3;
+  const finish = currentProfileYear==="all" ? null : ((recapData[currentProfileYear].field.find(x=>x.name===name) || {}).standing);
+  const finishTiles = (currentProfileYear==="all" ? [["Top 3’s", overall.count], ["Avg Finish", overall.avg!=null ? overall.avg.toFixed(1) : "—"]] : [["Finish", finish!=null ? ordinal(finish) : "—"]])
+    .map(([label, value])=>`<div class="stat-tile"><div class="st-val">${value}</div><div class="st-label">${label}</div></div>`).join("");
   document.getElementById("pStats").innerHTML = `
     <div class="stat-tile"><div class="st-val">${view.rounds}</div><div class="st-label">Rounds Played</div></div>
+    ${finishTiles}
     <div class="stat-tile"><div class="st-val">${fmtToPar(view.ntp,1)}</div><div class="st-label">Avg Net to Par</div></div>
     <div class="stat-tile"><div class="st-val">${view.gtp!==null&&view.gtp!==undefined ? fmtToPar(view.gtp,1) : "—"}</div><div class="st-label">Avg Gross to Par</div></div>
     <div class="stat-tile"><div class="st-val">${fmtToPar(view.bestN.val)}</div><div class="st-label">Best Net to Par</div></div>
@@ -487,7 +492,6 @@ function renderProfile(name){
   const placed = (title, when, r, years) => column(title, when, [["Wins", r.count], ["Avg finish", r.avg!=null ? r.avg.toFixed(1) : "—"]], years);
   const mp = results.matchplay;
   document.getElementById("pResults").innerHTML =
-    column("Tournament", "Overall", [["Top 3’s", results.top3.count], ["Avg finish", results.top3.avg!=null ? results.top3.avg.toFixed(1) : "—"]], []) +
     placed("Scramble", "Friday, front 9", results.scramble, scrambleYears) +
     placed("Four-ball", "Friday, back 9", results.fourball, byYear(y=>recapData[y].fourball || [])) +
     placed("Stableford", "Saturday", results.points, byYear(y=>recapData[y].points || [])) +
@@ -500,10 +504,7 @@ function renderProfile(name){
   }).filter(Boolean);
   if(standingYears.length){
     standingsFig.hidden = false;
-    document.getElementById("pStandingsByYear").innerHTML = standingYears.map(s=>{
-      const isChamp = s.standing===1;
-      return `<span class="yr-finish-chip${isChamp?' champ':''}"><span class="yr">${s.year}</span><span class="fin">${ordinal(s.standing)}${isChamp?TROPHY:''}</span></span>`;
-    }).join("");
+    drawStandings(name);
   } else {
     standingsFig.hidden = true;
   }
@@ -550,6 +551,24 @@ function renderProfile(name){
 
   drawProfileArc(name);
   renderProfileInsights(name, currentProfileYear);
+}
+// finishing place by year, first at the top
+function drawStandings(name){
+  const box = document.getElementById("pStandingsByYear");
+  const list = Object.keys(recapData).sort().map(y=>({year:y, place:((recapData[y].field || []).find(x=>x.name===name) || {}).standing})).filter(s=>s.place!=null);
+  box.innerHTML = "";
+  if(!list.length) return;
+  const W = Math.max(260, Math.round(box.getBoundingClientRect().width) || 700), H = 190, L = 24, R = 24, T = 28, B = 30;
+  const last = Math.max(4, ...list.map(s=>s.place));
+  const x = i => list.length===1 ? W/2 : L + i/(list.length-1)*(W-L-R), y = v => T + (v-1)/(last-1)*(H-T-B);
+  const svg = el("svg", {viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":`${name}’s finish by year: ` + list.map(s=>`${ordinal(s.place)} in ${s.year}`).join(", ")}, box);
+  el("line", {x1:L, x2:W-R, y1:y(1), y2:y(1), stroke:css("--line"), "stroke-width":1}, svg);
+  if(list.length>1) el("path", {d:"M"+list.map((s,i)=>`${x(i)},${y(s.place)}`).join(" L"), fill:"none", stroke:css("--bar-line"), "stroke-width":2.5, "stroke-linejoin":"round"}, svg);
+  list.forEach((s,i)=>{
+    el("circle", {cx:x(i), cy:y(s.place), r:s.place===1 ? 7 : 5, fill:s.place===1 ? css("--gold") : css("--bar-line"), stroke:css("--surface"), "stroke-width":2}, svg);
+    el("text", {x:x(i), y:y(s.place)-12, "text-anchor":"middle", "font-size":13, "font-weight":800, fill:css("--ink")}, svg).textContent = ordinal(s.place);
+    el("text", {x:x(i), y:H-6, "text-anchor":"middle", "font-size":12, fill:css("--ink2")}, svg).textContent = s.year;
+  });
 }
 function drawProfileArc(name){
   const svg=document.getElementById("profileArc");
@@ -600,7 +619,7 @@ function drawProfileArc(name){
   el("line",{x1:mL+90,x2:mL+112,y1:mT-4,y2:mT-4,stroke:css("--muted"),"stroke-width":1.6,"stroke-dasharray":"5,4"},svg);
   el("text",{x:mL+118,y:mT,"font-size":11.5,fill:css("--ink2")},svg).textContent="Field average";
 }
-window.addEventListener("resize", ()=>{ if(currentProfile && !document.getElementById("profile").hidden) drawProfileArc(currentProfile); });
+window.addEventListener("resize", ()=>{ if(currentProfile && !document.getElementById("profile").hidden){ drawProfileArc(currentProfile); drawStandings(currentProfile); } });
 document.querySelectorAll("#arcMetricToggle button").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     if(currentArcMetric===btn.dataset.metric) return;

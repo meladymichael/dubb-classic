@@ -813,7 +813,6 @@ table.sc .sc-par th{color:var(--muted)}
 .mix-row{display:grid;grid-template-columns:minmax(52px,auto) 1fr;gap:10px;align-items:center;font-size:var(--t-sm);font-weight:700;margin-bottom:8px}
 .chart-h{font-size:var(--t-md);margin:18px 0 0}
 .chart-h small{display:block;font-weight:400;color:var(--muted);font-size:var(--t-xs)}
-.chart-note{font-size:var(--t-sm);color:var(--ink2);margin:10px 0 8px}
 .bar-track.has-mark{position:relative}
 .bar-track b{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
 @media (max-width:560px){
@@ -821,3 +820,4 @@ table.sc .sc-par th{color:var(--muted)}
   #careerTable td:first-child{background:var(--surface)}
   #careerTable tr.lead td:first-child{background:var(--gold-soft)}
 }
+#pStats{margin-top:22px}

@@ -7,8 +7,8 @@ function renderProfileInsights(name, year){
   const scoring = document.getElementById("pScoringFig");
   scoring.hidden = !h;
   if(h){
-    document.getElementById("pScoringTitle").textContent = `How ${name} Scores`;
-    document.getElementById("pScoringSub").textContent = `${h.holes} holes, ${year === "all" ? "career" : year}. Gross scores, before handicap.`;
+    document.getElementById("pScoringTitle").textContent = "Scoring";
+    document.getElementById("pScoringSub").textContent = "Gross scores";
     // the whole field over the same years, to compare against
     const all = Object.values(golferData).map(g => year === "all" ? g.holes : (g.byYear[year] || {}).holes).filter(Boolean);
     const total = all.reduce((t, x) => t + x.holes, 0), field = f => all.reduce((t, x) => t + f(x) * x.holes, 0) / total;
@@ -22,17 +22,13 @@ function renderProfileInsights(name, year){
         <span class="bar-track has-mark" aria-hidden="true"><i style="width:${pctOf(h["par" + n], top)}%"></i><b style="left:${pctOf(avg, top)}%"></b></span>
         <span class="bar-sub">Field ${signedToPar(+avg.toFixed(2), 2)} · ${Math.abs(diff) < .005 ? "level with the field" : Math.abs(diff).toFixed(2) + (diff < 0 ? " better" : " worse")}</span></li>`;
     };
-    document.getElementById("pScoring").innerHTML = chartLegend(names) + mix(name, h.dist) + mix("Field", [0, 1, 2, 3].map(i => field(x => x.dist[i]))) +
-      `<h4 class="chart-h">Average over par <small>the line marks the field, shorter is better</small></h4><ol class="bars">${pars.map(parRow).join("")}</ol>` +
-      `<p class="chart-note">Longest run of pars or better: <strong>${h.streak} hole${h.streak === 1 ? "" : "s"}</strong></p>`;
+    document.getElementById("pScoring").innerHTML = chartLegend(names) + mix(name, h.dist) +
+      `<h4 class="chart-h">Average over par <small>the line marks the field, shorter is better</small></h4><ol class="bars">${pars.map(parRow).join("")}</ol>`;
   }
 
   const hcp = d.handicaps, fig = document.getElementById("pHandicapFig");
   fig.hidden = !hcp.length;
   if(hcp.length){
-    const change = +(hcp[hcp.length - 1].index - hcp[0].index).toFixed(1);
-    document.getElementById("pHandicapSub").textContent = (hcp.length < 2 || !change ? "Handicap index each tournament." :
-      `${change < 0 ? "Down" : "Up"} ${Math.abs(change)} since ${hcp[0].year}.`) + (hcp.some(x => x.estimate) ? " * marks an estimate." : "");
     document.getElementById("pHandicap").innerHTML = columnChart(hcp.map(x => ({label: x.year, value: x.index, text: x.index + (x.estimate ? "*" : "")})));
   }
 
@@ -41,7 +37,7 @@ function renderProfileInsights(name, year){
   if(partners.length){
     const names = [...new Set(partners.map(p => p.partner))];
     document.getElementById("pPartners").innerHTML = names.map(n => `<div class="partner"><div class="partner-name">${golferLinkHtml(n)}</div><ul>` +
-      partners.filter(p => p.partner === n).map(p => `<li>${yearLinkHtml(p.year)}<span>${ordinal(p.place)}${p.toPar == null ? "" : `, ${signedToPar(p.toPar)}`}</span></li>`).join("") +
+      partners.filter(p => p.partner === n).map(p => `<li>${yearLinkHtml(p.year)}<span>${ordinal(p.place)}</span></li>`).join("") +
       `</ul></div>`).join("");
   }
 }
