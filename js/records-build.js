@@ -253,7 +253,15 @@
     const margin = v => v % 100 ? `${Math.floor(v / 100)}&${v % 100}` : `${v / 100} up`;
     const seedPoints = golfers.flatMap(n => years.map(y => { const got = ["scramble", "fourball", "points"].map(k => recapData[y][k].find(x => x.name === n)).filter(Boolean);
       return got.length ? one(n, sum(got.map(p => p.pts)), [yr(y)]) : null; })).filter(Boolean);
+    const matchWins = list(n => { const m = matchResultsData.filter(x => x.p1 === n || x.p2 === n), w = m.filter(x => x.winner === n).length;
+      return w ? one(n, w, [`${w}–${m.length - w} record`]) : null; });
+    // one golfer's record against another, once they have met twice and one of them is ahead
+    const headToHead = golfers.flatMap(n => golfers.map(o => { const m = matchResultsData.filter(x => (x.p1 === n && x.p2 === o) || (x.p2 === n && x.p1 === o)), w = m.filter(x => x.winner === n).length;
+      return m.length > 1 && w > m.length - w ? one(n, (2 * w - m.length) * 100 + w, [`over ${o}`]) : null; })).filter(Boolean);
+    const series = v => `${v % 100}–${v % 100 - Math.floor(v / 100)}`;
     const hof = {
+      "match-play-most-wins": ranked(matchWins, false, whole),
+      "match-play-head-to-head": ranked(headToHead, false, series),
       "championships-most-championships": ranked(list(n => champYears(n).length ? one(n, champYears(n).length, joined(champYears(n).map(y => [yr(y)]))) : null), false, whole),
       "championships-most-top-3-s": ranked(list(n => top3(n).length ? one(n, top3(n).length, joined(top3(n).map(y => [yr(y), ` (${nth(standing(y, n))})`]))) : null), false, whole),
       "championships-championship-round-net-low": ranked(roundList(rounds.filter(r => r.rid === "R4"), "ntp"), true, v => toPar(v) + " net"),
