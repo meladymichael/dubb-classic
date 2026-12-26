@@ -275,12 +275,15 @@ function renderRecap(yr){
     if(b.standing==null) return -1;
     return a.standing - b.standing;
   });
+  // Sunday's total to par, where it was written down (2024 on)
+  const totals = new Map(d.sunday.filter(x=>x.total!=null).map(x=>[x.name, x.total]));
+  document.getElementById("recapFinalHead").hidden = !totals.size;
   sortedField.forEach(g=>{
     const tr=document.createElement("tr");
     if(g.name===d.champion) tr.className="champ-row";
     tr.innerHTML = `<td style="text-align:left">${golferLinkHtml(g.name)}${g.name===d.champion?'<span class="medal" role="img" aria-label="champion">'+TROPHY+'</span>':''}</td>
       <td>${g.standing!=null ? ordinal(g.standing) : "—"}</td>
-      <td>${g.r}</td><td>${g.avgG.toFixed(1)}</td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
+      ${totals.size ? `<td>${totals.has(g.name) ? fmtToPar(totals.get(g.name)) : "—"}</td>` : ""}<td>${g.avgG.toFixed(1)}</td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
     fb.appendChild(tr);
   });
   document.getElementById("recapFieldTitle").textContent = `${yr} Field Summary`;
@@ -294,22 +297,6 @@ function renderRecap(yr){
     const list = (d.matchplay || []).filter(m=>m.round===round);
     return list.length ? `<div><h4>${i ? "Back nine" : "Front nine"}</h4>${list.map(m=>`<div class="mc">${side(m,m.winner)}${side(m, m.winner===m.p1 ? m.p2 : m.p1)}</div>`).join("")}</div>` : "";
   }).join("");
-
-  // where each golfer's seeding points came from
-  const kinds = [["s1","Scramble",d.scramble], ["s2","Four-ball",d.fourball], ["s3","Saturday",d.points]].filter(k=>k[2] && k[2].length);
-  const sidegamesFig = document.getElementById("sidegamesFig");
-  sidegamesFig.hidden = !kinds.length;
-  if(kinds.length){
-    const rows = [...new Set(kinds.flatMap(k=>k[2].map(p=>p.name)))].map(name=>{
-      const parts = kinds.map(([key,label,list])=>{ const p = list.find(x=>x.name===name); return {key, name:label, value: p ? p.pts : 0, place: p && p.place}; });
-      return {name, parts, total: parts.reduce((t,p)=>t+p.value,0)};
-    }).sort((a,b)=>b.total-a.total);
-    const max = Math.max(1, ...rows.map(r=>r.total));
-    document.getElementById("recapSeeding").innerHTML = chartLegend(kinds.map(k=>[k[0],k[1]])) + `<ol class="bars">${rows.map(r=>`<li class="bar">
-      <span class="bar-label">${golferLinkHtml(r.name)}</span><strong class="bar-val">${r.total}</strong>
-      <span class="bar-split">${splitBar(r.parts, max)}</span>
-      <span class="bar-sub">${r.parts.filter(p=>p.place).map(p=>`${p.name} ${ordinal(p.place)}`).join(" · ")}</span></li>`).join("")}</ol>`;
-  }
 
   // "Melady · +13 gross (Round 3)" reads better as a name over its number
   const honors = d.honors;

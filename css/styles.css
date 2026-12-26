@@ -207,7 +207,6 @@ button.stat-tile::after{content:"";position:absolute;right:14px;top:50%;width:8p
 .honor-label{font-size:var(--t-xs);font-weight:700;color:var(--muted)}
 .honor strong{font-family:var(--f-display);font-size:var(--t-lg);color:var(--green)}
 .honor.bad strong{color:var(--pin)}
-.bar-split{grid-column:1/-1;margin-top:5px}
 
 /* ---------- charts (js/charts.js) ---------- */
 :root{--c1:#107A4A;--c2:#E0A100;--c3:#3B74C9}
@@ -828,3 +827,4 @@ table.sc .sc-par th{color:var(--muted)}
   #careerTable .sort-arrow{display:none}
   #careerTable th[aria-sort="ascending"] .sort-arrow,#careerTable th[aria-sort="descending"] .sort-arrow{display:inline-block;margin-left:0}
 }
+@media (max-width:560px){ #recapFieldTable th,#recapFieldTable td{padding:10px 5px;font-size:var(--t-sm);white-space:normal} #recapFieldTable th:first-child,#recapFieldTable td:first-child{padding-left:10px} #recapFieldTable td.dbar{min-width:0} }

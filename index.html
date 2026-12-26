@@ -181,8 +181,13 @@
     <div class="recap-champ" id="recapChamp"></div>
 
     <div class="fig" style="margin-top:22px">
-      <h3>Round by Round</h3>
-      <div id="recapRounds" class="recap-rounds"></div>
+      <h3 id="recapFieldTitle">Field Summary</h3>
+      <div class="tbl-scroll" style="border:none">
+        <table id="recapFieldTable">
+          <thead><tr><th style="text-align:left">Golfer</th><th>Standings</th><th id="recapFinalHead">Final Score</th><th>Avg Gross</th><th>Avg Net to Par</th></tr></thead>
+          <tbody id="recapField"></tbody>
+        </table>
+      </div>
     </div>
 
     <div class="fig" style="margin-top:22px" id="replayFig" hidden>
@@ -193,6 +198,11 @@
         <div class="rp-chart" id="replayChart"></div>
         <ol class="rp-board" id="replayBoard" aria-label="Standings. Select a golfer to highlight their line."></ol>
       </div>
+    </div>
+
+    <div class="fig" style="margin-top:22px">
+      <h3>Round by Round</h3>
+      <div id="recapRounds" class="recap-rounds"></div>
     </div>
 
     <div class="fig" style="margin-top:22px" id="cardsFig" hidden>
@@ -206,16 +216,6 @@
       <div id="recapHonors"></div>
     </div>
 
-    <div class="fig" style="margin-top:22px">
-      <h3 id="recapFieldTitle">Field Summary</h3>
-      <div class="tbl-scroll" style="border:none">
-        <table>
-          <thead><tr><th style="text-align:left">Golfer</th><th>Standings</th><th>Rds</th><th>Avg Gross</th><th>Avg Net to Par</th></tr></thead>
-          <tbody id="recapField"></tbody>
-        </table>
-      </div>
-    </div>
-
     <div class="two-col">
       <div class="panel" id="scrambleFig" hidden>
         <h3>Scramble Results</h3>
@@ -227,12 +227,6 @@
           </table>
         </div>
       </div>
-    </div>
-
-    <div class="fig" style="margin-top:22px" id="sidegamesFig" hidden>
-      <h3>Seeding Points</h3>
-      <div class="fig-sub">Friday and Saturday points added up. The total sets the Moving Day seeds.</div>
-      <div id="recapSeeding"></div>
     </div>
 
     <div class="fig" id="matchplayFig" style="margin-top:22px" hidden>
