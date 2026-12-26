@@ -15,7 +15,7 @@ All design work in this folder must use these skills. Do not hand-roll design de
 
 - Data comes **live from the DUBB Classic Google Sheet** (ID `1TkmJ3fWUI5G_2M5MVg6dG-jldJ6HTPD6iTMNNRxtiGc`), read via the public gviz endpoint (tabs `APP_R1and2` and `APP_Matchplay`) in `js/app.js`, refreshed every 60s and on tab focus.
 - Never hardcode scores or stats for the live leaderboard / bracket. Standings, matchups and winners must always be rendered from the sheet.
-- Historical record data (career stats, recaps, rounds, record books) was carried over verbatim from the original `dubb-classic.html` into `js/data.js` and `data/hof-full.js`. Treat it as legacy; prefer moving it to the sheet rather than adding more.
+- The record book is worked out from the Sheet's history tabs (`js/records-build.js`). Nothing is typed in: fix numbers in the Sheet. `data/records-snapshot.js` is the copy the site draws from first; refresh it with `node tools/snapshot.js` before shipping. `?tournament=TEST-YYYY` previews a test tournament in the record book.
 
 ## Deploy
 
@@ -25,7 +25,7 @@ All design work in this folder must use these skills. Do not hand-roll design de
 
 - `index.html` — markup
 - `css/styles.css` — styles
-- `js/app.js` — behavior + live sheet loading; `js/data.js`, `data/hof-full.js` — historical data
+- `js/app.js` — behavior + live sheet loading; `js/records-build.js`, `js/records-load.js` — record book from the Sheet; `js/data.js` — nicknames and photos
 - `assets/` — seal and player photos (extracted from the original's base64)
 - `dubb-classic.html` — the original single-file version, kept as reference
 - Local dev: `python3 -m http.server 5173` (see `.claude/launch.json`)

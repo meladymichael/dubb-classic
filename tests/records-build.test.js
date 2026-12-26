@@ -1,0 +1,29 @@
+const test = require("node:test"), assert = require("node:assert");
+const {build} = require("../js/records-build.js");
+
+const tables = year => ({
+  Tournaments: [{Tournament: "2030", Location: "Tampa, FL"}], Entries: [{Tournament: year, Golfer: "A"}, {Tournament: year, Golfer: "B"}],
+  Courses: [{"Course ID": "c", Course: "Test Club", Par: "72", Rating: "70", Slope: "120", Yards: "6000", Tee: "White"}], Holes: [],
+  Rounds: [{Tournament: year, Round: "R4", "Course ID": "c"}], Scores: [], Matches: [], "Round Points": [],
+  "Round Results": [["A", 80, 70, 74], ["B", 100, 80, 80]].map(([g, gross, max, net]) => ({Tournament: year, Round: "R4", Golfer: g, "Holes played": "18", Par: "72", Gross: String(gross), Net: String(net), "Net (max score applied)": String(max), Birdies: g === "A" ? "2" : "0", Eagles: "0", Aces: "0", Pars: "5"})),
+  "Final Results": [{Tournament: year, Golfer: "A", "Sunday finish": "1", Champion: "Y"}, {Tournament: year, Golfer: "B", "Sunday finish": "2", Champion: ""}],
+});
+
+test("a finished year reaches the record book, with the max score net", () => {
+  const d = build(tables("2030"));
+  assert.deepStrictEqual(Object.keys(d.recapData), ["2030"]);
+  assert.strictEqual(d.recapData["2030"].champion, "A");
+  assert.deepStrictEqual(d.roundsData[0], [2030, "Championship", "Test Club", "A", 80, 70, 8, -2]);
+  assert.strictEqual(d.golferData.A.titles, 1);
+  assert.strictEqual(d.hof["by-round-best-net-round"][0].val, "−2 net");
+});
+
+test("a year with no champion is left out", () => {
+  const t = tables("2030"); t["Final Results"].forEach(r => { r.Champion = ""; });
+  assert.strictEqual(build(t).roundsData.length, 0);
+});
+
+test("a test tournament shows only in its own preview", () => {
+  assert.strictEqual(build(tables("")).roundsData.length, 0);
+  assert.deepStrictEqual(Object.keys(build(tables(""), {name: "TEST-2030", year: "2030"}).recapData), ["2030"]);
+});
