@@ -17,5 +17,27 @@
       return {id: c["Course ID"], name: c["Course"], city: c["City"] || "", state: c["State"] || "", tee: c["Tee"] || "", par: c["Par"], rating: c["Rating"], slope: c["Slope"], yards: c["Yards"], holes: h};
     }).filter(c => c.id && c.name && complete(c.holes));
   }
-  window.DubbCourses = {fromSheet, complete};
+  const slug = t => String(t).toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const nameOf = c => c.course_name && c.course_name !== c.club_name ? c.club_name + " (" + c.course_name + ")" : c.club_name || c.course_name;
+
+  // Ask the Google script, which holds the course service key. Needs the admin PIN.
+  async function ask(pin, what){
+    const res = await fetch(window.DUBB_SHEET_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({key: pin, action: "course", ...what})});
+    const j = await res.json();
+    if(!j.ok) throw new Error(j.error === "Bad request" ? "The Google script needs its course lookup update first." : j.error);
+    return j.data;
+  }
+  const search = async (pin, q) => ((await ask(pin, {q})).courses || []).map(c => ({apiId: c.id, name: nameOf(c), city: (c.location || {}).city || "", state: (c.location || {}).state || ""}));
+  // every full 18-hole set of tees (men's, or women's if that is all there is)
+  function teesOf(data){
+    const c = data.course || data, all = c.tees || {}, list = (all.male && all.male.length ? all.male : all.female) || [];
+    return list.map(t => ({tee: t.tee_name, yards: t.total_yards, rating: t.course_rating, slope: t.slope_rating, par: t.par_total,
+      holes: (t.holes || []).map(h => ({par: h.par, si: h.handicap}))})).filter(t => complete(t.holes));
+  }
+  // the tees we usually play: closest to 6,000 yards
+  const usualTee = tees => tees.slice().sort((a, b) => Math.abs(a.yards - 6000) - Math.abs(b.yards - 6000))[0];
+  // one course as played from one tee; the other tees ride along so an admin can switch
+  const withTee = (info, tees, t) => ({id: slug(info.name) + "-" + slug(t.tee), name: info.name, city: info.city, state: info.state, tee: t.tee, par: t.par, rating: t.rating, slope: t.slope, yards: t.yards, holes: t.holes, tees});
+  async function find(pin, pick){ const tees = teesOf(await ask(pin, {id: pick.apiId})); return tees.length ? withTee(pick, tees, usualTee(tees)) : null; }
+  window.DubbCourses = {fromSheet, complete, search, find, withTee, usualTee, teesOf};
 })();

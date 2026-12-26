@@ -5,8 +5,9 @@
   const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let saved = S.setup();
   const st = {golfers: (saved && saved.golfers) || D.golfers.map(g => ({...g})), r1Groups: saved && saved.r1Groups, r2Groups: saved && saved.r2Groups,
-    courses: (saved && saved.courses) || {}, added: (saved && saved.added) || []};
+    courses: (saved && saved.courses) || {}, added: (saved && saved.added) || [], strokes: (saved && saved.strokes) || {}};
   const ROUNDS = D.rounds, C = window.DubbCourses;
+  const found = {};   // per round: what was typed and what came back
   let sheetCourses = null, newFor = null, pin = "";
 
   // Admin gate: viewing is open to anyone with the link; changing golfers, handicaps or groups needs the PIN.
@@ -42,7 +43,7 @@
     const r2 = st.r2Groups, ok2 = r2 && r2.A && r2.B && [...r2.A, ...r2.B].length === 8 && [...r2.A, ...r2.B].every(n => names.includes(n));
     if(!ok2){ const o = shuffle(names); st.r2Groups = {A:o.slice(0,4), B:o.slice(4)}; }
   }
-  const persist = () => { ensureGroups(); S.setSetup({golfers: st.golfers.map(g => ({name: g.name.trim(), handicap: g.handicap})), r1Groups: valid() ? st.r1Groups : null, r2Groups: valid() ? st.r2Groups : null, courses: st.courses, added: st.added}); renderSave(); };
+  const persist = () => { ensureGroups(); S.setSetup({golfers: st.golfers.map(g => ({name: g.name.trim(), handicap: g.handicap})), r1Groups: valid() ? st.r1Groups : null, r2Groups: valid() ? st.r2Groups : null, courses: st.courses, added: st.added, strokes: st.strokes}); renderSave(); };
 
   function renderRows(){
     $("suRows").innerHTML = st.golfers.map((g, i) => `<div class="su-row" data-i="${i}">
@@ -82,22 +83,50 @@
   const allCourses = () => [...(sheetCourses || []), ...st.added.filter(a => !(sheetCourses || []).some(c => c.id === a.id))];
   function renderCourses(){
     const list = allCourses();
+    const label = c => c.name + (c.tee ? " (" + c.tee + ")" : "");
     $("suCourses").innerHTML = ROUNDS.map(r => {
-      const cur = st.courses[r.id], opts = cur && !list.some(c => c.id === cur.id) ? [cur, ...list] : list;
-      return `<label>${esc(r.id)} · ${esc(r.day)}<select data-course="${r.id}" ${canEdit() ? "" : "disabled"}>
-        <option value="">Not picked yet</option>${opts.map(c => `<option value="${esc(c.id)}" ${cur && cur.id === c.id ? "selected" : ""}>${esc(c.name)}${c.tee ? " (" + esc(c.tee) + ")" : ""}</option>`).join("")}
-        <option value="+new">Add a new course…</option></select></label>`;
+      const cur = st.courses[r.id], opts = cur && !list.some(c => c.id === cur.id) ? [cur, ...list] : list, off = canEdit() ? "" : "disabled", f = found[r.id] || {};
+      return `<fieldset class="su-course" data-round="${r.id}"><legend>${esc(r.id)} · ${esc(r.day)}</legend>
+        <form class="su-find" data-find="${r.id}"><input type="text" name="q" maxlength="80" placeholder="Course name" aria-label="Course name for ${esc(r.day)}" value="${esc(f.q || "")}" ${off}><button type="submit" class="tool" ${off}>Find</button></form>
+        ${f.matches && f.matches.length ? `<select data-match="${r.id}" aria-label="Matching courses" ${off}><option value="">${f.matches.length} found. Pick yours…</option>${f.matches.map((m, i) => `<option value="${i}">${esc(m.name)} · ${esc([m.city, m.state].filter(Boolean).join(", "))}</option>`).join("")}</select>` : ""}
+        <p class="su-note" role="status">${esc(f.msg || "")}</p>
+        <label>Or a course already saved<select data-course="${r.id}" ${off}><option value="">Not picked yet</option>${opts.map(c => `<option value="${esc(c.id)}" ${cur && cur.id === c.id ? "selected" : ""}>${esc(label(c))}</option>`).join("")}<option value="+new">Type in a scorecard…</option></select></label>
+        ${cur ? `<p class="su-picked"><strong>${esc(cur.name)}</strong><br>${esc([cur.tee && cur.tee + " tees", cur.yards && cur.yards + " yds", cur.rating && "rating " + cur.rating, cur.slope && "slope " + cur.slope, "par " + cur.par].filter(Boolean).join(" · "))}</p>` : ""}
+        ${cur && cur.tees && cur.tees.length > 1 ? `<label>Tees<select data-tee="${r.id}" ${off}>${cur.tees.map((t, i) => `<option value="${i}" ${t.tee === cur.tee ? "selected" : ""}>${esc(t.tee)} · ${esc(t.yards)} yds</option>`).join("")}</select></label>` : ""}
+      </fieldset>`;
     }).join("");
     const n = ROUNDS.filter(r => st.courses[r.id]).length;
     $("suCourseStatus").textContent = sheetCourses === null ? "Loading past courses from the Sheet…" : `${n} of ${ROUNDS.length} rounds have a course.`;
   }
-  $("suCourses").addEventListener("change", e => {
-    const el = e.target.closest("select[data-course]"); if(!el || !canEdit()) return;
+  const setCourse = (rid, c) => { if(c) st.courses[rid] = c; else delete st.courses[rid]; delete st.strokes[rid]; persist(); renderCourses(); };
+  const note = (rid, msg) => { found[rid] = {...found[rid], msg}; renderCourses(); };
+  function needPin(rid){ if(pin) return false; $("suPinForm").hidden = false; $("suPin").focus(); note(rid, "Type the PIN at the top, then try again."); return true; }
+  $("suCourses").addEventListener("submit", async e => {
+    e.preventDefault(); const form = e.target.closest("form[data-find]"); if(!form || !canEdit()) return;
+    const rid = form.dataset.find, q = form.q.value.trim(); if(q.length < 3) return note(rid, "Type at least 3 letters.");
+    found[rid] = {q}; if(needPin(rid)) return;
+    note(rid, "Searching…");
+    try{ const matches = await C.search(pin, q); found[rid] = {q, matches, msg: matches.length ? "" : "No course by that name. Try fewer words."}; }
+    catch(err){ found[rid] = {q, msg: err.message || "Couldn't search. Check the signal."}; }
+    renderCourses();
+  });
+  $("suCourses").addEventListener("change", async e => {
+    if(!canEdit()) return;
+    const match = e.target.closest("select[data-match]"), tee = e.target.closest("select[data-tee]");
+    if(match){
+      const rid = match.dataset.match, m = found[rid].matches[+match.value]; if(!m || needPin(rid)) return;
+      note(rid, "Getting the scorecard…");
+      try{ const c = await C.find(pin, m); if(!c) return note(rid, "That course has no full scorecard on file. Type it in instead.");
+        found[rid] = {msg: "Picked the tees closest to 6,000 yards."}; setCourse(rid, c); }
+      catch(err){ note(rid, err.message || "Couldn't get the scorecard."); }
+      return;
+    }
+    if(tee){ const rid = tee.dataset.tee, cur = st.courses[rid]; setCourse(rid, C.withTee(cur, cur.tees, cur.tees[+tee.value])); return; }
+    const el = e.target.closest("select[data-course]"); if(!el) return;
     const rid = el.dataset.course;
     if(el.value === "+new"){ openNew(rid); el.value = st.courses[rid] ? st.courses[rid].id : ""; return; }
     const c = allCourses().find(x => x.id === el.value);
-    if(c) st.courses[rid] = c; else delete st.courses[rid];
-    persist(); renderCourses();
+    found[rid] = {}; setCourse(rid, c);
   });
   function openNew(rid){
     newFor = rid;
@@ -116,7 +145,7 @@
     if(allCourses().some(c => c.id === id)){ $("ncErr").textContent = "That course is already in the list. Pick it there, or change the name."; return; }
     if(!C.complete(holes)){ $("ncErr").textContent = "Every hole needs a par (3 to 6) and a stroke index, using each number from 1 to 18 once."; return; }
     const c = {id, name, city: v("ncCity"), state: v("ncState"), tee: v("ncTee"), par: holes.reduce((a, h) => a + h.par, 0), rating: num("ncRating"), slope: num("ncSlope"), yards: num("ncYards"), holes};
-    st.added.push(c); st.courses[newFor] = c; $("ncForm").hidden = true; persist(); renderCourses();
+    st.added.push(c); $("ncForm").hidden = true; setCourse(newFor, c);
   });
 
   // ---------- save to the Sheet's tabs ----------
@@ -184,7 +213,7 @@
   window.addEventListener("dubb-synced", () => { if($("setupMain").classList.contains("su-waiting")) renderAdmin(); });
   window.addEventListener("dubb-setup-remote", () => {
     saved = S.setup(); if(!saved) return;
-    Object.assign(st, {golfers: saved.golfers, r1Groups: saved.r1Groups, r2Groups: saved.r2Groups, courses: saved.courses || {}, added: saved.added || []});
+    Object.assign(st, {golfers: saved.golfers, r1Groups: saved.r1Groups, r2Groups: saved.r2Groups, courses: saved.courses || {}, added: saved.added || [], strokes: saved.strokes || {}});
     ensureGroups(); renderAdmin();
   });
 

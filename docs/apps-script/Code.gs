@@ -24,6 +24,7 @@ function doPost(e) {
     if (!key || body.key !== key) { cache.put("fails", String(fails + 1), 3600); return out({ ok: false, error: "Wrong PIN" }); }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (body.action === "ping") return out({ ok: true, sheet: ss.getName() });
+    if (body.action === "course") return out(courseLookup(body));
     if (body.action !== "finish" || !body.tournament || !body.tables) return out({ ok: false, error: "Bad request" });
     // never overwrite history: refuse a year marked Locked = Y on the Tournaments tab
     var tSheet = ss.getSheetByName("Tournaments");
@@ -110,4 +111,22 @@ function liveSync(ss, body) {
     return { ok: true, now: Date.now(), rows: rows };
   } finally { lock.releaseLock(); }
 }
+/**
+ * COURSE LOOKUP. The Setup page asks here so the golfcourseapi.com key never reaches the website.
+ * Put the key in Project Settings > Script properties as GOLF_KEY. The plan allows 35 requests a day, so answers are kept for 6 hours.
+ */
+function courseLookup(body) {
+  var key = PropertiesService.getScriptProperties().getProperty("GOLF_KEY");
+  if (!key) return { ok: false, error: "The course key is not set up in the Google script yet (GOLF_KEY)." };
+  var path = body.id ? "courses/" + encodeURIComponent(String(body.id)) : "search?search_query=" + encodeURIComponent(String(body.q || "").slice(0, 80));
+  var cache = CacheService.getScriptCache(), hit = cache.get("course:" + path);
+  if (hit) return { ok: true, data: JSON.parse(hit) };
+  var res = UrlFetchApp.fetch("https://api.golfcourseapi.com/v1/" + path, { headers: { Authorization: "Key " + key }, muteHttpExceptions: true });
+  var code = res.getResponseCode(), text = res.getContentText();
+  if (code !== 200) return { ok: false, error: code === 429 ? "Out of course lookups for today." : "The course service answered " + code + "." };
+  if (text.length < 90000) cache.put("course:" + path, text, 21600);
+  return { ok: true, data: JSON.parse(text) };
+}
+// Run this once from the editor (pick it in the toolbar, then Run) so Google asks you to allow the outside request.
+function allowCourseLookup() { UrlFetchApp.fetch("https://api.golfcourseapi.com/", { muteHttpExceptions: true }); }
 function doGet() { return ContentService.createTextOutput("DUBB receiver is running."); }

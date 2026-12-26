@@ -7,7 +7,9 @@
   // Courses picked on the Setup page replace the made-up ones, round by round.
   const picked = (S.setup() || {}).courses || {};
   D.rounds.forEach(r => { const c = picked[r.id]; if(!c || !Array.isArray(c.holes) || c.holes.length !== 18) return;
-    D.courses[c.name] = {par: c.holes.map(h => h.par), si: c.holes.map(h => h.si), info: c}; r.course = c.name; });
+    // the same course can be played from different tees in different rounds, so those need their own entry
+    const had = D.courses[c.name], key = had && had.info && had.info.id !== c.id ? c.name + " (" + c.tee + ")" : c.name;
+    D.courses[key] = {par: c.holes.map(h => h.par), si: c.holes.map(h => h.si), info: c}; r.course = key; });
   const holesOf = id => { const c = D.courses[roundDef(id).course]; return c.par.map((p, i) => ({par: p, si: c.si[i]})); };
   const R1HOLES = holesOf("R1");
   let ROUND = roundDef("R1"), holes = R1HOLES;      // the round on screen
@@ -21,7 +23,8 @@
   window.addEventListener("dubb-setup", () => location.reload());
   const hcap = Object.fromEntries(GOLFERS.map(g => [g.name, g.handicap]));
   // Strokes for one golfer on one round's course. Scramble teams are still set from the plain index.
-  const ch = (rid, name) => { const c = D.courses[roundDef(rid).course]; return E.courseHandicap(hcap[name], c.info, c.par.reduce((a, v) => a + v, 0)); };
+  const ch = (rid, name) => { const set = (((S.setup() || {}).strokes || {})[rid] || {})[name]; if(Number.isFinite(set)) return set;   // an admin typed it
+    const c = D.courses[roundDef(rid).course]; return E.courseHandicap(hcap[name], c.info, c.par.reduce((a, v) => a + v, 0)); };
   const teams = E.makeScrambleTeams(GOLFERS).map(m => ({members: m, name: m.join(" & ")}));
   const groups = {A: R1G.A.map(i => teams[i]), B: R1G.B.map(i => teams[i])};
   const r1Players = g => groups[g].flatMap(t => t.members).map(n => ({name: n, handicap: ch("R1", n)}));
@@ -634,6 +637,34 @@
   });
   $("resetBtn").addEventListener("click", () => { S.reset(); $("savedNote").textContent = "Demo scores cleared."; });
 
+  // ---------- Admin: last-minute changes to the round on screen (tees, or the strokes a golfer gets) ----------
+  const adm = id => $(id);
+  function renderAdminRound(){
+    const rid = ROUND.id, c = D.courses[ROUND.course], info = c.info;
+    adm("admTitle").textContent = rid + " · " + ROUND.course;
+    adm("admTeeWrap").hidden = !(info && info.tees && info.tees.length > 1);
+    if(info && info.tees) adm("admTee").innerHTML = info.tees.map((t, i) => `<option value="${i}" ${t.tee === info.tee ? "selected" : ""}>${esc(t.tee)} · ${esc(t.yards)} yds · ${esc(t.rating)} / ${esc(t.slope)}</option>`).join("");
+    adm("admStrokes").innerHTML = GOLFERS.map(g => `<label>${esc(g.name)}<input type="number" step="1" inputmode="numeric" data-n="${esc(g.name)}" value="${Math.round(ch(rid, g.name))}"></label>`).join("");
+    adm("admMsg").textContent = okSetup ? "" : "Fill in the Setup page first. These are the example golfers.";
+    adm("admSave").disabled = !okSetup;
+  }
+  adm("admBtn").addEventListener("click", () => { const p = adm("admPanel"); p.hidden = !p.hidden; if(!p.hidden){ renderAdminRound(); p.scrollIntoView({block: "start"}); } });
+  adm("admForm").addEventListener("submit", async e => {
+    e.preventDefault(); if(!okSetup) return;
+    const pin = adm("admPin").value.trim();
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin)))].map(b => b.toString(16).padStart(2, "0")).join("");
+    if(hash !== "0985b889a1fe4f4e1fb925061ac6fb2247f10875f5fcbe63eec2ab55ed68970e"){ adm("admMsg").textContent = "That PIN isn't right."; return; }
+    const rid = ROUND.id, setup = S.setup(), info = D.courses[ROUND.course].info;
+    const courses = {...(setup.courses || {})}, strokes = {...(setup.strokes || {})}, typed = {};
+    const tee = info && info.tees && info.tees[+adm("admTee").value];
+    if(tee && tee.tee !== info.tee){ courses[rid] = window.DubbCourses.withTee(info, info.tees, tee); delete strokes[rid]; }   // new tees: strokes are worked out again
+    else {
+      adm("admStrokes").querySelectorAll("input").forEach(i => { const v = i.value === "" ? NaN : Math.round(Number(i.value)); if(Number.isFinite(v) && v !== Math.round(ch(rid, i.dataset.n))) typed[i.dataset.n] = v; });
+      strokes[rid] = {...strokes[rid], ...typed};
+    }
+    S.setSetup({...setup, courses, strokes});   // shared with every phone; the page reloads itself
+  });
+
   // ---------- Finish tournament: send the results to the Sheet (database structure) ----------
   const X = window.DubbExport;
   const FIN_URL = "dubb-finish-url", FIN_KEY = "dubb-finish-key";
@@ -659,7 +690,7 @@
     const final = ranked.map(r => { const p = r4 && r4.all.find(x => x.name === r.name);
       return {golfer: r.name, mdSeed: r.seed, seedPts: r.pts, sunSeed: p ? p.seed : null, finish: p && p.thru === 18 ? p.pos : "", total: p && p.thru === 18 ? p.total : "", champion: champ === r.name}; });
     const rr = r4Roster();
-    return {tournament: tid, year, location: SU && SU.location || "", golfers: GOLFERS.map(g => ({name: g.name, handicap: g.handicap, rookie: !!g.rookie})),
+    return {tournament: tid, year, location: SU && SU.location || "", strokes: (SU && SU.strokes) || {}, golfers: GOLFERS.map(g => ({name: g.name, handicap: g.handicap, rookie: !!g.rookie})),
       rounds: D.rounds.map(r => ({id: r.id, day: r.day, course: r.course, format: r.title})), courses, scores,
       r1Groups: {A: groups.A.flatMap(t => t.members), B: groups.B.flatMap(t => t.members)}, r2Groups: R2G,
       r4Groups: rr ? {"Final pairings": rr.A.map(p => p.name), "Others": rr.B.map(p => p.name)} : {}, teams: teams.map(t => ({name: t.name, members: t.members})),

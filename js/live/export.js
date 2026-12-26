@@ -22,12 +22,12 @@
     const hc = Object.fromEntries(s.golfers.map(g => [g.name, g.handicap]));
     const idOf = name => ((s.courses[name] || {}).info || {}).id || cid(name);   // a course picked on Setup keeps its Sheet ID
     const holesOf = rid => s.courses[s.rounds.find(r => r.id === rid).course].holes;
-    const courseHc = (rid, g) => { const c = s.courses[s.rounds.find(r => r.id === rid).course]; return E.courseHandicap(g.handicap, c.info, c.holes.reduce((a, h) => a + h.par, 0)); };
+    const courseHc = (rid, g) => { const set = ((s.strokes || {})[rid] || {})[g.name]; if(Number.isFinite(set)) return set; const c = s.courses[s.rounds.find(r => r.id === rid).course]; return E.courseHandicap(g.handicap, c.info, c.holes.reduce((a, h) => a + h.par, 0)); };
     const sc = (rid, key) => ((s.scores[rid] || {})[key]) || Array(18).fill(null);
 
     T["Tournaments"] = [[Y, s.location || "", ""]];   // Locked stays blank: a year is only locked once it is history
     T["Entries"] = s.golfers.map(g => [Y, g.name, g.handicap, "Y"]);   // rookie = first year on the roster; rounds missed = rounds with no Round Results row
-    T["Courses"] = Object.keys(s.courses).map(c => { const i = s.courses[c].info || {}; return [idOf(c), c, i.city || "", i.state || "", i.tee || "", i.par || "", i.rating || "", i.slope || "", i.yards || ""]; });
+    T["Courses"] = Object.keys(s.courses).map(c => { const i = s.courses[c].info || {}; return [idOf(c), i.name || c, i.city || "", i.state || "", i.tee || "", i.par || "", i.rating || "", i.slope || "", i.yards || ""]; });
     T["Holes"] = Object.entries(s.courses).flatMap(([c, o]) => o.holes.map((h, i) => [idOf(c), i + 1, h.par, h.si]));
     T["Rounds"] = s.rounds.map(r => [Y, r.id, r.date || "", idOf(r.course)]);
     const teamOf = n => { const t = (s.teams || []).find(t => t.members.includes(n)); return t ? t.name : ""; };   // Friday scramble partners

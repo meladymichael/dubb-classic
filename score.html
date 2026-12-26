@@ -57,9 +57,21 @@
   <section class="demo-tools" aria-label="Demo tools">
     <button type="button" class="tool" id="simBtn">Simulate Friday</button>
     <button type="button" class="tool" id="resetBtn">Clear demo scores</button>
+    <button type="button" class="tool" id="admBtn">Admin: change this round</button>
     <button type="button" class="tool" id="finishBtn">Finish tournament</button>
   </section>
 </main>
+<section class="finish-panel" id="admPanel" hidden aria-labelledby="admTitle">
+  <h2 id="admTitle">Change this round</h2>
+  <form id="admForm" autocomplete="off">
+    <label id="admTeeWrap">Tees<select id="admTee"></select></label>
+    <p>Strokes each golfer gets this round. Changing the tees works these out again.</p>
+    <div class="adm-strokes" id="admStrokes"></div>
+    <label>PIN<input type="password" id="admPin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+    <button type="submit" class="tool" id="admSave">Save changes</button>
+    <p id="admMsg" role="alert"></p>
+  </form>
+</section>
 <section class="finish-panel" id="finishPanel" hidden aria-label="Finish tournament">
   <h2>Finish tournament</h2>
   <p id="finishSummary"></p>
@@ -78,6 +90,7 @@
 <script src="js/live/merge.js"></script>
 <script src="js/live/store.js"></script>
 <script src="js/live/sync.js"></script>
+<script src="js/live/courses.js"></script>
 <script src="js/live/export.js"></script>
 <script src="js/live/score-page.js"></script>
 </body>
