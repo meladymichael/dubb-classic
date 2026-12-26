@@ -273,7 +273,7 @@
       const who = champ || top;
       lead = `<div class="sun-lead${champ ? " is-champ" : ""}"><span class="sun-tag">${tag}</span><span class="sun-name">${esc(who.name)}</span><span class="sun-tot">${signed(who.total)}</span><span class="sun-thru">${who.thru === 18 ? "Final" : who.thru ? "thru " + who.thru : "starting strokes " + signed(who.start)}</span></div>`;
     }
-    el.innerHTML = `<div class="sun-top"><img class="sun-seal" src="assets/seal.png" alt="" width="56" height="56"><div><h2>Championship Sunday</h2><p>${esc(ROUND.course)} · 18 holes · net stroke play</p></div></div>${lead}`;
+    el.innerHTML = `<div class="sun-top"><img class="sun-seal" src="assets/seal-240.webp" alt="" width="56" height="56"><div><h2>Championship Sunday</h2><p>${esc(ROUND.course)} · 18 holes · net stroke play</p></div></div>${lead}`;
   }
   function renderEntry(){
     rememberDevice(); renderSundayBand();

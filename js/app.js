@@ -496,7 +496,7 @@ function renderProfile(name){
   const pCardEl = document.getElementById("pCard");
   pCardEl.classList.toggle("has-photo", !!photo);
   if(photo){
-    pCardEl.innerHTML = `<img src="${photo}" alt="${name} player photo">`;
+    pCardEl.innerHTML = `<img loading="lazy" decoding="async" src="${photo}" alt="${name} player photo">`;
     pCardEl.setAttribute("tabindex","0");
     pCardEl.setAttribute("role","button");
     pCardEl.setAttribute("aria-label", `Enlarge ${name}'s photo`);
@@ -1111,7 +1111,7 @@ function routeHash(opts){
   const slot = document.getElementById("champPhoto");
   const photo = photoData[champName];
   if(photo){
-    slot.innerHTML = `<img src="${photo}" alt="${champName} player photo">`;
+    slot.innerHTML = `<img loading="lazy" decoding="async" src="${photo}" alt="${champName} player photo">`;
   } else {
     slot.innerHTML = `<div class="cp-fallback">${champName.trim().charAt(0)}</div>`;
   }
@@ -1128,7 +1128,7 @@ function routeHash(opts){
     const name = slot.dataset.photoName;
     const photo = photoData[name];
     if(photo){
-      slot.innerHTML = `<img src="${photo}" alt="${name}">`;
+      slot.innerHTML = `<img loading="lazy" decoding="async" src="${photo}" alt="${name}">`;
     } else {
       slot.classList.add("hof-photo-fallback");
       slot.textContent = name.trim().charAt(0);
