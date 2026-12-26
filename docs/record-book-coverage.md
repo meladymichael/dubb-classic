@@ -17,7 +17,7 @@ Checked against the live DUBB Classic Sheet (read-only) on the `Raw Data`, `Supp
 
 ## Gaps found (each needs a decision or a field)
 1. **Handicap changes every round.** The sheet's net scores use a different handicap per course (Melady: 11 / 9 / 13 on R2 / R3 / Sunday, roster says 11.9). That is the 18Birdies tournament handicap. One handicap per golfer for the week is not enough: the setup needs a handicap per golfer per round (default to the roster number, editable).
-2. **R3 needs all 18 holes per golfer.** The record books store a full 18-hole R3 score per golfer. The scoring page lets a closed-out match stop (the rest greyed). Either keep entering the remaining holes, or take R3 gross from 18Birdies.
+2. **R3 needs all 18 holes per golfer.** The record books store a full 18-hole R3 score per golfer. Golfers keep entering scores after a match is won (owner, 2026-12-26); those holes do not change the match result.
 3. **Course rating, slope, yards and tee** (course table in the record books) are not collected anywhere yet.
 4. **Rookie, Eligible, Missed Rounds, Buy in** are not scoring data. Rookie = first year on the roster; the rest are entered once in setup.
 5. **Names differ between tabs.** The year tab says "Gurk", Raw Data says "Gurgee". Pick one spelling for setup.

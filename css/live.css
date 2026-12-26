@@ -118,7 +118,6 @@
 .hole-tag{font-weight:800;font-size:var(--t-sm);padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);min-width:5.5em;text-align:center}
 .hole-tag.t-win{background:var(--green);border-color:var(--green);color:#fff}
 .hole-tag.t-halve{color:var(--ink2)}
-.hs.na{background:var(--surface2);color:var(--muted);border-style:dotted;opacity:.7}
 .mcard{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px}
 .mcard.cur{border-color:var(--navy);box-shadow:inset 3px 0 0 var(--gold)}
 .mcard.tbd{color:var(--muted)}

@@ -231,8 +231,6 @@
     if(isR3()){
       const mt = matchupList()[state.match-1]; if(mt.tbd) return {state:"empty", missing:[]};
       if(mt.partial){ const has = S.get("R3", "player:"+mt.known)[i] != null; return {state: has ? "done" : "empty", missing: has ? [] : [mt.known]}; }
-      const lastPlayed = mt.res.reduce((m, r, k) => r != null ? k : m, -1);
-      if((mt.closed || mt.finished) && i - mt.lo < 9 && i - mt.lo > lastPlayed && mt.winner) return {state:"na", missing:[]};
       const miss = [mt.a, mt.b].filter(n => S.get("R3", "player:"+n)[i] == null);
       return {state: miss.length === 0 ? "done" : miss.length === 2 ? "empty" : "partial", missing: miss};
     }
@@ -248,11 +246,11 @@
   }
   function renderStrip(){
     const g = state.group, [lo, hi] = bounds(), st = holes.map((h, i) => (i < lo || i > hi) ? null : holeStatus(g, i));
-    const furthest = st.reduce((m, x, i) => x && x.state !== "empty" && x.state !== "na" ? i : m, -1);
-    const flag = i => st[i] && i <= furthest && st[i].state !== "done" && st[i].state !== "na";
+    const furthest = st.reduce((m, x, i) => x && x.state !== "empty" ? i : m, -1);
+    const flag = i => st[i] && i <= furthest && st[i].state !== "done";
     $("holeStrip").innerHTML = st.map((x, i) => !x ? "" : (() => {
-      const cls = x.state === "na" ? "na" : (isR3() && state.match <= 4 && i > 8) ? (x.state === "done" ? "done sd" : "partial sd") : x.state === "done" ? "done" : flag(i) ? (x.state === "partial" ? "partial" : "skipped") : "todo";
-      const label = `Hole ${i+1}: ` + (x.state === "na" ? "match is over, enter it only if the golfers play it out (counts toward their round score)" : x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
+      const cls = (isR3() && state.match <= 4 && i > 8) ? (x.state === "done" ? "done sd" : "partial sd") : x.state === "done" ? "done" : flag(i) ? (x.state === "partial" ? "partial" : "skipped") : "todo";
+      const label = `Hole ${i+1}: ` + (x.state === "done" ? "complete" : flag(i) ? (x.state === "partial" ? "missing " + x.missing.join(" and ") : "no scores yet, skipped?") : "not played yet");
       return `<button type="button" class="hs ${cls}${i===state.hole?" cur":""}" data-h="${i}" aria-label="${esc(label)}" ${i===state.hole?'aria-current="true"':""}>${i+1}</button>`;
     })()).join("");
     $("holeStrip").classList.toggle("nine", isR3());
@@ -330,7 +328,8 @@
       `<option value="${m.no}" ${m.no===state.match?"selected":""} ${m.tbd?"disabled":""}>Match ${m.no} · ${m.tbd ? "waiting on the front 9" : m.partial ? esc(m.known)+" v "+(m.a ? esc(m.slots[1]) : esc(m.slots[0])) : esc(m.a)+" v "+esc(m.b)}</option>`).join("") + `</select></label>`;
     const mt = list[state.match-1], live = liveMatch(mt);
     let txt = matchLine(live);
-    $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>`;
+    const after = live.closed && [mt.a, mt.b].some(n => savedScores(n).slice(mt.lo, mt.lo + 9).some(v => v == null));
+    $("matchStatus").innerHTML = `<strong>${esc(txt)}</strong>` + (after ? " · keep entering scores, they still count for the round" : "");
   }
   // match status using what's on screen too (saved scores + taps not yet saved for the hole being entered)
   function liveMatch(mt){
@@ -608,7 +607,6 @@
           const h = hs[lo+i], x = r(), d = x < .1 ? -1 : x < .5 ? 0 : x < .85 ? 1 : 2;
           S.set("R3", "player:"+n, lo+i, Math.max(1, h.par + d + (r() < .5 ? 1 : 0)));
         });
-        if(playMatch(no, m.a, m.b).winner) { /* match closed out: remaining holes aren't played */ break; }
       }
       let done = playMatch(no, m.a, m.b);
       if(done.halved && no <= 4){
