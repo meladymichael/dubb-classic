@@ -238,3 +238,15 @@ button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}
 .su-year label{font-weight:700}
 .su-year select{font:inherit;font-weight:700;min-height:48px;padding:0 12px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
 .su-year p{margin:0;flex:1 1 14rem;font-size:var(--t-sm);color:var(--ink2)}
+.su-courses,.nc-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:12px}
+.su-courses label,.nc-fields label{display:grid;gap:4px;font-weight:700;font-size:var(--t-sm);min-width:0}
+.su-courses select,.su-picks select,.nc-fields input,.nc-holes input{font:inherit;min-height:48px;width:100%;min-width:0;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.su-courses select:disabled,.su-picks select:disabled{background:var(--surface2);border-color:transparent;opacity:1;color:var(--ink)}
+#ncForm{margin-top:12px}
+.nc-holes{width:100%;max-width:24rem;margin:14px 0;border-collapse:collapse}
+.nc-holes th,.nc-holes td{padding:3px 6px;text-align:left}
+.su-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:12px;margin-bottom:8px}
+.su-picks fieldset{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+.su-picks legend{font-weight:700;padding:0;margin-bottom:6px}
+.tool:disabled{opacity:.5;cursor:not-allowed}
+.su-picks.teams{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}

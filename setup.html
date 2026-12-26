@@ -17,7 +17,7 @@
   <div class="wrap">
     <a class="back-site" id="suBack" href="score.html">← Live scoring</a>
     <h1>Tournament setup</h1>
-    <p class="est">Golfers, handicaps and groups for the whole week</p>
+    <p class="est">Courses, golfers and groups for the whole week</p>
   </div>
 </header>
 <div class="demo-banner" role="note" id="suBanner"></div>
@@ -36,6 +36,26 @@
     <select id="suYear"></select>
     <p id="suYearNote"></p>
   </div>
+  <section class="entry" aria-labelledby="cTitle">
+    <h2 id="cTitle">Courses</h2>
+    <p class="fig-sub">Pick a course for each round, or add a new one from its scorecard.</p>
+    <div class="su-courses" id="suCourses"></div>
+    <p class="su-status" id="suCourseStatus" role="status"></p>
+    <form id="ncForm" hidden autocomplete="off" aria-label="New course">
+      <div class="nc-fields">
+        <label class="nc-wide">Course name<input id="ncName" type="text" maxlength="60"></label>
+        <label>City<input id="ncCity" type="text" maxlength="40"></label>
+        <label>State<input id="ncState" type="text" maxlength="2"></label>
+        <label>Tee<input id="ncTee" type="text" maxlength="20"></label>
+        <label>Rating<input id="ncRating" type="number" step="0.1" inputmode="decimal"></label>
+        <label>Slope<input id="ncSlope" type="number" inputmode="numeric"></label>
+        <label>Yards<input id="ncYards" type="number" inputmode="numeric"></label>
+      </div>
+      <table class="nc-holes"><thead><tr><th scope="col">Hole</th><th scope="col">Par</th><th scope="col">Stroke index</th></tr></thead><tbody id="ncHoles"></tbody></table>
+      <p class="su-status warn" id="ncErr" role="alert"></p>
+      <div class="su-actions"><button type="submit" class="tool">Use this course</button> <button type="button" class="tool" id="ncCancel">Cancel</button></div>
+    </form>
+  </section>
   <section class="entry" aria-labelledby="gTitle">
     <h2 id="gTitle">Golfers and handicaps</h2>
     <p class="fig-sub">Enter the 8 golfers and the handicap each plays to all week. Use the decimal (like 11.9). Changes save as you type. A plus handicap goes in as a negative number (+2 is -2).</p>
@@ -47,6 +67,11 @@
     <h2 id="pTitle">Friday and Saturday groups</h2>
     <div id="suPreviewBody"></div>
   </section>
+  <section class="entry" aria-labelledby="sTitle">
+    <h2 id="sTitle">Save to the Google Sheet</h2>
+    <p class="su-status" id="suSaveMsg" role="status"></p>
+    <div class="su-actions"><button type="button" class="tool" id="suSave">Save to the Sheet</button></div>
+  </section>
 </main>
 <script src="js/live/engine.js"></script>
 <script src="js/live/config.js"></script>
@@ -54,6 +79,8 @@
 <script src="js/live/store.js"></script>
 <script src="js/live/sync.js"></script>
 <script src="data/live-demo.js"></script>
+<script src="js/live/courses.js"></script>
+<script src="js/live/export.js"></script>
 <script src="js/live/setup-page.js"></script>
 </body>
 </html>

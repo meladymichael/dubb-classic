@@ -19,7 +19,7 @@ test("tables have the right shape and counts", () => {
   assert.equal(T["Matches"].length, 1);                                   // Moving Day only; Friday 4-ball lives in Round Points   // 6 pairings x 2 groups
   assert.equal(T["Scores"].filter(r => r[6] === "Y")[0][4], 19);          // playoff hole numbered 19
   assert.equal(T["Entries"].length, 8);
-  assert.equal(T["Groups"].filter(r => r[1] === "R1" && r[4] === "T1").map(r => r[3]).sort().join(), "A1,H8");   // scramble partners live in Groups
+  assert.ok(T["Groups"].filter(r => r[1] === "R1").every(r => r[3] === "") && T["Groups"].some(r => r[4] === "T1"));   // scramble rows carry the team, never a golfer
   assert.equal(T["Team Results"], undefined);   // place and points are in Round Points, the score is in Scores
 });
 test("per-hole results are not stored: Scores is the one record of each hole", () => {

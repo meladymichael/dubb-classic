@@ -20,17 +20,18 @@
   function buildTables(s) {
     const Y = /^\d+$/.test(String(s.tournament)) ? Number(s.tournament) : s.tournament, T = {};   // the year is a number in every tab
     const hc = Object.fromEntries(s.golfers.map(g => [g.name, g.handicap]));
+    const idOf = name => ((s.courses[name] || {}).info || {}).id || cid(name);   // a course picked on Setup keeps its Sheet ID
     const holesOf = rid => s.courses[s.rounds.find(r => r.id === rid).course].holes;
     const sc = (rid, key) => ((s.scores[rid] || {})[key]) || Array(18).fill(null);
 
     T["Tournaments"] = [[Y, s.location || "", ""]];   // Locked stays blank: a year is only locked once it is history
     T["Entries"] = s.golfers.map(g => [Y, g.name, g.handicap, "Y"]);   // rookie = first year on the roster; rounds missed = rounds with no Round Results row
-    T["Courses"] = Object.keys(s.courses).map(c => [cid(c), c, "", "", "", "", "", "", ""]);
-    T["Holes"] = Object.entries(s.courses).flatMap(([c, o]) => o.holes.map((h, i) => [cid(c), i + 1, h.par, h.si]));
-    T["Rounds"] = s.rounds.map(r => [Y, r.id, r.date || "", cid(r.course)]);
+    T["Courses"] = Object.keys(s.courses).map(c => { const i = s.courses[c].info || {}; return [idOf(c), c, i.city || "", i.state || "", i.tee || "", i.par || "", i.rating || "", i.slope || "", i.yards || ""]; });
+    T["Holes"] = Object.entries(s.courses).flatMap(([c, o]) => o.holes.map((h, i) => [idOf(c), i + 1, h.par, h.si]));
+    T["Rounds"] = s.rounds.map(r => [Y, r.id, r.date || "", idOf(r.course)]);
     const teamOf = n => { const t = (s.teams || []).find(t => t.members.includes(n)); return t ? t.name : ""; };   // Friday scramble partners
     T["Groups"] = [
-      ...["A", "B"].flatMap(g => (s.r1Groups[g] || []).map(n => [Y, "R1", g === "A" ? 1 : 2, n, teamOf(n)])),
+      ...["A", "B"].flatMap(g => [...new Set((s.r1Groups[g] || []).map(teamOf))].map(t => [Y, "R1", g === "A" ? 1 : 2, "", t])),   // scramble: one row per team
       ...["A", "B"].flatMap(g => (s.r2Groups[g] || []).map(n => [Y, "R2", g === "A" ? 1 : 2, n, ""])),
       ...Object.entries(s.r4Groups || {}).flatMap(([g, list], k) => list.map(n => [Y, "R4", k + 1, n, ""]))];   // R4 group 1 = final pairing
 

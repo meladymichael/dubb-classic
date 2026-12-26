@@ -4,6 +4,10 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const fmt = n => (n % 1 === 0 ? String(n) : n.toFixed(1));
   const roundDef = id => D.rounds.find(r => r.id === id);
+  // Courses picked on the Setup page replace the made-up ones, round by round.
+  const picked = (S.setup() || {}).courses || {};
+  D.rounds.forEach(r => { const c = picked[r.id]; if(!c || !Array.isArray(c.holes) || c.holes.length !== 18) return;
+    D.courses[c.name] = {par: c.holes.map(h => h.par), si: c.holes.map(h => h.si), info: c}; r.course = c.name; });
   const holesOf = id => { const c = D.courses[roundDef(id).course]; return c.par.map((p, i) => ({par: p, si: c.si[i]})); };
   const R1HOLES = holesOf("R1");
   let ROUND = roundDef("R1"), holes = R1HOLES;      // the round on screen
@@ -633,7 +637,7 @@
   function buildSnapshot(){
     const tid0 = DubbSync.tournament, tid = /^DUBB-\d{4}$/.test(tid0) ? tid0.slice(5) : tid0, year = Number((/\d{4}/.exec(tid0) || [new Date().getFullYear()])[0]);   /* history tabs keep the plain year; DUBB-2026 -> 2026 */   // ?tournament=TEST-2026 sends a test without touching a real year
     const scores = {}; D.rounds.forEach(r => { scores[r.id] = S.all(r.id); });
-    const courses = {}; D.rounds.forEach(r => { const c = D.courses[r.course]; courses[r.course] = {holes: c.par.map((p, i) => ({par: p, si: c.si[i]}))}; });
+    const courses = {}; D.rounds.forEach(r => { const c = D.courses[r.course]; courses[r.course] = {holes: c.par.map((p, i) => ({par: p, si: c.si[i]})), info: c.info}; });
     const bd = boardData(), front = R1HOLES.slice(0, 9);
     const teamResults = teams.map((tm, i) => { const sc = S.get("R1", "team:"+tm.name).slice(0, 9), done = sc.filter(v => v != null).length;
       if(done < 9) return null;
