@@ -4,7 +4,7 @@
   const SHEET_ID = "1TkmJ3fWUI5G_2M5MVg6dG-jldJ6HTPD6iTMNNRxtiGc";
   const name = (new URLSearchParams(location.search).get("tournament") || "").trim();
   const test = /^TEST-(\d{4})$/i.exec(name), preview = test ? {name, year: test[1]} : null;   // ?tournament=TEST-2027 previews a test, and is never remembered
-  const KEY = "dubb-records-v1" + (preview ? "-" + name : "");
+  const KEY = "dubb-records-v2" + (preview ? "-" + name : "");
   const store = preview ? window.sessionStorage : window.localStorage;
   const read = () => { try { return JSON.parse(store.getItem(KEY)); } catch(e){ return null; } };
   const shipped = window.DUBB_SNAPSHOT;
@@ -22,9 +22,7 @@
     return table.rows.map(r => Object.fromEntries(head.map((h, i) => { const v = r.c[i] ? r.c[i].v : null; return [h, v == null ? "" : String(v)]; })));
   }
   async function tab(t){
-    // only the scramble rows of Scores are needed, and they are the ones with no golfer
-    const only = t === "Scores" ? "&tq=" + encodeURIComponent("select * where C is null") : "";
-    const res = await fetch("https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:json&headers=1&sheet=" + encodeURIComponent(t) + only, {cache: "no-store"});
+    const res = await fetch("https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:json&headers=1&sheet=" + encodeURIComponent(t), {cache: "no-store"});
     if(!res.ok) throw new Error("HTTP " + res.status);
     return parse(await res.text());
   }
@@ -32,6 +30,7 @@
     try{
       const tables = {};
       await Promise.all(window.DubbRecords.TABS.map(async t => { tables[t] = await tab(t); }));
+      tables.Cards = window.DubbRecords.pack(tables.Scores); delete tables.Scores;
       const fresh = window.DubbRecords.build(tables, preview);
       if(!Object.keys(fresh.recapData).length || JSON.stringify(fresh) === JSON.stringify(data)) return;
       store.setItem(KEY, JSON.stringify({built: shipped.built, tables}));

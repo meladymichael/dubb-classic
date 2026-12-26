@@ -27,3 +27,22 @@ test("a test tournament shows only in its own preview", () => {
   assert.strictEqual(build(tables("")).roundsData.length, 0);
   assert.deepStrictEqual(Object.keys(build(tables(""), {name: "TEST-2030", year: "2030"}).recapData), ["2030"]);
 });
+
+test("hole scores drive scoring stats and the Sunday replay, capped from 2026", () => {
+  const t = tables("2030");
+  t.Holes = [...Array(18)].map((_, i) => ({"Course ID": "c", Hole: String(i + 1), Par: "4", "Stroke index": String(i + 1)}));
+  t.Scores = t.Holes.map((h, i) => ({Tournament: "2030", Round: "R4", Golfer: "A", Team: "", Hole: h.Hole, "Gross score": i === 0 ? "12" : "4"}));
+  t["Round Results"][0]["Course handicap"] = "0";
+  t["Final Results"][0]["Sunday total (net to par)"] = "2";
+  Object.assign(t["Final Results"][0], {"Starting strokes": "-2", "Moving Day seed": "5"});
+  const d = build(t);
+  assert.strictEqual(d.cards[0].scores[0], 8);                     // double par
+  assert.strictEqual(d.golferData.A.holes.streak, 17);
+  assert.strictEqual(d.replay["2030"][0].run[18], 2);
+  assert.strictEqual(d.hof["championships-biggest-comeback"][0].val, "+4 places");
+});
+
+test("a Sunday that does not add up to the recorded total is not replayed", () => {
+  const t = tables("2030"); t["Final Results"][0]["Sunday total (net to par)"] = "9";
+  assert.deepStrictEqual(build(t).replay, {});
+});

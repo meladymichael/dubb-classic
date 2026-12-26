@@ -2,7 +2,7 @@
 // build(tables, preview) takes {Tournaments, Entries, Courses, Holes, Rounds, Groups, Scores, "Round Results", Matches, "Round Points", "Final Results"}
 // as arrays of rows keyed by column name. Scores only needs the team (scramble) rows, where Golfer is blank.
 (function(root){
-  const TABS = ["Tournaments", "Entries", "Courses", "Holes", "Rounds", "Scores", "Round Results", "Matches", "Round Points", "Final Results"];
+  const TABS = ["Tournaments", "Entries", "Courses", "Holes", "Rounds", "Groups", "Scores", "Round Results", "Matches", "Round Points", "Final Results"];
   const LABEL = {R1: "Round 1", R2: "Round 2", R3: "Round 3", R4: "Championship"};
   const MIN_COURSE_ROUNDS = 4;
 
@@ -15,10 +15,23 @@
   const toPar = (v, places = 0) => v === 0 ? "E" : (v > 0 ? "+" : "−") + Math.abs(v).toFixed(places);
   const amp = names => names.join(" &amp; ");
 
+  // Scores has one row per hole; a card is one golfer's (or scramble team's) round, holes 1-18 in order
+  function pack(rows){
+    const cards = {};
+    (rows || []).forEach(s => {
+      const hole = num(s.Hole), gross = num(s["Gross score"]);
+      if(!(hole >= 1 && hole <= 18) || gross == null || /^(y|yes|true|1)$/i.test(text(s["Playoff hole"]))) return;
+      const k = [s.Tournament, s.Round, s.Golfer, s.Team].join("|");
+      (cards[k] = cards[k] || {Tournament: s.Tournament, Round: s.Round, Golfer: s.Golfer, Team: s.Team, holes: Array(18).fill("")}).holes[hole - 1] = gross;
+    });
+    return Object.values(cards).map(({holes, ...c}) => ({...c, Holes: holes.join(",")}));
+  }
+
   // Google drops text from a number column, so a TEST tournament's year arrives blank. In a preview those rows are the test year.
   function clean(tables, preview){
     const out = {};
-    TABS.forEach(tab => { out[tab] = (tables[tab] || []).map(r => {
+    const source = {...tables, Cards: tables.Cards || pack(tables.Scores)};
+    [...TABS, "Cards"].forEach(tab => { if(tab === "Scores") return; out[tab] = (source[tab] || []).map(r => {
       if(!("Tournament" in r)) return r;
       let y = text(r.Tournament).replace(/\.0$/, "");
       if(preview && (y === "" || y === preview.name)) y = preview.year;
@@ -93,11 +106,10 @@
     const scrambleTeams = {};
     years.forEach(y => {
       const c = roundId[y + "|R1"], par = holes[c] || {};
-      const rows = T.Scores.filter(s => s.Tournament === y && text(s.Round) === "R1" && !text(s.Golfer) && text(s.Team) && num(s["Gross score"]) != null);
-      const teams = uniq(rows.map(s => text(s.Team))).map(team => {
-        const s = rows.filter(x => text(x.Team) === team), score = sum(s.map(x => num(x["Gross score"])));
-        const p = sum(s.map(x => par[num(x.Hole)] || 0));
-        return {team: amp(team.split(/\s*&\s*/)), score, toPar: score - p, b: s.filter(x => num(x["Gross score"]) < par[num(x.Hole)]).length, holes: s.length};
+      const teams = T.Cards.filter(k => k.Tournament === y && text(k.Round) === "R1" && !text(k.Golfer) && text(k.Team)).map(k => {
+        const s = k.Holes.split(",").slice(0, 9).map((g, i) => ({gross: num(g), par: par[i + 1]})).filter(h => h.gross != null && h.par);
+        const score = sum(s.map(h => h.gross));
+        return {team: amp(text(k.Team).split(/\s*&\s*/)), score, toPar: score - sum(s.map(h => h.par)), b: s.filter(h => h.gross < h.par).length, holes: s.length};
       }).filter(t => t.holes === 9).sort((a, b) => a.score - b.score).map(({holes: _, ...t}) => t);
       if(teams.length) scrambleTeams[y] = teams;
     });
@@ -149,6 +161,65 @@
 
     const bestFinish = {}; golfers.forEach(n => { const s = years.map(y => standing(y, n)).filter(v => v != null); if(s.length) bestFinish[n] = Math.min(...s); });
 
+    // ---------- hole by hole ----------
+    const SI = {}; T.Holes.forEach(h => { (SI[text(h["Course ID"])] = SI[text(h["Course ID"])] || {})[num(h.Hole)] = num(h["Stroke index"]); });
+    const results = (y, rid, name) => T["Round Results"].find(r => r.Tournament === y && text(r.Round) === rid && text(r.Golfer) === name) || {};
+    const cards = T.Cards.filter(inBook).map(k => {
+      const rid = text(k.Round), id = roundId[k.Tournament + "|" + rid], par = holes[id] || {}, golfer = text(k.Golfer);
+      // the max score (double par) started in 2026; the site shows the capped score
+      const scores = k.Holes.split(",").map((g, i) => { const v = num(g), p = par[i + 1]; return v == null || !p ? null : k.Tournament >= "2026" ? Math.min(v, 2 * p) : v; });
+      return {year: k.Tournament, rid, golfer, team: text(k.Team), course: text((courses[id] || {}).Course), scores,
+        pars: scores.map((_, i) => par[i + 1] ?? null), si: scores.map((_, i) => (SI[id] || {})[i + 1] ?? null),
+        ch: golfer ? num(results(k.Tournament, rid, golfer)["Course handicap"]) : null};
+    }).sort((a, b) => a.year.localeCompare(b.year) || a.rid.localeCompare(b.rid));
+
+    // how a golfer scores, over any set of their cards
+    const holeStats = list => {
+      const all = []; let streak = 0;
+      list.forEach(c => { let run = 0; c.scores.forEach((v, i) => {
+        if(v == null){ run = 0; return; }
+        const d = v - c.pars[i]; all.push({par: c.pars[i], d}); run = d <= 0 ? run + 1 : 0; streak = Math.max(streak, run); }); });
+      if(!all.length) return null;
+      const avgPar = p => dp(mean(all.filter(h => h.par === p).map(h => h.d)), 2), pct = f => Math.round(all.filter(f).length / all.length * 100);
+      return {holes: all.length, par3: avgPar(3), par4: avgPar(4), par5: avgPar(5), parPct: pct(h => h.d <= 0), dblPct: pct(h => h.d >= 2), streak};
+    };
+    golfers.forEach(n => {
+      const d = golferData[n], own = cards.filter(c => c.golfer === n);
+      d.holes = holeStats(own);
+      d.years.forEach(y => { d.byYear[y].holes = holeStats(own.filter(c => c.year === y)); });
+      // handicap index by year; before 2024 it was worked back from course handicaps, so it is an estimate
+      d.handicaps = T.Entries.filter(e => text(e.Golfer) === n && years.includes(e.Tournament) && num(e.Handicap) != null)
+        .map(e => ({year: e.Tournament, index: num(e.Handicap), estimate: e.Tournament < "2024"})).sort((a, b) => a.year.localeCompare(b.year));
+      // Friday scramble partners (the four-ball is scored golfer by golfer, so it has no pairs)
+      d.partners = [];
+      years.forEach(y => {
+        const g = T.Groups.find(x => x.Tournament === y && text(x.Round) === "R1" && text(x.Team).split(/\s*&\s*/).includes(n));
+        const place = (places(y, "R1 scramble").find(p => p.name === n) || {}).place;
+        if(g && place) text(g.Team).split(/\s*&\s*/).filter(m => m !== n).forEach(partner => {
+          const t = (scrambleTeams[y] || []).find(x => x.team.split(" &amp; ").includes(n));
+          d.partners.push({year: y, partner, place, toPar: t ? t.toPar : null});
+        });
+      });
+    });
+
+    // Sunday, hole by hole: starting strokes plus net to par. Only for a year where every total matches the Sheet's.
+    const replay = {}, climbs = [];
+    years.forEach(y => {
+      const rows = final.filter(r => r.Tournament === y);
+      rows.forEach(r => { const seed = num(r["Moving Day seed"]), place = num(r["Sunday finish"]);
+        if(seed != null && place != null) climbs.push({year: y, golfer: text(r.Golfer), seed, place}); });
+      const field = rows.filter(r => num(r["Sunday total (net to par)"]) != null).map(r => {
+        const name = text(r.Golfer), c = cards.find(k => k.year === y && k.rid === "R4" && k.golfer === name), start = num(r["Starting strokes"]) || 0;
+        if(!c || c.ch == null || c.scores.some((v, i) => v == null || c.si[i] == null)) return null;
+        let total = start;
+        const run = [start].concat(c.scores.map((v, i) => total += v - c.pars[i] - (Math.floor(c.ch / 18) + (c.si[i] <= c.ch % 18 ? 1 : 0))));
+        return total === num(r["Sunday total (net to par)"]) ? {name, start, run, total, place: num(r["Sunday finish"])} : null;
+      });
+      if(field.length && field.every(Boolean)) replay[y] = field.sort((a, b) => a.place - b.place);
+      const champ = climbs.find(c => c.year === y && c.golfer === recapData[y].champion);
+      recapData[y].championSeed = champ ? champ.seed : null;
+    });
+
     // ---------- Record Books: every list, ranked, ties sharing a rank ----------
     // an entry is {v, golfers | course, detail}; detail is a list of parts the page turns into links
     const ranked = (entries, low, show) => {
@@ -179,6 +250,7 @@
       "championships-most-championships": ranked(list(n => champYears(n).length ? one(n, champYears(n).length, joined(champYears(n).map(y => [yr(y)]))) : null), false, whole),
       "championships-most-top-3-s": ranked(list(n => top3(n).length ? one(n, top3(n).length, joined(top3(n).map(y => [yr(y), ` (${nth(standing(y, n))})`]))) : null), false, whole),
       "championships-championship-round-net-low": ranked(roundList(rounds.filter(r => r.rid === "R4"), "ntp"), true, v => toPar(v) + " net"),
+      "championships-biggest-comeback": ranked(climbs.filter(c => c.seed > c.place).map(c => one(c.golfer, c.seed - c.place, [`${nth(c.seed)} seed to ${nth(c.place)} · `, yr(c.year)])), false, v => `+${v} ${v === 1 ? "place" : "places"}`),
       "career-stats-average-net-to-par": ranked(list(n => one(n, golferData[n].avgNtp, [tourneys(n)])), true, net),
       "career-stats-average-gross-to-par": ranked(list(n => one(n, career.find(c => c.name === n).avgGtp, [tourneys(n)])), true, gross),
       "career-stats-match-play-winning": ranked(matchPct, false, v => v.toFixed(1) + "%"),
@@ -203,9 +275,9 @@
     };
     hof["by-round-best-scramble-scores"].forEach(row => { row.val = toPar(row.entries[0].toPar) + " team"; });
 
-    return {career, fieldAvg, fieldAvgGtpByYear, scrambleTeams, courseData, courseDetail, recapData, golferData, matchResultsData, bestFinish, roundsData, hof};
+    return {career, fieldAvg, fieldAvgGtpByYear, scrambleTeams, courseData, courseDetail, recapData, golferData, matchResultsData, bestFinish, roundsData, hof, cards, replay};
   }
 
-  const api = {build, TABS};
+  const api = {build, pack, TABS};
   if(typeof module !== "undefined" && module.exports) module.exports = api; else root.DubbRecords = api;
 })(typeof window !== "undefined" ? window : globalThis);

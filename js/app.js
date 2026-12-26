@@ -324,6 +324,7 @@ function renderRecap(yr){
   });
   document.getElementById("recapFieldTitle").textContent = `${yr} Field Summary`;
   document.getElementById("recapHonorsTitle").textContent = `${yr} Tournament Honors`;
+  renderRecapInsights(yr);
 
   const matchplayFig = document.getElementById("matchplayFig");
   if(d.matchplay && d.matchplay.length){
@@ -600,6 +601,7 @@ function renderProfile(name){
     </div>`;
 
   drawProfileArc(name);
+  renderProfileInsights(name, currentProfileYear);
 }
 function drawProfileArc(name){
   const svg=document.getElementById("profileArc");
