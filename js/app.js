@@ -156,18 +156,7 @@ const TOURNAMENT_COORDS = {
 };
 const LOCATION_STATE = { "Nashville, TN":"tn", "Poconos, PA":"pa", "Tampa, FL":"fl", "Fort Lauderdale, FL":"fl" };
 
-// ---------- overview: last tournament and all-time standings ----------
-(function(){
-  const y = Object.keys(recapData).sort().pop(), d = recapData[y];
-  document.getElementById("lastTitle").textContent = `${y} Final Standings`;
-  document.getElementById("lastSub").textContent = d.location;
-  document.querySelector("#lastTable tbody").innerHTML = d.sunday.map(p=>`<tr${p.place===1?' class="lead"':''}>
-    <td style="text-align:left">${ordinal(p.place)}</td><td style="text-align:left">${golferLinkHtml(p.name)}</td><td>${p.total==null ? "—" : fmtToPar(p.total)}</td></tr>`).join("");
-  const more = document.getElementById("lastMore");
-  more.textContent = `See the full ${y} recap`;
-  more.addEventListener("click", ()=>{ renderRecap(y); selectTab("recap"); window.scrollTo(0,0); });
-})();
-
+// ---------- overview: all-time standings ----------
 const tb = document.querySelector("#careerTable tbody");
 let careerSortKey = null, careerSortDir = "asc";
 function standingRow(g){

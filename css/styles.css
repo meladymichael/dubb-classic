@@ -819,11 +819,9 @@ table.sc .sc-par th{color:var(--muted)}
 #pStats{margin-top:22px}
 
 /* ---------- overview ---------- */
-.more-link{appearance:none;background:none;border:none;padding:0;min-height:44px;cursor:pointer;font:inherit;font-size:var(--t-sm);font-weight:700;color:var(--navy-soft);text-decoration:underline;text-underline-offset:3px}
 .stat-strip.quiet{margin-top:32px}
 .stat-strip.quiet .stat-tile{background:transparent}
 .stat-strip.quiet .st-val{font-size:var(--t-md)}
-#lastTable td:first-child,#lastTable th:first-child{width:5em}
 @media (max-width:560px){      /* the whole standings table fits a phone */
   #careerTable th,#careerTable td{padding:10px 5px;font-size:var(--t-sm);white-space:normal}
   #careerTable th{font-size:var(--t-xs)}
