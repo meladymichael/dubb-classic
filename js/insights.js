@@ -9,10 +9,22 @@ function renderProfileInsights(name, year){
   if(h){
     document.getElementById("pScoringTitle").textContent = `How ${name} Scores`;
     document.getElementById("pScoringSub").textContent = `${h.holes} holes, ${year === "all" ? "career" : year}. Gross scores, before handicap.`;
-    const tile = (value, label) => `<div class="stat-tile"><div class="st-val">${value}</div><div class="st-label">${label}</div></div>`;
-    const par = (v, n) => v == null ? "" : tile(signedToPar(v, 2), `average on par ${n}s`);
-    document.getElementById("pScoring").innerHTML = par(h.par3, 3) + par(h.par4, 4) + par(h.par5, 5) +
-      tile(h.parPct + "%", "par or better") + tile(h.dblPct + "%", "double bogey or worse") + tile(h.streak, "longest run of pars or better");
+    // the whole field over the same years, to compare against
+    const all = Object.values(golferData).map(g => year === "all" ? g.holes : (g.byYear[year] || {}).holes).filter(Boolean);
+    const total = all.reduce((t, x) => t + x.holes, 0), field = f => all.reduce((t, x) => t + f(x) * x.holes, 0) / total;
+    const names = [["under", "Birdie or better"], ["par", "Par"], ["bogey", "Bogey"], ["dbl", "Double or worse"]];
+    const mix = (label, dist) => `<div class="mix-row"><span>${label}</span>${splitBar(dist.map((v, i) => ({value: Math.round(v), key: names[i][0], name: names[i][1]})), Math.max(100, dist.reduce((t, v) => t + Math.round(v), 0)), "%")}</div>`;
+    const pars = [3, 4, 5].filter(n => h["par" + n] != null);
+    const top = Math.max(...pars.flatMap(n => [h["par" + n], field(x => x["par" + n] ?? 0)]), .1);
+    const parRow = n => {
+      const avg = field(x => x["par" + n] ?? 0), diff = h["par" + n] - avg;
+      return `<li class="bar"><span class="bar-label">Par ${n}s</span><strong class="bar-val">${signedToPar(h["par" + n], 2)}</strong>
+        <span class="bar-track has-mark" aria-hidden="true"><i style="width:${pctOf(h["par" + n], top)}%"></i><b style="left:${pctOf(avg, top)}%"></b></span>
+        <span class="bar-sub">Field ${signedToPar(+avg.toFixed(2), 2)} · ${Math.abs(diff) < .005 ? "level with the field" : Math.abs(diff).toFixed(2) + (diff < 0 ? " better" : " worse")}</span></li>`;
+    };
+    document.getElementById("pScoring").innerHTML = chartLegend(names) + mix(name, h.dist) + mix("Field", [0, 1, 2, 3].map(i => field(x => x.dist[i]))) +
+      `<h4 class="chart-h">Average over par <small>the line marks the field, shorter is better</small></h4><ol class="bars">${pars.map(parRow).join("")}</ol>` +
+      `<p class="chart-note">Longest run of pars or better: <strong>${h.streak} hole${h.streak === 1 ? "" : "s"}</strong></p>`;
   }
 
   const hcp = d.handicaps, fig = document.getElementById("pHandicapFig");
@@ -21,8 +33,7 @@ function renderProfileInsights(name, year){
     const change = +(hcp[hcp.length - 1].index - hcp[0].index).toFixed(1);
     document.getElementById("pHandicapSub").textContent = (hcp.length < 2 || !change ? "Handicap index each tournament." :
       `${change < 0 ? "Down" : "Up"} ${Math.abs(change)} since ${hcp[0].year}.`) + (hcp.some(x => x.estimate) ? " * marks an estimate." : "");
-    document.getElementById("pHandicap").innerHTML = hcp.map(x =>
-      `<span class="yr-finish-chip"><span class="yr">${x.year}</span><span class="fin">${x.index}${x.estimate ? "*" : ""}</span></span>`).join("");
+    document.getElementById("pHandicap").innerHTML = columnChart(hcp.map(x => ({label: x.year, value: x.index, text: x.index + (x.estimate ? "*" : "")})));
   }
 
   const partners = d.partners, pf = document.getElementById("pPartnersFig");

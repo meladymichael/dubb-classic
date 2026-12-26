@@ -81,14 +81,14 @@
     </div>
     <div class="fig">
       <h3>Course Difficulty</h3>
-      <div class="fig-sub">Average net-to-par by course. Min 4 rounds</div>
-      <svg id="courseChart" viewBox="0 0 940 380" role="img" aria-label="Average net to par by course"></svg>
+      <div class="fig-sub">Average strokes over par after handicap. Longer bar, harder day. Courses played at least 4 times.</div>
+      <div id="courseChart"></div>
     </div>
 
     <div class="fig">
-      <h3>Field Scoring Average by Year</h3>
-      <div class="fig-sub">Average Gross Score</div>
-      <svg id="lineChart" viewBox="0 0 940 300" role="img" aria-label="Field average gross score by year"></svg>
+      <h3>Field Scoring by Year</h3>
+      <div class="fig-sub">Average strokes over par per round, before handicap. Shorter is better. Courses change each year.</div>
+      <div id="lineChart"></div>
     </div>
   </div>
 </section>
@@ -96,6 +96,7 @@
 <section id="hof" role="tabpanel" aria-labelledby="tab-hof" tabindex="0" hidden>
   <div class="wrap">
     <div class="sec-head"><h2>Record Books</h2><span class="sub">top 3 in each category</span></div>
+    <div class="hof-picker" id="hofPicker" role="group" aria-label="Which records"></div>
     <div class="hof-groups">
       <div class="hof-group">
         <h3 class="hof-group-title">Championships</h3>
@@ -111,8 +112,8 @@
         <div class="hof-table">
           <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-average-net-to-par">Average Net to Par</button><div class="hof-row-sub">career, lower is better</div></div></div><div class="hof-squares"></div></div>
           <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-average-gross-to-par">Average Gross to Par</button><div class="hof-row-sub">career, lower is better</div></div></div><div class="hof-squares"></div></div>
-          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-match-play-winning">Match Play Winning %</button><div class="hof-row-sub">top-4-seed bracket, head-to-head · 2024 on</div></div></div><div class="hof-squares"></div></div>
-          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-4-ball-wins">Most 4-Ball Wins</button><div class="hof-row-sub">two-man best-ball side game, 2024 on</div></div></div><div class="hof-squares"></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-match-play-winning">Match Play Winning %</button><div class="hof-row-sub">Moving Day matches, all golfers · 2024 on</div></div></div><div class="hof-squares"></div></div>
+          <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-4-ball-wins">Most 4-Ball Wins</button><div class="hof-row-sub">Friday back nine, ranked within each group · 2024 on</div></div></div><div class="hof-squares"></div></div>
           <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-stableford-wins">Most Stableford Wins</button><div class="hof-row-sub">individual points side game, 2024 on</div></div></div><div class="hof-squares"></div></div>
           <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-pars">Most Pars</button><div class="hof-row-sub">career total</div></div></div><div class="hof-squares"></div></div>
           <div class="hof-row good"><div class="hof-row-label"><span class="hof-icon" aria-hidden="true"></span><div><button type="button" class="hof-row-title" data-hof-id="career-stats-most-birdies">Most Birdies</button><div class="hof-row-sub">career total</div></div></div><div class="hof-squares"></div></div>
@@ -230,20 +231,15 @@
       </div>
     </div>
 
-    <div class="two-col" id="sidegamesFig" hidden>
-      <div class="panel">
-        <h3>4-Ball Results</h3>
-        <div id="recapFourball"></div>
-      </div>
-      <div class="panel">
-        <h3>Points Results</h3>
-        <div id="recapPoints"></div>
-      </div>
+    <div class="fig" style="margin-top:22px" id="sidegamesFig" hidden>
+      <h3>Seeding Points</h3>
+      <div class="fig-sub">Friday and Saturday points added up. The total sets the Moving Day seeds.</div>
+      <div id="recapSeeding"></div>
     </div>
 
     <div class="fig" id="matchplayFig" style="margin-top:22px" hidden>
       <h3>Match Play Bracket</h3>
-      <div class="fig-sub">Top-seed bracket, head-to-head</div>
+      <div class="fig-sub">Moving Day, head-to-head. Every golfer plays two matches.</div>
       <div id="recapMatchplay" style="margin-top:8px"></div>
     </div>
   </div>
@@ -473,7 +469,7 @@
       <div class="yr-finish-row" id="pStandingsByYear"></div>
     </div>
 
-    <div class="stat-strip" id="pStats"></div>
+    <div class="stat-strip sc-tiles" id="pStats"></div>
 
     <div class="fig" style="margin-top:22px" id="pResultsFig">
       <h3>Results</h3>
@@ -495,13 +491,13 @@
     <div class="fig" style="margin-top:22px" id="pScoringFig">
       <h3 id="pScoringTitle">How They Score</h3>
       <div class="fig-sub" id="pScoringSub"></div>
-      <div class="sc-tiles" id="pScoring"></div>
+      <div id="pScoring"></div>
     </div>
 
     <div class="fig" style="margin-top:22px" id="pHandicapFig">
       <h3>Handicap by Year</h3>
       <div class="fig-sub" id="pHandicapSub"></div>
-      <div class="yr-finish-row" id="pHandicap"></div>
+      <div id="pHandicap"></div>
     </div>
 
     <div class="fig" style="margin-top:22px" id="pPartnersFig">
@@ -535,11 +531,16 @@
       </div>
     </div>
 
-    <div class="stat-strip" id="coStats"></div>
+    <div class="stat-strip sc-tiles" id="coStats"></div>
 
     <div class="panel" style="margin-top:22px">
       <h3>Notable Rounds</h3>
       <div class="notable" id="coNotable"></div>
+    <div class="fig">
+      <h3>Who Plays It Best</h3>
+      <div class="fig-sub">Average strokes over par here, after handicap. Shorter is better.</div>
+      <div id="coGolfers"></div>
+    </div>
     </div>
 
     <div class="fig" style="margin-top:22px">
@@ -598,6 +599,7 @@
 <script src="data/records-snapshot.js"></script>
 <script src="js/records-build.js"></script>
 <script src="js/records-load.js"></script>
+<script src="js/charts.js"></script>
 <script src="js/insights.js"></script>
 <script src="js/app.js"></script>
 <script src="js/admin-menu.js"></script>

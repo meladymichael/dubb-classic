@@ -208,9 +208,10 @@ function renderCareerTable(){
     const gd = golferData[g.name];
     const bestNetRound = gd ? fmtToPar(gd.bestN.val) : "—";
     const bestGrossRound = gd ? fmtToPar(gd.bestG.val) : "—";
+    const barCell = (v, key) => `<td class="dbar" style="--w:${pctOf(v, Math.max(...career.map(c=>c[key])))}%"><span>${fmtToPar(v,1)}</span></td>`;
     tr.innerHTML = `<td style="text-align:left">${golferLinkHtml(g.name)}</td>
-      <td>${g.yrs}</td><td>+${g.ntp.toFixed(1)}</td>
-      <td>+${g.avgGtp.toFixed(1)}</td><td>${bestNetRound}</td><td>${bestGrossRound}</td><td>${g.t||"—"}</td><td>${buildSparkline(g.name)}</td>`;
+      <td>${g.yrs}</td>${barCell(g.ntp,"ntp")}
+      ${barCell(g.avgGtp,"avgGtp")}<td>${bestNetRound}</td><td>${bestGrossRound}</td><td>${g.t||"—"}</td><td>${buildSparkline(g.name)}</td>`;
     tb.appendChild(tr);
   });
 }
@@ -319,7 +320,7 @@ function renderRecap(yr){
     if(g.name===d.champion) tr.className="champ-row";
     tr.innerHTML = `<td style="text-align:left">${golferLinkHtml(g.name)}${g.name===d.champion?'<span class="medal" role="img" aria-label="champion">'+TROPHY+'</span>':''}</td>
       <td>${g.standing!=null ? ordinal(g.standing) : "—"}</td>
-      <td>${g.r}</td><td>${g.avgG.toFixed(1)}</td><td>+${g.ntp.toFixed(1)}</td>`;
+      <td>${g.r}</td><td>${g.avgG.toFixed(1)}</td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
     fb.appendChild(tr);
   });
   document.getElementById("recapFieldTitle").textContent = `${yr} Field Summary`;
@@ -327,39 +328,37 @@ function renderRecap(yr){
   renderRecapInsights(yr);
 
   const matchplayFig = document.getElementById("matchplayFig");
-  if(d.matchplay && d.matchplay.length){
-    matchplayFig.hidden = false;
-    document.getElementById("recapMatchplay").innerHTML = d.matchplay.map(m=>{
-      const p1Html = m.winner===m.p1 ? `<strong>${golferLinkHtml(m.p1)}</strong>` : golferLinkHtml(m.p1);
-      const p2Html = m.winner===m.p2 ? `<strong>${golferLinkHtml(m.p2)}</strong>` : golferLinkHtml(m.p2);
-      return `<div class="payline"><span>${m.round}</span><span class="amt">${p1Html} vs ${p2Html} — ${golferLinkHtml(m.winner)} wins</span></div>`;
-    }).join("");
-  } else {
-    matchplayFig.hidden = true;
-  }
+  matchplayFig.hidden = !(d.matchplay && d.matchplay.length);
+  const side = (m, n) => `<div class="mc-side${m.winner===n?" won":""}"><span>${golferLinkHtml(n)}</span>${m.winner===n ? `<strong>${m.margin || "Won"}${/sudden/i.test(m.how) && !/sudden/i.test(m.margin) ? " <small>sudden death</small>" : ""}</strong>` : ""}</div>`;
+  document.getElementById("recapMatchplay").innerHTML = ["Match 1","Match 2"].map((round,i)=>{
+    const list = (d.matchplay || []).filter(m=>m.round===round);
+    return list.length ? `<div><h4>${i ? "Back nine" : "Front nine"}</h4>${list.map(m=>`<div class="mc">${side(m,m.winner)}${side(m, m.winner===m.p1 ? m.p2 : m.p1)}</div>`).join("")}</div>` : "";
+  }).join("");
 
+  // where each golfer's seeding points came from
+  const kinds = [["s1","Scramble",d.scramble], ["s2","Four-ball",d.fourball], ["s3","Saturday",d.points]].filter(k=>k[2] && k[2].length);
   const sidegamesFig = document.getElementById("sidegamesFig");
-  if((d.fourball && d.fourball.length) || (d.points && d.points.length)){
-    sidegamesFig.hidden = false;
-    document.getElementById("recapFourball").innerHTML = (d.fourball||[]).map(p=>
-      `<div class="payline"><span>${ordinal(p.place)}</span><span class="amt">${golferLinkHtml(p.name)}</span></div>`
-    ).join("") || `<div class="payline"><span>Not recorded</span><span class="amt">—</span></div>`;
-    document.getElementById("recapPoints").innerHTML = (d.points||[]).map(p=>
-      `<div class="payline"><span>${ordinal(p.place)}</span><span class="amt">${golferLinkHtml(p.name)}</span></div>`
-    ).join("") || `<div class="payline"><span>Not recorded</span><span class="amt">—</span></div>`;
-  } else {
-    sidegamesFig.hidden = true;
+  sidegamesFig.hidden = !kinds.length;
+  if(kinds.length){
+    const rows = [...new Set(kinds.flatMap(k=>k[2].map(p=>p.name)))].map(name=>{
+      const parts = kinds.map(([key,label,list])=>{ const p = list.find(x=>x.name===name); return {key, name:label, value: p ? p.pts : 0, place: p && p.place}; });
+      return {name, parts, total: parts.reduce((t,p)=>t+p.value,0)};
+    }).sort((a,b)=>b.total-a.total);
+    const max = Math.max(1, ...rows.map(r=>r.total));
+    document.getElementById("recapSeeding").innerHTML = chartLegend(kinds.map(k=>[k[0],k[1]])) + `<ol class="bars">${rows.map(r=>`<li class="bar">
+      <span class="bar-label">${golferLinkHtml(r.name)}</span><strong class="bar-val">${r.total}</strong>
+      <span class="bar-split">${splitBar(r.parts, max)}</span>
+      <span class="bar-sub">${r.parts.filter(p=>p.place).map(p=>`${p.name} ${ordinal(p.place)}`).join(" · ")}</span></li>`).join("")}</ol>`;
   }
 
-  const h = d.honors;
-  document.getElementById("recapHonors").innerHTML = `
-    <div class="payline"><span>Best Gross Round</span><span class="amt">${linkifyGolferMention(h.bestG)}</span></div>
-    <div class="payline"><span>Best Net Round</span><span class="amt">${linkifyGolferMention(h.bestN)}</span></div>
-    <div class="payline"><span>Worst Gross Round</span><span class="amt">${linkifyGolferMention(h.worstG)}</span></div>
-    <div class="payline"><span>Worst Net Round</span><span class="amt">${linkifyGolferMention(h.worstN)}</span></div>
-    <div class="payline"><span>Most Pars-or-Better</span><span class="amt">${linkifyGolferMention(h.mostPoB)}</span></div>
-    <div class="payline"><span>Most Birdies</span><span class="amt">${linkifyGolferMention(h.mostB)}</span></div>
-    <div class="payline"><span>Eagles</span><span class="amt">${linkifyGolferMention(h.eagles)}</span></div>`;
+  // "Melady · +13 gross (Round 3)" reads better as a name over its number
+  const honors = d.honors;
+  document.getElementById("recapHonors").innerHTML = [["Best Gross Round",honors.bestG],["Best Net Round",honors.bestN],["Worst Gross Round",honors.worstG,"bad"],["Worst Net Round",honors.worstN,"bad"],
+      ["Most Pars-or-Better",honors.mostPoB],["Most Birdies",honors.mostB],["Eagles",honors.eagles]].map(([label,text,tone])=>{
+    const bits = String(text).split(" · "), round = (bits[1] || "").match(/ \((.*)\)$/);
+    if(round){ bits[1] = bits[1].slice(0, round.index); bits[0] += ` · ${round[1]}`; }
+    return `<div class="honor${tone?" "+tone:""}"><span class="honor-label">${label}</span>${bits.length===2 ? `<strong>${linkifyGolferMention(bits[1])}</strong><span>${linkifyGolferMention(bits[0])}</span>` : `<span>${linkifyGolferMention(text)}</span>`}</div>`;
+  }).join("");
 }
 renderRecap(years[years.length-1]);
 
@@ -379,65 +378,14 @@ function el(tag, attrs, parent){
   parent.appendChild(e); return e;
 }
 
-// ---------- horizontal bar chart: course difficulty ----------
-function drawCourseChart(){
-  const svg=document.getElementById("courseChart"); svg.innerHTML="";
-  const W=940,H=380,mL=190,mR=60,mT=10,mB=30;
-  const data=[...courseData].sort((a,b)=>b.ntp-a.ntp);
-  const max=Math.max(24, Math.ceil(Math.max(0,...data.map(c=>c.ntp))/4)*4);
-  const iw=W-mL-mR, ih=H-mT-mB, rh=ih/data.length;
-  const x=v=>mL+(v/max)*iw;
-  for(let v=0;v<=max;v+=4){
-    el("line",{x1:x(v),x2:x(v),y1:mT,y2:H-mB,stroke:css("--line"),"stroke-width":1},svg);
-    el("text",{x:x(v),y:H-mB+18,"text-anchor":"middle","font-size":12,fill:css("--muted")},svg).textContent="+"+v;
-  }
-  const toughColor=css("--gold");
-  data.forEach((c,i)=>{
-    const y=mT+i*rh+rh*0.2, h=rh*0.6;
-    const frac=c.ntp/max;
-    const fill = frac>0.5 ? toughColor : css("--bar");
-    const label=el("text",{x:mL-12,y:y+h/2+4,"text-anchor":"end","font-size":12.5,fill:css("--ink2"),class:"course-chart-label",tabindex:"0",role:"button","aria-label":`${c.course}: open course profile`},svg);
-    label.textContent=c.course;
-    const r=el("rect",{x:mL,y,width:x(c.ntp)-mL,height:h,rx:3,fill,class:"course-chart-bar"},svg);
-    el("text",{x:x(c.ntp)+8,y:y+h/2+4,"font-size":12.5,"font-weight":700,fill:css("--ink")},svg).textContent="+"+c.ntp.toFixed(1);
-    const go=()=>{ if(courseDetail[c.course]) location.hash = "course-"+encodeURIComponent(c.course); };
-    [label,r].forEach(node=>{
-      node.addEventListener("mousemove",e=>showTip(e,`<strong>${c.course}</strong> — avg +${c.ntp.toFixed(1)} net / +${c.gtp.toFixed(1)} gross to par<br>${c.n} rounds recorded — click for course profile`));
-      node.addEventListener("mouseleave",hideTip);
-      node.addEventListener("click",go);
-    });
-    label.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
-  });
-}
-
-// ---------- line chart: field scoring average ----------
-function drawLine(){
-  const svg=document.getElementById("lineChart"); svg.innerHTML="";
-  const W=940,H=300,mL=70,mR=30,mT=18,mB=36;
-  const vals=fieldAvg.map(d=>d[1]), lo=Math.min(90,Math.floor(Math.min(...vals)/6)*6), hi=Math.max(114,Math.ceil(Math.max(...vals)/6)*6), iw=W-mL-mR, ih=H-mT-mB;
-  const x=i=>mL+(i/(fieldAvg.length-1))*iw;
-  const y=v=>mT+ih-((v-lo)/(hi-lo))*ih;
-  for(let v=lo;v<=hi;v+=6){
-    el("line",{x1:mL,x2:W-mR,y1:y(v),y2:y(v),stroke:css("--line"),"stroke-width":1},svg);
-    el("text",{x:mL-9,y:y(v)+4,"text-anchor":"end","font-size":12,fill:css("--muted")},svg).textContent=v;
-  }
-  const pts=fieldAvg.map((d,i)=>[x(i),y(d[1])]);
-  el("path",{d:"M"+pts.map(p=>p.join(",")).join(" L"),fill:"none",stroke:css("--bar-line"),"stroke-width":2.5,"stroke-linejoin":"round"},svg);
-  fieldAvg.forEach((d,i)=>{
-    const best = d[1]===Math.min(...vals);
-    const c=el("circle",{cx:pts[i][0],cy:pts[i][1],r:best?7:5,fill:best?css("--gold"):css("--bar-line"),stroke:css("--surface"),"stroke-width":2},svg);
-    el("text",{x:pts[i][0],y:pts[i][1]-13,"text-anchor":"middle","font-size":13,"font-weight":700,fill:css("--ink")},svg).textContent=d[1].toFixed(1);
-    el("text",{x:pts[i][0],y:H-8,"text-anchor":"middle","font-size":13,fill:css("--ink2")},svg).textContent=d[0];
-    c.addEventListener("mousemove",e=>showTip(e,`<strong>${d[0]}</strong> — field avg ${d[1].toFixed(1)} gross${best?"<br>Best scoring year in DUBB history":""}`));
-    c.addEventListener("mouseleave",hideTip);
-  });
-}
-drawCourseChart(); drawLine();
-document.getElementById("courseChart").setAttribute("aria-label", "Average net to par by course: " + courseData.map(c=>`${c.course} plus ${c.ntp}`).join(", "));
-document.getElementById("lineChart").setAttribute("aria-label", "Field average gross score by year: " + fieldAvg.map(d=>`${d[1]} in ${d[0]}`).join(", "));
-if(window.matchMedia){
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{drawCourseChart();drawLine();drawProfileArc(currentProfile);});
-}
+// ---------- course difficulty and field scoring ----------
+document.getElementById("courseChart").innerHTML = barList([...courseData].sort((a,b)=>b.ntp-a.ntp).map(c=>({
+  label: courseDetail[c.course] ? courseLinkHtml(c.course) : c.course, value: c.ntp, text: fmtToPar(c.ntp,1), sub: `${fmtToPar(c.gtp,1)} before handicap · ${c.n} rounds`})));
+document.getElementById("lineChart").innerHTML = columnChart(fieldAvg.map(([year, gross])=>{
+  const over = fieldAvgGtpForYear(year), best = Math.min(...Object.values(fieldAvgGtpByYear));
+  return {label: yearLinkHtml(year), value: over, text: fmtToPar(over,1), sub: `${gross.toFixed(1)} avg`, lead: over===best};
+}));
+window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>drawProfileArc(currentProfile));
 
 // ---------- golfer profile page ----------
 let currentProfile = null;
@@ -610,14 +558,15 @@ function drawProfileArc(name){
   const d = golferData[name];
   const metric = currentArcMetric;
   const isNet = metric==="net";
-  const W=940,H=300,mL=60,mR=30,mT=18,mB=36;
+  const W=Math.max(300, Math.round(svg.getBoundingClientRect().width) || 940), H=280, mL=44, mR=22, mT=18, mB=36;   // drawn at the size it shows, so text never shrinks
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
   const iw=W-mL-mR, ih=H-mT-mB;
   const allYears=Object.keys(recapData).sort();
   const shown = d.seasons.map(s=>isNet?s.ntp:s.gtp);
   const lo = isNet ? Math.min(-8, Math.floor(Math.min(...shown))-2) : 0;
   const hi = isNet ? Math.max(26, Math.ceil(Math.max(...shown))+2) : Math.max(56, Math.ceil(Math.max(...shown))+4);
   const step = isNet ? 6 : 12;
-  const x=i=>mL+(i/(allYears.length-1))*iw;
+  const x=i=>mL+18+(i/(allYears.length-1))*(iw-18);
   const y=v=>mT+ih-((v-lo)/(hi-lo))*ih;
   for(let v=lo+(isNet?2:0); v<=hi; v+=step){
     el("line",{x1:mL,x2:W-mR,y1:y(v),y2:y(v),stroke:css("--line"),"stroke-width":1},svg);
@@ -651,6 +600,7 @@ function drawProfileArc(name){
   el("line",{x1:mL+90,x2:mL+112,y1:mT-4,y2:mT-4,stroke:css("--muted"),"stroke-width":1.6,"stroke-dasharray":"5,4"},svg);
   el("text",{x:mL+118,y:mT,"font-size":11.5,fill:css("--ink2")},svg).textContent="Field average";
 }
+window.addEventListener("resize", ()=>{ if(currentProfile && !document.getElementById("profile").hidden) drawProfileArc(currentProfile); });
 document.querySelectorAll("#arcMetricToggle button").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     if(currentArcMetric===btn.dataset.metric) return;
@@ -766,6 +716,10 @@ function renderCourseProfile(course){
       ${sameWorst ? '' : `<div class="nt-pair"><div class="nt-val">${fmtToPar(worstGross.gtp)} gross</div><div class="nt-detail">${roundLine(worstGross)}</div></div>`}
     </div>`;
 
+  const byGolfer = [...new Set(rows.map(r=>r.golfer))].map(name=>{ const own = rows.filter(r=>r.golfer===name);
+    return {name, ntp: own.reduce((t,r)=>t+r.ntp,0)/own.length, n: own.length}; }).sort((a,b)=>a.ntp-b.ntp);
+  const worst = Math.max(1, ...byGolfer.map(g=>g.ntp));
+  document.getElementById("coGolfers").innerHTML = barList(byGolfer.map((g,i)=>({label: golferLinkHtml(g.name), value: g.ntp, text: fmtToPar(g.ntp,1), sub: `${g.n} round${g.n===1?"":"s"}`, lead: i===0})), worst);
   courseSortKey = null; courseSortDir = "asc";
   renderCourseTable(course);
 }
@@ -1021,15 +975,36 @@ const hofFullData = {};
   const part = p => typeof p==="string" ? p : p.year ? yearLinkHtml(p.year) : courseLinkHtml(p.course);
   const detail = e => e.detail.map(part).join("");
   const photo = n => `<div class="hof-photo" data-photo-name="${n}"></div>`;
-  const person = (pic, name, info) => `<div class="hof-sq-person">${pic}<div class="hof-sq-person-info"><div class="hof-sq-name">${name}</div>${info ? `<div class="hof-sq-detail">${info}</div>` : ""}</div></div>`;
+  const who = e => e.course ? courseLinkHtml(e.course) : e.golfers.map(golferLinkHtml).join(" &amp; ");
+  const BARS = /match-play|wins|pars|birdies|eagles|average-/;      // counts, shares and career averages compare by length
+  const size = v => Math.abs(parseFloat(v.replace("−","-"))) || 0;
   document.querySelectorAll(".hof-row").forEach(row=>{
     const title = row.querySelector("[data-hof-id]"), id = title.dataset.hofId, ranks = hof[id] || [], sub = row.querySelector(".hof-row-sub");
     if(id==="by-round-best-scramble-scores") sub.textContent = "front-9 two-man scramble · hole scores recorded " + Object.keys(scrambleTeams).join(", ");
-    row.querySelector(".hof-squares").innerHTML = ranks.slice(0,3).map((r,i)=>`<div class="hof-sq" data-rank="${i+1}"><div class="hof-rank">${i+1}</div><div class="hof-sq-main"><div class="hof-sq-val">${r.val}</div><div class="hof-sq-people">` +
-      r.entries.map(e=> e.course ? person("", courseLinkHtml(e.course), detail(e)) : e.golfers.map(n=>person(photo(n), golferLinkHtml(n), detail(e))).join("")).join("") + `</div></div></div>`).join("");
-    hofFullData[id] = {title: title.textContent, sub: sub.textContent, count: ranks.reduce((s,r)=>s+r.entries.length,0),
-      rows: ranks.map((r,i)=>`<tr><td class="hof-full-rank">${i+1}</td><td class="hof-full-names">` + r.entries.map(e=>`<div class="hof-full-entry"><span class="hof-full-name">${e.course ? courseLinkHtml(e.course) : e.golfers.map(golferLinkHtml).join(" &amp; ")}</span>${e.detail.length ? `<span class="hof-full-detail">${detail(e)}</span>` : ""}</div>`).join("") + `</td><td class="hof-full-val">${r.val}</td></tr>`).join("")};
+    const shown = ranks.slice(0,3), max = BARS.test(id) ? Math.max(0, ...shown.map(r=>size(r.val))) : 0;
+    const count = ranks.reduce((s,r)=>s+r.entries.length,0);
+    row.querySelector(".hof-squares").outerHTML = `<ol class="rank-list">${shown.map((r,i)=>{
+      const tied = r.entries.length > 3;          // a long tie is a list of names, not a stack of cards
+      const body = tied ? `<span class="rk-name">${r.entries.length} tied</span><span class="rk-detail">${r.entries.map(e=>who(e) + (e.detail.length ? ` <small>${detail(e)}</small>` : "")).join(", ")}</span>`
+        : r.entries.map(e=>`<span class="rk-who">${e.golfers ? `<span class="rk-faces">${e.golfers.map(photo).join("")}</span>` : ""}<span class="rk-body"><span class="rk-name">${who(e)}</span>${e.detail.length ? `<span class="rk-detail">${detail(e)}</span>` : ""}</span></span>`).join("");
+      return `<li class="rk-row" data-rank="${i+1}"><span class="rk-no">${i+1}</span><span class="rk-body">${body}</span><strong class="rk-val">${r.val.replace(/ (net|gross|team)$/," <small>$1</small>")}</strong>${max ? `<span class="rk-bar" aria-hidden="true"><i style="width:${pctOf(size(r.val), max)}%"></i></span>` : ""}</li>`;
+    }).join("")}</ol>` + (ranks.length > 3 ? `<button type="button" class="rk-all" data-hof-open="${id}">All ${count} entries</button>` : "");
+    hofFullData[id] = {title: title.textContent, sub: sub.textContent, count,
+      rows: ranks.map((r,i)=>`<tr><td class="hof-full-rank">${i+1}</td><td class="hof-full-names">` + r.entries.map(e=>`<div class="hof-full-entry"><span class="hof-full-name">${who(e)}</span>${e.detail.length ? `<span class="hof-full-detail">${detail(e)}</span>` : ""}</div>`).join("") + `</td><td class="hof-full-val">${r.val}</td></tr>`).join("")};
   });
+  document.querySelectorAll("[data-hof-open]").forEach(btn=>btn.addEventListener("click", ()=>{ location.hash = "hof-full-"+btn.dataset.hofOpen; }));
+
+  // one group on screen at a time, so the page stays short
+  const groups = [...document.querySelectorAll(".hof-group")], picker = document.getElementById("hofPicker");
+  const show = n => {
+    groups.forEach((g,i)=>{ g.hidden = i!==n; });
+    [...picker.children].forEach((b,i)=>b.setAttribute("aria-pressed", i===n ? "true" : "false"));
+  };
+  groups.forEach((g,i)=>{
+    const b = document.createElement("button"); b.type = "button"; b.textContent = g.querySelector(".hof-group-title").textContent;
+    b.addEventListener("click", ()=>show(i)); picker.appendChild(b);
+  });
+  show(0);
 })();
 function showHofFull(id){
   const d = hofFullData[id];
@@ -1379,7 +1354,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
 
   // Stages stay in tournament order. The current one is open and marked; the others are collapsed for reference.
   let lastStage = null;
-  let forcedStage = null, forcedAlso = [];
+  let forcedStage = null, forcedAlso = [], tournamentOver = false;
   function applyStage(stage){
     if(forcedStage) stage = forcedStage;
     const ids = ["standings","bracket","seeding"];          // tournament order; only the current stage is open
@@ -1389,7 +1364,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       const el = document.getElementById("stage-"+id);
       if(!el) return;
       el.style.order = order.indexOf(id);
-      el.classList.toggle("is-now", id===stage);
+      el.classList.toggle("is-now", !tournamentOver && id===stage);
       if(changed) el.open = (id===stage) || forcedAlso.includes(id);                    // don't fight a golfer who opened or closed one by hand
     });
     lastStage = stage;
@@ -1617,6 +1592,7 @@ window.addEventListener("hashchange", ()=>routeHash({scroll:false, pushHash:fals
       const yEl = document.getElementById("liveYear");
       const live = liveWanted(board, year);
       let t = new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+      tournamentOver = live ? !!board.champion : !!(year && buildFinalBoard(finalRows, year));
       if(live){
         forcedStage = board.stage==="R4" ? "seeding" : board.stage==="R3" ? "bracket" : "standings";
         forcedAlso = board.stage==="R2" ? ["bracket"] : [];      // Saturday morning is under way: show the projected bracket below the standings

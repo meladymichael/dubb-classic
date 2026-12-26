@@ -121,7 +121,7 @@
     const standing = (y, name) => { const r = final.find(x => x.Tournament === y && text(x.Golfer) === name); return r ? num(r["Sunday finish"]) : null; };
     const firstYear = {}; T.Entries.forEach(e => { const n = text(e.Golfer); if(n && /^\d{4}$/.test(e.Tournament) && (!firstYear[n] || e.Tournament < firstYear[n])) firstYear[n] = e.Tournament; });
     const places = (y, round) => T["Round Points"].filter(p => p.Tournament === y && text(p.Round) === round && num(p.Place) != null)
-      .map(p => ({name: text(p.Golfer), place: num(p.Place)})).sort((a, b) => a.place - b.place);
+      .map(p => ({name: text(p.Golfer), place: num(p.Place), pts: num(p.Points) || 0})).sort((a, b) => a.place - b.place);
 
     // "Name · +3 net (Round 2)"; a tie across two rounds names both
     const honor = (rs, field, low, word) => {
@@ -154,9 +154,9 @@
       recapData[y] = {champion, location: locations[y] || "", rookies: names.filter(n => firstYear[n] === y), rounds: list, field,
         honors: {bestG: honor(rs, "gtp", true, "gross"), worstG: honor(rs, "gtp", false, "gross"), bestN: honor(rs, "ntp", true, "net"), worstN: honor(rs, "ntp", false, "net"),
           mostB: most(names, n => count(n, "birdies")), mostPoB: most(names, n => count(n, "pob")), eagles: most(names, n => count(n, "eagles"))},
-        matchplay: matches.filter(m => m.Tournament === y).map(m => ({round: /front/i.test(m.Stage) ? "Match 1" : "Match 2", p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner)}))
+        matchplay: matches.filter(m => m.Tournament === y).map(m => ({round: /front/i.test(m.Stage) ? "Match 1" : "Match 2", p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner), margin: text(m.Margin), how: text(m["How decided"])}))
           .sort((a, b) => a.round.localeCompare(b.round)),
-        fourball: places(y, "R1 4-ball"), points: places(y, "R2 points")};
+        scramble: places(y, "R1 scramble"), fourball: places(y, "R1 4-ball"), points: places(y, "R2 points")};
     });
 
     const bestFinish = {}; golfers.forEach(n => { const s = years.map(y => standing(y, n)).filter(v => v != null); if(s.length) bestFinish[n] = Math.min(...s); });
@@ -181,7 +181,8 @@
         const d = v - c.pars[i]; all.push({par: c.pars[i], d}); run = d <= 0 ? run + 1 : 0; streak = Math.max(streak, run); }); });
       if(!all.length) return null;
       const avgPar = p => dp(mean(all.filter(h => h.par === p).map(h => h.d)), 2), pct = f => Math.round(all.filter(f).length / all.length * 100);
-      return {holes: all.length, par3: avgPar(3), par4: avgPar(4), par5: avgPar(5), parPct: pct(h => h.d <= 0), dblPct: pct(h => h.d >= 2), streak};
+      const dist = [h => h.d < 0, h => h.d === 0, h => h.d === 1, h => h.d >= 2].map(f => Math.round(all.filter(f).length / all.length * 100));
+      return {dist, holes: all.length, par3: avgPar(3), par4: avgPar(4), par5: avgPar(5), parPct: pct(h => h.d <= 0), dblPct: pct(h => h.d >= 2), streak};
     };
     golfers.forEach(n => {
       const d = golferData[n], own = cards.filter(c => c.golfer === n);

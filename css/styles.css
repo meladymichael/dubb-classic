@@ -157,34 +157,91 @@ button.stat-tile::after{content:"";position:absolute;right:14px;top:50%;width:8p
 }
 
 /* record books */
-.hof-groups{display:flex;flex-direction:column;gap:32px}
-.hof-group-title{font-family:var(--f-display);font-weight:800;font-size:var(--t-xl);margin-bottom:10px}
-.hof-table{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.hof-row{display:grid;grid-template-columns:210px 1fr;gap:14px 18px;align-items:flex-start;background:var(--surface);padding:14px 18px}
-.hof-row-label{display:flex;align-items:center;gap:10px}
-.hof-icon{display:none}
-.hof-row-title{appearance:none;background:none;border:none;padding:6px 0;min-height:32px;text-align:left;cursor:pointer;font-family:var(--f-display);font-weight:700;font-size:var(--t-md);color:var(--ink);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;transition:text-decoration-color .15s var(--ease-out),color .15s var(--ease-out)}
+.hof-picker,.legend-row{display:flex;flex-wrap:wrap;gap:8px}
+.hof-picker{margin-bottom:18px}
+.hof-picker button{appearance:none;font:inherit;font-size:var(--t-sm);font-weight:700;cursor:pointer;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2)}
+.hof-picker button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.hof-group[hidden]{display:none}
+.hof-group-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* the picker already names the group */
+.hof-table{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px}
+.hof-row{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.hof-row-title{appearance:none;background:none;border:none;padding:0;min-height:28px;text-align:left;cursor:pointer;font-family:var(--f-display);font-weight:800;font-size:var(--t-lg);color:var(--ink);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 .hof-row-title:hover,.hof-row-title:focus-visible{color:var(--navy-soft);text-decoration-color:currentColor}
 .hof-row-sub{font-size:var(--t-sm);color:var(--muted)}
-.hof-squares{display:flex;gap:10px;flex-wrap:wrap}
-.hof-sq{flex:1 1 180px;min-width:170px;max-width:250px;background:var(--surface2);border-radius:8px;padding:10px 12px;position:relative;display:flex;gap:10px;align-items:flex-start}
-.hof-rank{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;font-size:var(--t-xs);font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
-.hof-row.good .hof-rank{background:var(--green)}
-.hof-row.bad .hof-rank{background:var(--pin)}
-.hof-sq-main{min-width:0;flex:1 1 auto}
-.hof-sq-val{display:inline-block;font-family:var(--f-display);font-weight:800;font-size:var(--t-lg);line-height:1.15;margin-bottom:6px;color:var(--navy-soft)}
-.hof-row.good .hof-sq-val{color:var(--green)}
-.hof-row.bad .hof-sq-val{color:var(--pin)}
-.hof-sq-people{display:flex;flex-direction:column;gap:6px}
-.hof-sq-person{display:flex;gap:8px;align-items:center}
-.hof-photo{flex:0 0 auto;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center}
+.rank-list{list-style:none;margin:0;padding:0}
+.rk-row{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.rk-no{flex:0 0 18px;font-size:var(--t-sm);font-weight:800;color:var(--muted)}
+.rk-faces{display:flex;gap:2px}
+.rk-who{display:flex;align-items:center;gap:10px;padding:2px 0;min-width:0}
+.rk-body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.rk-name{font-weight:700;line-height:1.25}
+.rk-name .golfer-link,.rk-name .course-link{text-align:left}
+.rk-detail{font-size:var(--t-xs);color:var(--ink2);line-height:1.5}
+.rk-val{font-family:var(--f-display);font-size:var(--t-xl);white-space:nowrap;color:var(--green);font-variant-numeric:tabular-nums}
+.rk-val small{font-family:var(--f-body);font-size:var(--t-xs);font-weight:600;color:var(--muted)}
+.hof-row.bad .rk-val{color:var(--pin)}
+.rk-row[data-rank="1"] .rk-val{font-size:var(--t-2xl)}
+.rk-row[data-rank="1"] .rk-name{font-size:var(--t-lg)}
+.rk-row[data-rank="1"] .hof-photo{width:44px;height:44px}
+.rk-bar{flex:1 0 100%;height:6px;margin-top:6px;border-radius:3px;background:var(--surface2)}
+.rk-bar i{display:block;height:100%;border-radius:3px;background:var(--green)}
+.rk-row[data-rank="1"] .rk-bar i{background:var(--gold)}
+.rk-all{appearance:none;background:none;border:none;align-self:flex-start;margin-top:auto;min-height:32px;padding:0;cursor:pointer;font:inherit;font-size:var(--t-sm);font-weight:700;color:var(--navy-soft);text-decoration:underline;text-underline-offset:3px}
+.hof-photo{flex:0 0 auto;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--surface2);display:flex;align-items:center;justify-content:center}
 .hof-photo img{display:block;width:100%;height:100%;object-fit:cover}
-.hof-photo.hof-photo-fallback{font-family:var(--f-display);font-size:var(--t-sm);font-weight:800;color:var(--navy-soft);background:var(--surface)}
-.hof-sq-person-info{min-width:0}
-.hof-sq-name{font-weight:700;font-size:var(--t-sm);line-height:1.2}
-.hof-sq-detail{color:var(--ink2);font-size:var(--t-xs);line-height:1.3}
-.hof-sq-tie{color:var(--muted);font-size:var(--t-sm);font-style:italic;margin-top:2px}
-.hof-sq-tied{align-items:center}
+.hof-photo.hof-photo-fallback{font-family:var(--f-display);font-size:var(--t-sm);font-weight:800;color:var(--navy-soft)}
+
+/* ---------- recap: matches and honours ---------- */
+#recapMatchplay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;padding-bottom:8px}
+#recapMatchplay h4{font-size:var(--t-sm);color:var(--muted);margin-bottom:6px}
+.mc{border:1px solid var(--line);border-radius:8px;padding:4px 12px;margin-bottom:8px}
+.mc-side{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:34px;color:var(--muted)}
+.mc-side+.mc-side{border-top:1px solid var(--line)}
+.mc-side .golfer-link{color:inherit}
+.mc-side.won{color:var(--ink);font-weight:800}
+.mc-side.won strong{font-family:var(--f-display);color:var(--green);white-space:nowrap}
+.mc-side small{font-family:var(--f-body);font-weight:600;color:var(--muted)}
+#recapHonors{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,46%),1fr));gap:10px}
+.honor{display:flex;flex-direction:column;gap:2px;background:var(--surface2);border-radius:8px;padding:10px 12px;min-width:0;overflow-wrap:anywhere}
+.honor-label{font-size:var(--t-xs);font-weight:700;color:var(--muted)}
+.honor strong{font-family:var(--f-display);font-size:var(--t-lg);color:var(--green)}
+.honor.bad strong{color:var(--pin)}
+.bar-split{grid-column:1/-1;margin-top:5px}
+
+/* ---------- charts (js/charts.js) ---------- */
+:root{--c1:#107A4A;--c2:#E0A100;--c3:#3B74C9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c1:#3F9E78;--c2:#B98A00;--c3:#5B8FE0}}
+:root[data-theme="dark"]{--c1:#3F9E78;--c2:#B98A00;--c3:#5B8FE0}
+.bars{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.bar:first-child{border-top:none}
+.bar-label{font-weight:700;min-width:0;overflow-wrap:anywhere}
+.bar-label .course-link,.bar-label .golfer-link{text-align:left}
+.bar-val{font-family:var(--f-display);font-size:var(--t-lg)}
+.bar-track{grid-column:1/-1;height:10px;margin-top:5px;border-radius:4px;background:var(--surface2)}
+.bar-track i{display:block;height:100%;border-radius:4px;background:var(--c1)}
+.bar.lead .bar-track i{background:var(--c2)}
+.bar-sub{grid-column:1/-1;font-size:var(--t-xs);color:var(--muted);margin-top:3px}
+.cols{list-style:none;margin:0;padding:4px 0 8px;display:flex;gap:clamp(6px,2vw,24px);align-items:flex-end;font-variant-numeric:tabular-nums}
+.col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.col-val{font-family:var(--f-display);font-size:var(--t-lg)}
+.col-track{width:100%;max-width:72px;height:150px;display:flex;align-items:flex-end;border-bottom:2px solid var(--line)}
+.col-track i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--c1)}
+.col.lead .col-track i{background:var(--c2)}
+.col-label{font-weight:700;font-size:var(--t-sm)}
+.col-sub{font-size:var(--t-xs);color:var(--muted)}
+.split{display:flex;gap:2px;height:24px}
+.pc{display:flex;align-items:center;justify-content:center;min-width:2px;overflow:hidden;font-style:normal;font-size:var(--t-xs);font-weight:800;color:#fff}
+.pc:first-child{border-radius:4px 0 0 4px}
+.pc:last-child{border-radius:0 4px 4px 0}
+.pc.s1{background:var(--c1)} .pc.s2{background:var(--c2);color:#14210F} .pc.s3{background:var(--c3)}
+.pc.under{background:var(--c2);color:#14210F} .pc.par{background:var(--c1)} .pc.bogey{background:var(--surface2);color:var(--ink)} .pc.dbl{background:var(--pin)}
+.legend-row{list-style:none;margin:0 0 10px;padding:0;gap:6px 16px;font-size:var(--t-sm);color:var(--ink2)}
+.legend-row li{display:flex;align-items:center;gap:6px}
+.legend-row .pc{width:12px;height:12px;border-radius:3px}
+td.dbar{position:relative;min-width:88px;z-index:0}
+td.dbar::before{content:"";position:absolute;z-index:-1;right:8px;top:9px;bottom:9px;width:var(--w);max-width:calc(100% - 16px);border-radius:3px;background:var(--surface2)}
+
 .hof-full-rank{width:40px;color:var(--muted);font-weight:700}
 .hof-full-names{text-align:left!important;font-weight:400!important}
 .hof-full-entry{padding:4px 0}
@@ -194,9 +251,6 @@ button.stat-tile::after{content:"";position:absolute;right:14px;top:50%;width:8p
 .hof-full-val{font-weight:800;white-space:nowrap}
 #hofFull .profile-head{border-bottom-color:var(--line)}
 @media (max-width:720px){
-  .hof-row{grid-template-columns:1fr}
-  .hof-squares{flex-direction:column}
-  .hof-sq{max-width:none}
 }
 
 /* sparkline */
@@ -207,9 +261,6 @@ button.stat-tile::after{content:"";position:absolute;right:14px;top:50%;width:8p
 
 /* links to golfer / year / course */
 .golfer-link,.year-link,.course-link{appearance:none;background:none;border:none;padding:0;font:inherit;font-weight:700;color:var(--navy-soft);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s var(--ease-out)}
-.course-chart-label{cursor:pointer}
-.course-chart-label:hover,.course-chart-label:focus-visible{text-decoration:underline}
-.course-chart-bar{cursor:pointer}
 /* longer course names (e.g. "Pembroke Lakes Golf & Country Club") wrap inside table cells instead of pushing columns off a phone */
 .course-link{white-space:normal;text-align:left}
 td:has(>.course-link){white-space:normal;min-width:10.5em}
@@ -757,3 +808,16 @@ table.sc th,table.sc td{padding:6px 2px;min-width:24px}
 table.sc th:first-child{min-width:62px;max-width:86px;padding-left:8px;white-space:normal}
 table.sc thead th:first-child{background:var(--navy);color:#fff}
 table.sc .sc-par th{color:var(--muted)}
+
+/* ---------- profile charts ---------- */
+.mix-row{display:grid;grid-template-columns:minmax(52px,auto) 1fr;gap:10px;align-items:center;font-size:var(--t-sm);font-weight:700;margin-bottom:8px}
+.chart-h{font-size:var(--t-md);margin:18px 0 0}
+.chart-h small{display:block;font-weight:400;color:var(--muted);font-size:var(--t-xs)}
+.chart-note{font-size:var(--t-sm);color:var(--ink2);margin:10px 0 8px}
+.bar-track.has-mark{position:relative}
+.bar-track b{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+@media (max-width:560px){
+  #careerTable th:first-child,#careerTable td:first-child{position:sticky;left:0;z-index:1}
+  #careerTable td:first-child{background:var(--surface)}
+  #careerTable tr.lead td:first-child{background:var(--gold-soft)}
+}
