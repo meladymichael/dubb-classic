@@ -828,3 +828,4 @@ table.sc .sc-par th{color:var(--muted)}
   #careerTable th[aria-sort="ascending"] .sort-arrow,#careerTable th[aria-sort="descending"] .sort-arrow{display:inline-block;margin-left:0}
 }
 @media (max-width:560px){ #recapFieldTable th,#recapFieldTable td{padding:10px 5px;font-size:var(--t-sm);white-space:normal} #recapFieldTable th:first-child,#recapFieldTable td:first-child{padding-left:10px} #recapFieldTable td.dbar{min-width:0} }
+#recapFieldTable td:first-child{white-space:nowrap!important}
