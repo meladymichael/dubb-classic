@@ -75,7 +75,10 @@ function renderReplay(year){
   if(!field) return;
   if(replayState.year !== year) Object.assign(replayState, {year, hole: 18, pick: recapData[year].champion});
   const seed = recapData[year].championSeed, champ = recapData[year].champion;
+  // a tie for first after 18 is settled by a one-hole playoff
+  const tied = field.filter(p => p.total === field[0].total);
   document.getElementById("replaySub").textContent = `Starting strokes plus net score on each hole.` +
+    (tied.length > 1 ? ` ${tied.map(p => p.name).join(" and ")} tied at ${signedToPar(field[0].total)}; ${champ} won the playoff.` : "") +
     (seed ? ` ${champ} went into Moving Day as the ${ordinal(seed)} seed.` : "");
   drawReplay();
 }

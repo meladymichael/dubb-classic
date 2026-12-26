@@ -27,6 +27,7 @@ Google Sheet `1TkmJ3fWUI5G_2M5MVg6dG-jldJ6HTPD6iTMNNRxtiGc`. The dashboard and t
 ## Rules that changed by year (do not apply today's rule to an old year)
 - **Max score = double par per hole, from 2026 only.** A hole counts at most 2 x par (8 on a par 4), then strokes come off. The real gross is kept. Round Results col R holds the counted net (equals Net before 2026). The website shows **capped** gross and net (owner, 2026-12-26): capped gross = Gross - (Net - Net with max applied). 2026 Sunday totals only tie out with the cap; 2025 only without it.
 - **2022:** two rounds only (R1 Ted Rhodes, R4 McCabe), 3 golfers, older formats. **2023:** three rounds (R1, R2, R4), no R3, no Friday scramble.
+- **2024 title:** Melady and Brown tied at -8 on Sunday; Melady won the playoff (owner, 2026-12-26). The playoff hole scores are not recorded.
 - **2024:** only **7 golfers on Sunday** (Metzger left after R2). Sunday starts were 5, 3, 2, 2, 1, 1, E under par. Moving Day: seeds 1-4 played match play; **seeds 5-7 played a three-ball** (winner started Sunday 4th, 2nd place 6th, last 7th). Sunday seeds: Brown 1, Ange 2, Gurgee 3, Melady 4, Wicker 5, Homza 6, Greg 7. The three-ball is not in the Matches tab and its scoring/tiebreak is unrecorded.
 - **2024 and 2025 Friday scramble:** places are known (Round Points, partners in Groups) but hole-by-hole and to-par are not recorded. 2026 scramble has full hole scores.
 - **Friday back nine** (all years) is a 9-hole round: nets use the card handicap on holes 10-18 only.
