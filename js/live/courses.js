@@ -24,7 +24,8 @@
   async function ask(pin, what){
     const res = await fetch(window.DUBB_SHEET_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({key: pin, action: "course", ...what})});
     const j = await res.json();
-    if(!j.ok) throw new Error(j.error === "Bad request" ? "The Google script needs its course lookup update first." : j.error);
+    if(!j.ok) throw new Error(j.error === "Bad request" ? "The Google script needs its course lookup update first."
+      : /permission/i.test(j.error) ? "Google still needs your OK. In Apps Script, run allowCourseLookup and allow it, then deploy a new version." : j.error);
     return j.data;
   }
   const search = async (pin, q) => ((await ask(pin, {q})).courses || []).map(c => ({apiId: c.id, name: nameOf(c), city: (c.location || {}).city || "", state: (c.location || {}).state || ""}));

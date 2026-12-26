@@ -252,7 +252,7 @@ button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}
 .su-picks.teams{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
 .su-course{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px 12px;margin:0;display:grid;gap:8px;align-content:start;min-width:0}
 .su-course legend{font-weight:800;padding:0 6px}
-.su-course p{margin:0;font-size:var(--t-sm)}
+.su-course p{margin:0;font-size:var(--t-sm);overflow-wrap:anywhere}
 .su-course .su-note:empty{display:none}
 .su-find{display:flex;gap:8px;min-width:0}
 .su-course input,.su-course select{font:inherit;min-height:48px;width:100%;min-width:0;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
