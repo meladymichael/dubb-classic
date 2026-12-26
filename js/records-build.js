@@ -247,6 +247,12 @@
     const net = v => toPar(v, 1) + " net", gross = v => toPar(v, 1) + " gross", whole = v => String(v);
     const tourneys = n => golferData[n].years.length + " tournaments";
     const courseList = () => courseData.map(c => ({course: c.course, v: c.ntp, detail: [`${toPar(c.gtp, 1)} gross · ${c.n} rounds`]}));
+    // match margins: "5&4" beats "5&3", which beats "4&3"; a sudden-death win has no margin to rank
+    const margins = matchResultsData.map(m => { const x = /^(\d+)\s*(?:&\s*(\d+)|up)$/i.exec(m.margin); if(!x || /sudden/i.test(m.how)) return null;
+      return one(m.winner, Number(x[1]) * 100 + Number(x[2] || 0), [`over ${m.winner === m.p1 ? m.p2 : m.p1} · ${m.round}, `, yr(String(m.year))]); }).filter(Boolean);
+    const margin = v => v % 100 ? `${Math.floor(v / 100)}&${v % 100}` : `${v / 100} up`;
+    const seedPoints = golfers.flatMap(n => years.map(y => { const got = ["scramble", "fourball", "points"].map(k => recapData[y][k].find(x => x.name === n)).filter(Boolean);
+      return got.length ? one(n, sum(got.map(p => p.pts)), [yr(y)]) : null; })).filter(Boolean);
     const hof = {
       "championships-most-championships": ranked(list(n => champYears(n).length ? one(n, champYears(n).length, joined(champYears(n).map(y => [yr(y)]))) : null), false, whole),
       "championships-most-top-3-s": ranked(list(n => top3(n).length ? one(n, top3(n).length, joined(top3(n).map(y => [yr(y), ` (${nth(standing(y, n))})`]))) : null), false, whole),
@@ -260,6 +266,8 @@
       "career-stats-most-pars": ranked(total("pars"), false, whole),
       "career-stats-most-birdies": ranked(total("birdies"), false, whole),
       "career-stats-most-eagles": ranked(total("eagles"), false, whole),
+      "by-tournament-most-seeding-points": ranked(seedPoints, false, whole),
+      "by-round-largest-match-win": ranked(margins, false, margin),
       "by-tournament-best-gross-to-par": ranked(perYear(rs => dp(mean(rs.map(r => r.gtp)))), true, gross),
       "by-tournament-worst-gross-to-par": ranked(perYear(rs => dp(mean(rs.map(r => r.gtp)))), false, gross),
       "by-tournament-best-net-to-par": ranked(perYear(rs => dp(mean(rs.map(r => r.ntp)))), true, net),
