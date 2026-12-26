@@ -7,11 +7,12 @@
   const URL_ = window.DUBB_SHEET_URL, S = window.DubbStore;
   const onScoring = /score\.html/.test(location.pathname);
   const q = new URLSearchParams(location.search);
-  const TID = (q.get("tournament") || "").trim() || "DUBB-" + new Date().getFullYear();   // the real tournament; test with ?tournament=TEST-...
+  const TID = window.DubbTournament();   // the real tournament; test with ?tournament=TEST-...
   const PUSHED_KEY = "dubb-sync-pushed", SINCE_KEY = "dubb-sync-since-" + TID;
   const API = { enabled: !!URL_, tournament: TID, state: "off", active: () => false };
   window.DubbSync = API;
   if(!URL_ || !S) return;
+  const onSetup = !!document.getElementById("setupMain");
   // Safety: a page running on this computer (testing) only syncs when the address names a TEST- tournament,
   // so test scores can never land in the real year's scores.
   if(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/^TEST-/i.test((q.get("tournament") || "").trim())){ API.enabled = false; return; }
@@ -53,10 +54,11 @@
       dirty.forEach(it => { sent[it.k] = it.ts; }); setPushed(sent);
       if(board) lastBoard = board;
       let changed = false;
-      (j.rows || []).forEach(r => { if(S.applyRemote(r, { applySetup: onScoring })) changed = true; });
+      (j.rows || []).forEach(r => { if(S.applyRemote(r, { applySetup: onScoring || onSetup })) changed = true; });
       // anything we merged that the Sheet doesn't have yet goes out on the next round
       localStorage.setItem(SINCE_KEY, String(Math.max(0, (Number(j.now) || Date.now()) - 15000)));
       lastOkAt = Date.now();
+      API.synced = true; window.dispatchEvent(new Event("dubb-synced"));
       ui("live", `Live · shared with every phone · ${new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"})}`);
       if(changed) wantAgain = true;
     }catch(e){

@@ -2,11 +2,11 @@
    so js/live/sync.js can share it with the other phones through the Google Sheet. */
 (function(){
   // Scores are kept per tournament name in this browser, so a TEST- name always starts empty and test scores can never
-  // follow you into the real tournament. (The tournament setup is shared on purpose: it is not a score.)
+  // follow you into the real tournament. (The tournament setup is kept per name too, so next year starts clean.)
   const BASE = "dubb-live-demo-v1";
-  const TID = (new URLSearchParams(location.search).get("tournament") || "").trim() || "DUBB-" + new Date().getFullYear();
+  const TID = window.DubbTournament();
   const KEY = "dubb-live-v2-" + TID;
-  const SETUP_KEY = BASE + "-setup";
+  const SETUP_KEY = BASE + "-setup-" + TID;
   const TSK = KEY + "-ts";                       // when each piece last changed on this phone: {"s|R1|player:Melady": ms, "m|chip:Ange": ms, "u|setup": ms}
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } };
   const save = d => localStorage.setItem(KEY, JSON.stringify(d));
@@ -64,7 +64,7 @@
         if(at <= mine || !(opts && opts.applySetup)) return false;
         if(localStorage.getItem(SETUP_KEY) === item.v) { setTs(k, at); return false; }
         localStorage.setItem(SETUP_KEY, item.v); setTs(k, at);
-        window.dispatchEvent(new Event("dubb-setup")); return true;
+        window.dispatchEvent(new Event("dubb-setup")); window.dispatchEvent(new Event("dubb-setup-remote")); return true;
       }
       return false;
     }

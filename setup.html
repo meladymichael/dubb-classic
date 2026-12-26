@@ -15,12 +15,12 @@
 <body class="live-body">
 <header class="hero hero-slim">
   <div class="wrap">
-    <a class="back-site" href="score.html">← Live scoring</a>
+    <a class="back-site" id="suBack" href="score.html">← Live scoring</a>
     <h1>Tournament setup</h1>
     <p class="est">Golfers, handicaps and groups for the whole week</p>
   </div>
 </header>
-<div class="demo-banner" role="note"><strong>Demo.</strong> Saves in this browser only. Everything on the scoring page updates from this page automatically.</div>
+<div class="demo-banner" role="note" id="suBanner"></div>
 <main class="wrap lv" id="setupMain">
   <section class="su-admin" id="suAdmin" aria-label="Admin">
     <p id="suAdminMsg"></p>
@@ -31,6 +31,11 @@
       <span id="suPinErr" role="alert"></span>
     </form>
   </section>
+  <div class="su-year">
+    <label for="suYear">Tournament</label>
+    <select id="suYear"></select>
+    <p id="suYearNote"></p>
+  </div>
   <section class="entry" aria-labelledby="gTitle">
     <h2 id="gTitle">Golfers and handicaps</h2>
     <p class="fig-sub">Enter the 8 golfers and the handicap each plays to all week. Use the decimal (like 11.9). Changes save as you type. A plus handicap goes in as a negative number (+2 is -2).</p>
