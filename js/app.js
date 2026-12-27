@@ -256,7 +256,7 @@ function renderRecap(yr){
       const line = (title, who, x) => `<div>${title}: ${x ? `${linkifyGolferMention(who)} · ${x.score} (${fmtToPar(x.toPar)})` : "not recorded"}</div>`;
       lowHtml = `<div class="rr-low">${line("Front 9 scramble low", extra.front && extra.front.team, extra.front)}<div style="margin-top:3px">${line("Back 9 four-ball low", extra.back && extra.back.names, extra.back)}</div></div>`;
     } else if(extra && extra.type==="match"){
-      lowHtml = `<div class="rr-low rr-low-none">Match play. Matches end early, so there is no round low.</div>`;
+      lowHtml = `<div class="rr-low rr-low-none">No golfer has all 18 holes entered.</div>`;
     } else if(extra && extra.type==="individual"){
       lowHtml = `<div class="rr-low"><div>Round Low: ${linkifyGolferMention(extra.gross)}</div><div style="margin-top:3px">Round Net Low: ${linkifyGolferMention(extra.net)}</div></div>`;
     }

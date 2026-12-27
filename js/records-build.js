@@ -155,7 +155,7 @@
       ["R1", "R2", "R3", "R4"].forEach(rid => {
         const s = rs.filter(r => r.rid === rid);
         if(!s.length){
-          // match play cards stop when a match ends, so there may be no full round to take a low from
+          // Moving Day was played but no card has all 18 holes: keep the box, without lows
           if(T.Matches.some(m => m.Tournament === y && text(m.Round) === rid)) list.push([rid, text(courseOf(y, rid).Course), num(courseOf(y, rid).Par), {type: "match"}]);
           return;
         }
