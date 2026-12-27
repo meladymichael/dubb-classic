@@ -153,11 +153,16 @@
         list.push(["R1", text(c.Course), num(c.Par), extra]);
       }
       ["R1", "R2", "R3", "R4"].forEach(rid => {
-        const s = rs.filter(r => r.rid === rid); if(!s.length) return;
+        const s = rs.filter(r => r.rid === rid);
+        if(!s.length){
+          // match play cards stop when a match ends, so there may be no full round to take a low from
+          if(T.Matches.some(m => m.Tournament === y && text(m.Round) === rid)) list.push([rid, text(courseOf(y, rid).Course), num(courseOf(y, rid).Par), {type: "match"}]);
+          return;
+        }
         list.push([rid === "R4" ? "Championship" : rid, s[0].course, num(courseOf(y, rid).Par), {type: "individual", gross: low(s, "gtp", "gross"), net: low(s, "ntp", "net")}]);
       });
       const field = names.map(name => { const s = rs.filter(r => r.golfer === name), a = avgs(s), c = counts(s);
-        return {name, r: a.rounds, avgG: a.avgG, ntp: a.ntp, b: c.birdies, pob: c.pob, standing: standing(y, name)}; }).sort((a, b) => a.ntp - b.ntp);
+        return {name, r: a.rounds, avgG: a.avgG, gtp: a.gtp, ntp: a.ntp, b: c.birdies, pob: c.pob, standing: standing(y, name)}; }).sort((a, b) => a.ntp - b.ntp);
       const count = (n, k) => sum(rs.filter(r => r.golfer === n).map(r => r[k]));
       const sunday = final.filter(x => x.Tournament === y && num(x["Sunday finish"]) != null)
         .map(x => ({name: text(x.Golfer), place: num(x["Sunday finish"]), total: num(x["Sunday total (net to par)"])})).sort((a, b) => a.place - b.place);

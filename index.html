@@ -184,7 +184,7 @@
       <h3 id="recapFieldTitle">Field Summary</h3>
       <div class="tbl-scroll" style="border:none">
         <table id="recapFieldTable">
-          <thead><tr><th style="text-align:left">Golfer</th><th>Standings</th><th id="recapFinalHead">Final Score</th><th>Avg Gross</th><th>Avg Net to Par</th></tr></thead>
+          <thead><tr><th style="text-align:left">Golfer</th><th>Standings</th><th id="recapFinalHead">Final Score</th><th>Avg Gross to Par</th><th>Avg Net to Par</th></tr></thead>
           <tbody id="recapField"></tbody>
         </table>
       </div>
@@ -195,22 +195,7 @@
       <div id="recapRounds" class="recap-rounds"></div>
     </div>
 
-    <div class="fig" style="margin-top:22px" id="replayFig" hidden>
-      <h3>Sunday Replay</h3>
-      <div class="fig-sub" id="replaySub"></div>
-      <label class="rp-slider"><strong id="replayWhen">Final</strong><input type="range" id="replayHole" min="0" max="18" step="1" value="18" aria-label="Hole"></label>
-      <div class="rp-body">
-        <div class="rp-chart" id="replayChart"></div>
-        <ol class="rp-board" id="replayBoard" aria-label="Standings. Select a golfer to highlight their line."></ol>
-      </div>
-    </div>
-
-    <div class="panel" style="margin-top:22px">
-      <h3 id="recapHonorsTitle">Tournament Honors</h3>
-      <div id="recapHonors"></div>
-    </div>
-
-    <div class="two-col">
+    <div class="two-col" style="margin-top:22px">
       <div class="panel" id="scrambleFig" hidden>
         <h3>Scramble Results</h3>
         <div class="fig-sub">Nine hole, two-man team scramble</div>
@@ -227,6 +212,21 @@
       <h3>Match Play Bracket</h3>
       <div class="fig-sub">Moving Day, head-to-head. Every golfer plays two matches.</div>
       <div id="recapMatchplay" style="margin-top:8px"></div>
+    </div>
+
+    <div class="fig" style="margin-top:22px" id="replayFig" hidden>
+      <h3>Sunday Replay</h3>
+      <div class="fig-sub" id="replaySub"></div>
+      <label class="rp-slider"><strong id="replayWhen">Final</strong><input type="range" id="replayHole" min="0" max="18" step="1" value="18" aria-label="Hole"></label>
+      <div class="rp-body">
+        <div class="rp-chart" id="replayChart"></div>
+        <ol class="rp-board" id="replayBoard" aria-label="Standings. Select a golfer to highlight their line."></ol>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:22px">
+      <h3 id="recapHonorsTitle">Tournament Honors</h3>
+      <div id="recapHonors"></div>
     </div>
   </div>
 </section>

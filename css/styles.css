@@ -808,3 +808,4 @@ button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}
 }
 @media (max-width:560px){ #recapFieldTable th,#recapFieldTable td{padding:10px 5px;font-size:var(--t-sm);white-space:normal} #recapFieldTable th:first-child,#recapFieldTable td:first-child{padding-left:10px} #recapFieldTable td.dbar{min-width:0} }
 #recapFieldTable td:first-child{white-space:nowrap!important}
+@media (max-width:360px){ #recapFieldTable th,#recapFieldTable td{padding:8px 3px;font-size:var(--t-xs)} }

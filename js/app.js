@@ -255,6 +255,8 @@ function renderRecap(yr){
     if(extra && extra.type==="nines"){
       const line = (title, who, x) => `<div>${title}: ${x ? `${linkifyGolferMention(who)} · ${x.score} (${fmtToPar(x.toPar)})` : "not recorded"}</div>`;
       lowHtml = `<div class="rr-low">${line("Front 9 scramble low", extra.front && extra.front.team, extra.front)}<div style="margin-top:3px">${line("Back 9 four-ball low", extra.back && extra.back.names, extra.back)}</div></div>`;
+    } else if(extra && extra.type==="match"){
+      lowHtml = `<div class="rr-low rr-low-none">Match play. Matches end early, so there is no round low.</div>`;
     } else if(extra && extra.type==="individual"){
       lowHtml = `<div class="rr-low"><div>Round Low: ${linkifyGolferMention(extra.gross)}</div><div style="margin-top:3px">Round Net Low: ${linkifyGolferMention(extra.net)}</div></div>`;
     }
@@ -282,10 +284,10 @@ function renderRecap(yr){
     if(g.name===d.champion) tr.className="champ-row";
     tr.innerHTML = `<td style="text-align:left">${golferLinkHtml(g.name)}${g.name===d.champion?'<span class="medal" role="img" aria-label="champion">'+TROPHY+'</span>':''}</td>
       <td>${g.standing!=null ? ordinal(g.standing) : "—"}</td>
-      ${totals.size ? `<td>${totals.has(g.name) ? fmtToPar(totals.get(g.name)) : "—"}</td>` : ""}<td>${g.avgG.toFixed(1)}</td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
+      ${totals.size ? `<td>${totals.has(g.name) ? fmtToPar(totals.get(g.name)) : "—"}</td>` : ""}<td>${fmtToPar(g.gtp,1)}</td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
     fb.appendChild(tr);
   });
-  document.getElementById("recapFieldTitle").textContent = `${yr} Field Summary`;
+  document.getElementById("recapFieldTitle").textContent = `${yr} Final Standings`;
   document.getElementById("recapHonorsTitle").textContent = `${yr} Tournament Honors`;
   renderRecapInsights(yr);
 
