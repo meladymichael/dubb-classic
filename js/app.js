@@ -306,10 +306,10 @@ function renderRecap(yr){
 
   const matchplayFig = document.getElementById("matchplayFig");
   matchplayFig.hidden = !(d.matchplay && d.matchplay.length);
-  const side = (m, n) => `<div class="mc-side${m.winner===n?" won":""}"><span>${d.seeds[n] ? `<span class="mc-seed"><span class="sr-only">Seed </span>${d.seeds[n]}</span>` : ""}${golferLinkHtml(n)}</span>${m.winner===n ? `<strong>${m.margin || "Won"}${/sudden/i.test(m.how) && !/sudden/i.test(m.margin) ? " <small>sudden death</small>" : ""}</strong>` : ""}</div>`;
+  const side = (m, n, seeded) => `<div class="mc-side${m.winner===n?" won":""}"><span>${seeded && d.seeds[n] ? `<span class="mc-seed"><span class="sr-only">Seed </span>${d.seeds[n]}</span>` : ""}${golferLinkHtml(n)}</span>${m.winner===n ? `<strong>${m.margin || "Won"}${/sudden/i.test(m.how) && !/sudden/i.test(m.margin) ? " <small>sudden death</small>" : ""}</strong>` : ""}</div>`;
   document.getElementById("recapMatchplay").innerHTML = ["Match 1","Match 2"].map((round,i)=>{
     const list = (d.matchplay || []).filter(m=>m.round===round);
-    return list.length ? `<div><h4>${i ? "Back nine" : "Front nine"}</h4>${list.map(m=>`<div class="mc">${side(m,m.winner)}${side(m, m.winner===m.p1 ? m.p2 : m.p1)}</div>`).join("")}</div>` : "";
+    return list.length ? `<div><h4>${i ? "Back nine" : "Front nine"}</h4>${list.map(m=>`<div class="mc">${side(m,m.winner,!i)}${side(m, m.winner===m.p1 ? m.p2 : m.p1, !i)}</div>`).join("")}</div>` : "";
   }).join("");
 
   // "Melady · +13 gross (Round 3)" reads better as a name over its number
