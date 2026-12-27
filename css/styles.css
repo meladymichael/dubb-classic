@@ -467,8 +467,12 @@ td .alias{font-weight:400;color:var(--muted);font-size:var(--t-sm)}
 .recap-rounds .rr .rr-name{font-size:var(--t-sm);font-weight:800;color:var(--green)}
 .recap-rounds .rr .rr-course{font-weight:700;margin-top:2px}
 .recap-rounds .rr .rr-par{color:var(--muted);font-size:var(--t-sm)}
-.recap-rounds .rr .rr-low{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:var(--t-sm);color:var(--green);font-weight:700}
-.recap-rounds .rr .rr-low.rr-low-none{color:var(--muted);font-weight:400;font-style:italic}
+.rr-stat{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.rr-label{grid-column:1/-1;color:var(--muted);font-size:var(--t-xs);font-weight:700}
+.rr-who{font-weight:700;font-size:var(--t-sm)}
+.rr-stat strong{font-family:var(--f-display);font-weight:800;font-size:var(--t-md);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rr-stat strong small{font-family:var(--f-body,inherit);font-weight:400;font-size:var(--t-xs);color:var(--muted)}
+.rr-none{grid-column:1/-1;color:var(--muted);font-size:var(--t-sm)}
 #recapField tr.champ-row td{background:var(--gold-soft)}
 .medal{display:inline-flex;vertical-align:middle;margin-left:6px;color:var(--gold-ink)}
 .medal .trophy{width:1em;height:1em}
@@ -809,3 +813,4 @@ button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}
 @media (max-width:560px){ #recapFieldTable th,#recapFieldTable td{padding:10px 5px;font-size:var(--t-sm);white-space:normal} #recapFieldTable th:first-child,#recapFieldTable td:first-child{padding-left:10px} #recapFieldTable td.dbar{min-width:0} }
 #recapFieldTable td:first-child{white-space:nowrap!important}
 @media (max-width:360px){ #recapFieldTable th,#recapFieldTable td{padding:8px 3px;font-size:var(--t-xs)} }
+@media (max-width:560px){ .side-table th,.side-table td,#scrambleFig th,#scrambleFig td{padding:9px 4px;font-size:var(--t-sm)} #scrambleFig td:nth-child(2){white-space:normal} }

@@ -251,14 +251,17 @@ function renderRecap(yr){
   }
 
   document.getElementById("recapRounds").innerHTML = d.rounds.map(([label,course,par,extra])=>{
+    const stat = (title, who, val) => `<div class="rr-stat"><span class="rr-label">${title}</span>${who ? `<span class="rr-who">${linkifyGolferMention(who)}</span><strong>${val}</strong>` : `<span class="rr-none">Not recorded</span>`}</div>`;
+    // "Name · +3 net" splits into who and score
+    const split = (title, t) => { const [who, val] = String(t).split(" · "); return stat(title, who, val.split(" ")[0]); };
+    const nine = (title, who, x) => stat(title, x && who, x && `${x.score} <small>${fmtToPar(x.toPar)}</small>`);
     let lowHtml = "";
     if(extra && extra.type==="nines"){
-      const line = (title, who, x) => `<div>${title}: ${x ? `${linkifyGolferMention(who)} · ${x.score} (${fmtToPar(x.toPar)})` : "not recorded"}</div>`;
-      lowHtml = `<div class="rr-low">${line("Front 9 scramble low", extra.front && extra.front.team, extra.front)}<div style="margin-top:3px">${line("Back 9 four-ball low", extra.back && extra.back.names, extra.back)}</div></div>`;
+      lowHtml = nine("Scramble low, front 9", extra.front && extra.front.team, extra.front) + nine("Four-ball low, back 9", extra.back && extra.back.names, extra.back);
     } else if(extra && extra.type==="match"){
-      lowHtml = `<div class="rr-low rr-low-none">No golfer has all 18 holes entered.</div>`;
+      lowHtml = `<div class="rr-stat"><span class="rr-none">No golfer has all 18 holes entered.</span></div>`;
     } else if(extra && extra.type==="individual"){
-      lowHtml = `<div class="rr-low"><div>Round Low: ${linkifyGolferMention(extra.gross)}</div><div style="margin-top:3px">Round Net Low: ${linkifyGolferMention(extra.net)}</div></div>`;
+      lowHtml = split("Low gross", extra.gross) + split("Low net", extra.net);
     }
     return `<div class="rr">
       <div class="rr-name">${label==="R1"?"Round 1":label==="R2"?"Round 2":label==="R3"?"Round 3":label}</div>
@@ -284,12 +287,22 @@ function renderRecap(yr){
     if(g.name===d.champion) tr.className="champ-row";
     tr.innerHTML = `<td style="text-align:left">${golferLinkHtml(g.name)}${g.name===d.champion?'<span class="medal" role="img" aria-label="champion">'+TROPHY+'</span>':''}</td>
       <td>${g.standing!=null ? ordinal(g.standing) : "—"}</td>
-      ${totals.size ? `<td>${totals.has(g.name) ? fmtToPar(totals.get(g.name)) : "—"}</td>` : ""}<td>${fmtToPar(g.gtp,1)}</td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
+      ${totals.size ? `<td>${totals.has(g.name) ? fmtToPar(totals.get(g.name)) : "—"}</td>` : ""}<td class="dbar" style="--w:${pctOf(g.gtp, Math.max(...d.field.map(x=>x.gtp)))}%"><span>${fmtToPar(g.gtp,1)}</span></td><td class="dbar" style="--w:${pctOf(g.ntp, Math.max(...d.field.map(x=>x.ntp)))}%"><span>${fmtToPar(g.ntp,1)}</span></td>`;
     fb.appendChild(tr);
   });
   document.getElementById("recapFieldTitle").textContent = `${yr} Final Standings`;
   document.getElementById("recapHonorsTitle").textContent = `${yr} Tournament Honors`;
   renderRecapInsights(yr);
+
+  // Friday four-ball and Saturday points, as recorded in Round Points
+  const sideRows = (list, extra) => list.map(x=>`<tr${x.place===1?' class="champ-row"':''}><td>${x.place}${x.place===1?' <span class="medal" role="img" aria-label="winner">'+TROPHY+'</span>':''}</td>
+    <td style="text-align:left">${golferLinkHtml(x.name)}</td>${extra ? extra(x) : ""}<td>${x.pts}</td></tr>`).join("");
+  const backNine = x => `<td>${x.gross ?? "—"}</td><td>${x.net ?? "—"}</td>`;
+  [["fourballFig", d.fourball, backNine], ["pointsFig", d.points]].forEach(([id, list, extra])=>{
+    const fig = document.getElementById(id);
+    fig.hidden = !(list && list.length);
+    fig.querySelector("tbody").innerHTML = sideRows(list || [], extra);
+  });
 
   const matchplayFig = document.getElementById("matchplayFig");
   matchplayFig.hidden = !(d.matchplay && d.matchplay.length);
@@ -302,7 +315,7 @@ function renderRecap(yr){
   // "Melady · +13 gross (Round 3)" reads better as a name over its number
   const honors = d.honors;
   document.getElementById("recapHonors").innerHTML = [["Best Gross Round",honors.bestG],["Best Net Round",honors.bestN],["Worst Gross Round",honors.worstG,"bad"],["Worst Net Round",honors.worstN,"bad"],
-      ["Most Pars-or-Better",honors.mostPoB],["Most Birdies",honors.mostB],["Eagles",honors.eagles]].map(([label,text,tone])=>{
+      ["Most Pars-or-Better",honors.mostPoB],["Most Birdies",honors.mostB],["Eagles",honors.eagles]].filter(([,text])=>text!=="None").map(([label,text,tone])=>{
     const bits = String(text).split(" · "), round = (bits[1] || "").match(/ \((.*)\)$/);
     if(round){ bits[1] = bits[1].slice(0, round.index); bits[0] += ` · ${round[1]}`; }
     return `<div class="honor${tone?" "+tone:""}"><span class="honor-label">${label}</span>${bits.length===2 ? `<strong>${linkifyGolferMention(bits[1])}</strong><span>${linkifyGolferMention(bits[0])}</span>` : `<span>${linkifyGolferMention(text)}</span>`}</div>`;

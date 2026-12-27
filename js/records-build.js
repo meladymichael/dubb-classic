@@ -126,6 +126,13 @@
     const places = (y, round) => T["Round Points"].filter(p => p.Tournament === y && text(p.Round) === round && num(p.Place) != null)
       .map(p => ({name: text(p.Golfer), place: num(p.Place), pts: num(p.Points) || 0})).sort((a, b) => a.place - b.place);
 
+    // the back nine as recorded, gross capped the same way as everywhere else on the site
+    const fourBall = y => places(y, "R1 4-ball").map(x => {
+      const r = T["Round Results"].find(k => k.Tournament === y && text(k.Round) === "R1" && text(k.Golfer) === x.name) || {};
+      const card = num(r.Net), net = num(r["Net (max score applied)"]) ?? card, real = num(r.Gross);
+      return {...x, gross: real == null || card == null || net == null ? real : real - (card - net), net};
+    });
+
     // "Name · +3 net (Round 2)"; a tie across two rounds names both
     const honor = (rs, field, low, word) => {
       const v = (low ? Math.min : Math.max)(...rs.map(r => r[field])), tied = rs.filter(r => r[field] === v), rids = uniq(tied.map(r => r.rid));
@@ -174,7 +181,7 @@
           mostB: most(names, n => count(n, "birdies")), mostPoB: most(names, n => count(n, "pob")), eagles: most(names, n => count(n, "eagles"))},
         matchplay: matches.filter(m => m.Tournament === y).map(m => ({round: /front/i.test(m.Stage) ? "Match 1" : "Match 2", p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner), margin: text(m.Margin), how: text(m["How decided"])}))
           .sort((a, b) => a.round.localeCompare(b.round)),
-        scramble: places(y, "R1 scramble"), fourball: places(y, "R1 4-ball"), points: places(y, "R2 points")};
+        scramble: places(y, "R1 scramble"), fourball: fourBall(y), points: places(y, "R2 points")};
     });
 
     const bestFinish = {}; golfers.forEach(n => { const s = years.map(y => standing(y, n)).filter(v => v != null); if(s.length) bestFinish[n] = Math.min(...s); });
