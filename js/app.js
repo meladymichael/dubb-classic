@@ -263,7 +263,7 @@ function renderRecap(yr){
     return `<div class="rr">
       <div class="rr-name">${label==="R1"?"Round 1":label==="R2"?"Round 2":label==="R3"?"Round 3":label}</div>
       <div class="rr-course">${courseLinkHtml(course)}</div>
-      <div class="rr-par">Par ${par}</div>
+      ${par ? `<div class="rr-par">Par ${par}</div>` : ""}
       ${lowHtml}
     </div>`;
   }).join("");

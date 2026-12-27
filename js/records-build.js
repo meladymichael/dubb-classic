@@ -48,6 +48,9 @@
     const inBook = r => years.includes(r.Tournament);
     const courses = {}; T.Courses.forEach(c => { courses[text(c["Course ID"])] = c; });
     const holes = {}; T.Holes.forEach(h => { (holes[text(h["Course ID"])] = holes[text(h["Course ID"])] || {})[num(h.Hole)] = num(h.Par); });
+    // a course typed in without its par gets it from its 18 hole pars
+    Object.keys(courses).forEach(id => { const p = Object.values(holes[id] || {});
+      if(num(courses[id].Par) == null && p.length === 18 && p.every(v => v != null)) courses[id] = {...courses[id], Par: sum(p)}; });
     const roundId = {}; T.Rounds.forEach(r => { roundId[r.Tournament + "|" + text(r.Round)] = text(r["Course ID"]); });
     const courseOf = (y, r) => courses[roundId[y + "|" + r]] || {};
     const locations = {}; T.Tournaments.forEach(t => { locations[t.Tournament] = text(t.Location); });
