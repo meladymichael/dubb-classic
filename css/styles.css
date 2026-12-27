@@ -814,3 +814,4 @@ button,a,summary,select,.step,.val,[role="tab"]{touch-action:manipulation}
 #recapFieldTable td:first-child{white-space:nowrap!important}
 @media (max-width:360px){ #recapFieldTable th,#recapFieldTable td{padding:8px 3px;font-size:var(--t-xs)} }
 @media (max-width:560px){ .side-table th,.side-table td,#scrambleFig th,#scrambleFig td{padding:9px 4px;font-size:var(--t-sm)} #scrambleFig td:nth-child(2){white-space:normal} }
+@media (max-width:360px){ .side-table th,.side-table td{white-space:normal;padding:8px 3px;font-size:var(--t-xs)} .side-table td{font-size:var(--t-sm)} }
