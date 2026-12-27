@@ -298,7 +298,7 @@ function renderRecap(yr){
   const sideRows = (list, extra) => list.map(x=>`<tr${x.place===1?' class="champ-row"':''}><td>${x.place}${x.place===1?' <span class="medal" role="img" aria-label="winner">'+TROPHY+'</span>':''}</td>
     <td style="text-align:left">${golferLinkHtml(x.name)}</td>${extra ? extra(x) : ""}<td>${x.pts}</td></tr>`).join("");
   const backNine = x => `<td>${x.gross ?? "—"}</td><td>${x.net ?? "—"}</td>`;
-  [["fourballFig", d.fourball, backNine], ["pointsFig", d.points]].forEach(([id, list, extra])=>{
+  [["fourballFig", d.fourball, backNine], ["pointsFig", d.points, x => `<td>${x.scored ?? "—"}</td>`]].forEach(([id, list, extra])=>{
     const fig = document.getElementById(id);
     fig.hidden = !(list && list.length);
     fig.querySelector("tbody").innerHTML = sideRows(list || [], extra);

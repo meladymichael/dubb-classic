@@ -133,6 +133,21 @@
       return {...x, gross: real == null || card == null || net == null ? real : real - (card - net), net};
     });
 
+    // Saturday's points by hole: net 1 = 10, 3 under = 7, eagle 5, birdie 3, par 2, bogey 1, worse 0
+    const saturday = y => {
+      const c = roundId[y + "|R2"], par = holes[c] || {}, si = {};
+      T.Holes.forEach(h => { if(text(h["Course ID"]) === c) si[num(h.Hole)] = num(h["Stroke index"]); });
+      return places(y, "R2 points").map(x => {
+        const r = T["Round Results"].find(k => k.Tournament === y && text(k.Round) === "R2" && text(k.Golfer) === x.name) || {};
+        const card = T.Cards.find(k => k.Tournament === y && text(k.Round) === "R2" && text(k.Golfer) === x.name), hcp = Math.round(num(r["Course handicap"]) ?? NaN);
+        const gross = card ? card.Holes.split(",").map(num) : [];
+        if(!Number.isFinite(hcp) || gross.length !== 18 || gross.some((g, i) => g == null || !par[i + 1] || !si[i + 1])) return {...x, scored: null};
+        const strokes = s => hcp >= 0 ? Math.floor(hcp / 18) + (s <= hcp % 18 ? 1 : 0) : -(Math.floor(-hcp / 18) + (s > 18 - (-hcp % 18) ? 1 : 0));
+        return {...x, scored: sum(gross.map((g, i) => { const net = g - strokes(si[i + 1]), d = net - par[i + 1];
+          return net <= 1 ? 10 : d <= -3 ? 7 : d === -2 ? 5 : d === -1 ? 3 : d === 0 ? 2 : d === 1 ? 1 : 0; }))};
+      });
+    };
+
     // "Name · +3 net (Round 2)"; a tie across two rounds names both
     const honor = (rs, field, low, word) => {
       const v = (low ? Math.min : Math.max)(...rs.map(r => r[field])), tied = rs.filter(r => r[field] === v), rids = uniq(tied.map(r => r.rid));
@@ -181,7 +196,7 @@
           mostB: most(names, n => count(n, "birdies")), mostPoB: most(names, n => count(n, "pob")), eagles: most(names, n => count(n, "eagles"))},
         matchplay: matches.filter(m => m.Tournament === y).map(m => ({round: /front/i.test(m.Stage) ? "Match 1" : "Match 2", p1: text(m["Player 1"]), p2: text(m["Player 2"]), winner: text(m.Winner), margin: text(m.Margin), how: text(m["How decided"])}))
           .sort((a, b) => a.round.localeCompare(b.round)),
-        scramble: places(y, "R1 scramble"), fourball: fourBall(y), points: places(y, "R2 points")};
+        scramble: places(y, "R1 scramble"), fourball: fourBall(y), points: saturday(y)};
     });
 
     const bestFinish = {}; golfers.forEach(n => { const s = years.map(y => standing(y, n)).filter(v => v != null); if(s.length) bestFinish[n] = Math.min(...s); });
