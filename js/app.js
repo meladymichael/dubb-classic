@@ -252,12 +252,11 @@ function renderRecap(yr){
 
   document.getElementById("recapRounds").innerHTML = d.rounds.map(([label,course,par,extra])=>{
     let lowHtml = "";
-    if(extra && extra.type==="scramble"){
-      lowHtml = `<div class="rr-low">Scramble low: ${linkifyGolferMention(extra.team)} · ${extra.score} (${fmtToPar(extra.toPar)})</div>`;
+    if(extra && extra.type==="nines"){
+      const line = (title, who, x) => `<div>${title}: ${x ? `${linkifyGolferMention(who)} · ${x.score} (${fmtToPar(x.toPar)})` : "not recorded"}</div>`;
+      lowHtml = `<div class="rr-low">${line("Front 9 scramble low", extra.front && extra.front.team, extra.front)}<div style="margin-top:3px">${line("Back 9 four-ball low", extra.back && extra.back.names, extra.back)}</div></div>`;
     } else if(extra && extra.type==="individual"){
       lowHtml = `<div class="rr-low"><div>Round Low: ${linkifyGolferMention(extra.gross)}</div><div style="margin-top:3px">Round Net Low: ${linkifyGolferMention(extra.net)}</div></div>`;
-    } else if(label==="Scramble"){
-      lowHtml = `<div class="rr-low rr-low-none">Scores not recorded</div>`;
     }
     return `<div class="rr">
       <div class="rr-name">${label==="R1"?"Round 1":label==="R2"?"Round 2":label==="R3"?"Round 3":label}</div>

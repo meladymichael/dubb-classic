@@ -90,38 +90,8 @@ function renderReplay(year){
   drawReplay();
 }
 
-// ---------- scorecards ----------
-function scorecardTable(cards, first){
-  const holes = [...Array(9)].map((_, i) => first + i);
-  const sum = a => a.every(v => v != null) ? a.reduce((s, v) => s + v, 0) : "—";
-  const cell = (v, par) => v == null ? `<td>—</td>` : `<td><span class="${v < par ? "sc-under" : v - par >= 2 ? "sc-over" : ""}">${v}</span></td>`;
-  const half = c => holes.map(h => c.scores[h]);
-  const pars = holes.map(h => cards[0].pars[h]);
-  return `<div class="tbl-scroll"><table class="sc"><thead><tr><th scope="col">Hole</th>${holes.map(h => `<th scope="col">${h + 1}</th>`).join("")}<th scope="col">${first ? "In" : "Out"}</th></tr></thead><tbody>` +
-    `<tr class="sc-par"><th scope="row">Par</th>${pars.map(p => `<td>${p ?? "—"}</td>`).join("")}<td>${sum(pars)}</td></tr>` +
-    cards.map(c => `<tr><th scope="row">${c.golfer ? golferLinkHtml(c.golfer) : c.team.replace("&", "&amp;")}</th>${half(c).map((v, i) => cell(v, pars[i])).join("")}<td class="sc-sum">${sum(half(c))}</td></tr>`).join("") +
-    `</tbody></table></div>`;
-}
-
-function renderScorecards(year){
-  const fig = document.getElementById("cardsFig");
-  const mine = cards.filter(c => c.year === year);
-  fig.hidden = !mine.length;
-  const label = {R1: "Round 1", R2: "Round 2", R3: "Round 3", R4: "Championship"};
-  document.getElementById("recapCards").innerHTML = ["R1", "R2", "R3", "R4"].map(rid => {
-    const list = mine.filter(c => c.rid === rid);
-    if(!list.length) return "";
-    const nine = (first, team) => list.filter(c => !c.golfer === team && c.scores.slice(first, first + 9).some(v => v != null))
-      .sort((a, b) => (a.golfer || a.team).localeCompare(b.golfer || b.team));
-    const block = (first, team, title) => { const set = nine(first, team); return set.length ? (title ? `<h4>${title}</h4>` : "") + scorecardTable(set, first) : ""; };
-    const body = rid === "R1" ? block(0, true, "Front 9: scramble") + block(0, false, "Front 9") + block(9, false, "Back 9: four-ball") : block(0, false) + block(9, false);
-    return `<details class="sc-round"><summary>${label[rid]} <span>${courseLinkHtml(list[0].course).replace(/<[^>]+>/g, "")}</span></summary>${body}</details>`;
-  }).join("");
-}
-
 function renderRecapInsights(year){
   renderReplay(year);
-  renderScorecards(year);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

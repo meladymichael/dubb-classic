@@ -140,9 +140,17 @@
       const list = [];
       const nine = T["Round Results"].some(r => r.Tournament === y && text(r.Round) === "R1" && num(r["Holes played"]) === 9);
       if(nine){
-        const c = courseOf(y, "R1"), par = holes[roundId[y + "|R1"]] || {}, front = [1,2,3,4,5,6,7,8,9].map(h => par[h]);
-        const best = (scrambleTeams[y] || [])[0];
-        list.push(["Scramble", text(c.Course), front.every(Boolean) ? sum(front) : 36].concat(best ? [{type: "scramble", team: best.team, score: best.score, toPar: best.toPar}] : []));
+        // Round 1 is one card: the scramble on the front, four-ball (golfer by golfer) on the back
+        const c = courseOf(y, "R1"), par = holes[roundId[y + "|R1"]] || {}, best = (scrambleTeams[y] || [])[0];
+        const backs = T.Cards.filter(k => k.Tournament === y && text(k.Round) === "R1" && text(k.Golfer)).map(k => {
+          const s = k.Holes.split(",").slice(9).map((g, i) => ({gross: num(g), par: par[i + 10]})).filter(h => h.gross != null && h.par);
+          return {name: text(k.Golfer), n: s.length, score: sum(s.map(h => h.gross)), par: sum(s.map(h => h.par))};
+        }).filter(b => b.n === 9);
+        const low9 = Math.min(...backs.map(b => b.score)), top = backs.filter(b => b.score === low9);
+        const extra = {type: "nines"};
+        if(best) extra.front = {team: best.team, score: best.score, toPar: best.toPar};
+        if(top.length) extra.back = {names: amp(top.map(b => b.name)), score: low9, toPar: low9 - top[0].par};
+        list.push(["R1", text(c.Course), num(c.Par), extra]);
       }
       ["R1", "R2", "R3", "R4"].forEach(rid => {
         const s = rs.filter(r => r.rid === rid); if(!s.length) return;
