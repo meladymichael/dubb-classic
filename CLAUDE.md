@@ -38,3 +38,8 @@ All design work in this folder must use these skills. Do not hand-roll design de
 ## Rules and data notes: READ FIRST for any analysis or dashboard work
 - `docs/tournament-rules-and-data-notes.md` holds the tournament rules, the rules that changed by year (max score from 2026, the 7-golfer 2024 Sunday, no handicap strokes in the Friday scramble), what to trust, and the checks every number must pass. Do not analyze or build stats without reading it.
 - The Sheet's layout is the source of truth; change the code to fit the Sheet, not the other way round.
+
+## Project log (keep current)
+- At the end of every session, and after any meaningful change, update both `NOTES.md` here and the "DUBB Classic dashboard" section of `~/Documents/Claude HQ/03 Golf/_Context.txt`. The owner's golf channel reads these instead of the code, so write in plain English and add a dated changelog line.
+- In `_Context.txt`, change only the DUBB dashboard parts; other sessions own the rest.
+- Never put PINs, keys or passwords in either file.
