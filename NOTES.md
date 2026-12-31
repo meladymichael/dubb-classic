@@ -1,13 +1,13 @@
 # DUBB Classic dashboard: project log
 
 Plain-English log of the dashboard work, so the golf channel can follow it without reading code.
-Kept up to date by Claude Code. Last updated: Dec 28, 2026.
+Kept up to date by Claude Code. Last updated: Dec 31, 2026.
 
 ## Where it stands
 - **Live site:** https://dubb-classic.netlify.app
-- **The live site is behind.** It still shows the version from Dec 21. All the newer work (about 40 saved changes) is only on Michael's Mac and has not been published.
-- **Why:** Netlify credits are low (reset Jan 15). Michael said: save the work, but do not publish until he asks.
-- **Do not score or "Finish" a real tournament on the live site yet.** Its old scoring page uses made-up practice courses and saves new courses with no par, rating or slope. The newer version fixes this.
+- **The live site is up to date.** The newer version was published on Dec 31, when Michael asked.
+- **Netlify credits are still low** (reset Jan 15). Keep saving work on the Mac and publish only when Michael asks.
+- **Scoring has not been practised on the published version yet.** Do a practice run on phones before using it for a real tournament.
 
 ## What the dashboard is
 A website for the DUBB Classic golf trip. It has:
@@ -76,7 +76,7 @@ All six were made Dec 20 and sit loose in My Drive (not in 03 Golf/Projects/DUBB
 | Saved finishing places are kept even where hole scores suggest otherwise | Michael confirmed the recorded places |
 | No special handling for a 7-golfer year | It is not expected to happen again |
 | Setup picks the tees closest to 6,000 yards; admin can change tees and strokes on the day | Matches how the group plays |
-| Save work on the Mac but do not publish | Low Netlify credits |
+| Save work on the Mac; publish only when Michael asks | Low Netlify credits |
 
 ## Done
 **Data**
@@ -96,12 +96,11 @@ All six were made Dec 20 and sit loose in My Drive (not in 03 Golf/Projects/DUBB
 
 ## Still open
 **Needs Michael**
-- Say when to publish (uses Netlify credits).
 - 2027 courses and tees, once the trip is chosen.
 - Whether to move the six Sheets above into the DUBB Drive folder, and delete the test ones.
 
 **To do before the trip**
-- Practice run of setup and scoring on phones after publishing.
+- Practice run of setup and scoring on phones.
 - The scoring page still has an out-of-date "Scores save only in this browser" banner.
 
 **Parked for later**
@@ -117,3 +116,4 @@ All six were made Dec 20 and sit loose in My Drive (not in 03 Golf/Projects/DUBB
 - **Dec 21:** Sheet tidied so each fact lives in one place. Hole-by-hole history imported from 18Birdies. Course names matched to 18Birdies. Double-par rule added. Last version published to the live site.
 - **Dec 26:** Setup page with course search and course handicaps. Record books built from the Sheet. Golfer pages, Overview and Yearly Recap redesigned. Recap extras: four-ball and Saturday points results, points scored next to seeding points, seeds on the front-nine bracket. Old test 2027 removed and the newer 2027 renamed to TEST-2027. Not published.
 - **Dec 28:** Started this log and added a dashboard section to the golf context file.
+- **Dec 31:** Published the newer version to the live site and checked that it loads.
