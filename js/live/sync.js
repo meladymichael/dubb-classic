@@ -5,7 +5,7 @@
    Needs: window.DUBB_SHEET_URL (js/live/config.js). No PIN: live scoring can only touch the two Live tabs. */
 (function(){
   const URL_ = window.DUBB_SHEET_URL, S = window.DubbStore;
-  const onScoring = /score\.html/.test(location.pathname);
+  const onScoring = !!document.getElementById("saveHole");   // not the address: Netlify serves this page as /score
   const q = new URLSearchParams(location.search);
   const TID = window.DubbTournament();   // the real tournament; test with ?tournament=TEST-...
   const PUSHED_KEY = "dubb-sync-pushed", SINCE_KEY = "dubb-sync-since-" + TID;

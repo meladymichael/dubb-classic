@@ -7,7 +7,7 @@ Kept up to date by Claude Code. Last updated: Dec 31, 2026.
 - **Live site:** https://dubb-classic.netlify.app
 - **The live site is up to date.** The newer version was published on Dec 31, when Michael asked.
 - **Netlify credits are still low** (reset Jan 15). Keep saving work on the Mac and publish only when Michael asks.
-- **Scoring has not been practised on the published version yet.** Do a practice run on phones before using it for a real tournament.
+- **Live scoring is broken on the published site (found Dec 31).** The page at `/score` never sends scores, so nobody else sees them. Workaround: open https://dubb-classic.netlify.app/score.html (with `.html`). The fix is saved on the Mac, not yet published.
 
 ## What the dashboard is
 A website for the DUBB Classic golf trip. It has:
@@ -117,3 +117,4 @@ All six were made Dec 20 and sit loose in My Drive (not in 03 Golf/Projects/DUBB
 - **Dec 26:** Setup page with course search and course handicaps. Record books built from the Sheet. Golfer pages, Overview and Yearly Recap redesigned. Recap extras: four-ball and Saturday points results, points scored next to seeding points, seeds on the front-nine bracket. Old test 2027 removed and the newer 2027 renamed to TEST-2027. Not published.
 - **Dec 28:** Started this log and added a dashboard section to the golf context file.
 - **Dec 31:** Published the newer version to the live site and checked that it loads.
+- **Dec 31:** Found and fixed why scores did not reach other phones: Netlify drops `.html` from the address and the code was looking for it. Fix not yet published.
